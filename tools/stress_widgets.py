@@ -50,7 +50,7 @@ def patch(mode):
 
     for cls in (mo.ui.switch, mo.ui.checkbox):
         def make(cls=cls, old=cls.__init__):
-            def init(self, *a, value=False, **k): old(self, *a, value=not value, **k)
+            def init(self, *a, value=False, **k): old(self, *a, value=value if "live" in str(k.get("label", "")).lower() else not value, **k)   # never switch on live web requests
             cls.__init__ = init
         make()
     for cls in (mo.ui.dropdown, mo.ui.radio):

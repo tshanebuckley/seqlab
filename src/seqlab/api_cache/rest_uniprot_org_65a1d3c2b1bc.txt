@@ -1,0 +1,2 @@
+Entry	Entry Name	Gene Names	Length	Mass
+P68871	HBB_HUMAN	HBB	147	15998

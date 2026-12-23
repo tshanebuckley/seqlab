@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Eighteen interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Twenty-four interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 18 to 23 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -55,6 +55,12 @@ internet connection to draw; without one, open the text version below each.
 | 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
 | 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
 | 17 | [Can you trust it?](notebooks/17_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
+| 18 | [Public data APIs](notebooks/18_public_data_apis.py) | Requests, coordinates, paging, structures | ENA, NCBI, UCSC, UniProt, GTEx, PDB, PRIDE, MetaboLights (saved answers) |
+| 19 | [Variant interpretation](notebooks/19_variant_interpretation.py) | Codons, HGVS, NMD, conservation, Bayes for evidence, frequency bound | ClinVar records and structure of HBB |
+| 20 | [Single-cell clean-up](notebooks/20_single_cell_cleanup.py) | Poisson doublet rate, simulated doublets, mixture model for ambient RNA | PBMC 3k (contamination simulated) |
+| 21 | [Proteomics](notebooks/21_proteomics.py) | Masses, digestion, b and y ions, target-decoy FDR, moderated t | BSA LC-MS/MS run, CPTAC spike-in |
+| 22 | [Metabolomics](notebooks/22_metabolomics.py) | Formulas from mass, adducts, QC RSD, PQN, batch correction, pseudoreplication | LC-MS run, MTBLS79 (cow and sheep heart) |
+| 23 | [Multi-omics](notebooks/23_multi_omics.py) | RV coefficient, MFA, confounded correlation, leakage, interaction | Breast tumours (TCGA subset), nutrimouse |
 
 ## Algorithms: the textbook track
 
@@ -84,7 +90,31 @@ pixi run check BA1A                        # test it on ten random datasets
 pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
 ```
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 79 analyses with best data, notes, limitations, and how deeply each is covered
+## Graded projects
+
+Notebooks 18 to 23 each end with a project: five to seven functions to write, with an autograder. Most tasks are graded
+on real data, and several against a known truth (ClinVar's own annotations, planted doublets, spiked-in proteins) rather than
+against one "right" implementation.
+
+| Project | You write | Graded on |
+|---|---|---|
+| P18 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Saved answers of six services |
+| P19 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on 1,448 HBB variants |
+| P20 Clean a single-cell dataset | Doublet simulation and score, ambient estimate and removal | Planted doublets and added soup in real cells |
+| P21 Identify and quantify proteins | Peptide mass, digestion, fragments, matching, FDR threshold, spike-in analysis | Real spectra; spiked proteins found and yeast proteins wrongly called |
+| P22 Quality control in metabolomics | ppm, adducts, carbon count, RSD, PQN, batch correction, per-animal test | QC precision reached on 172 real runs |
+| P23 Integrate omics layers | Block scaling, RV, joint factors, leak-free cross-validation, two-way ANOVA | Subtype separation; chance accuracy on shuffled labels |
+
+Work in the panel at the end of the notebook, or in your own editor:
+
+```bash
+pixi run project P21        # writes solutions/P21.py with empty functions and prints the brief
+pixi run grade P21          # runs the checks and prints marks and feedback per function
+```
+
+Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
+
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 96 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -103,6 +133,11 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 - **APEX-seq uses simulated data by default.** Notebook 14 can also download the counts of Fazal et al. 2019 (GSE116008) from
   NCBI GEO, and you then pick the sample columns. That download path is **untested**, because GEO was not reachable when this
   repository was built.
+- **Notebook 18 runs from saved answers.** Its live switch is off by default. The answers of ENA, NCBI, UniProt, GTEx, the Protein
+  Data Bank and AlphaFold DB were fetched with the notebook's own code. The UCSC, PRIDE and MetaboLights answers were fetched
+  through other tools and saved, so the notebook's live calls to those three are **untested**, as are the examples for Ensembl,
+  ENCODE, gnomAD, GDC and CELLxGENE, which are marked as such.
+- **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
 - Data come from public GitHub repositories, pinned to exact commits and checked by checksum. They are cached in `data/`,
   which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.
@@ -113,11 +148,14 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-17 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-23 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
+src/seqlab/projects/  the six graded projects (p18.py to p23.py), the autograder (core.py) and the notebook panel
+src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
+src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts
 docs/        the full table of analyses and limitations
-tests/       algorithm checks
+tests/       algorithm checks, project graders, readers and the offline cache
 tools/       notebook runner, widget stress test, table builder
 ```

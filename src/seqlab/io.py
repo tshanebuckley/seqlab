@@ -297,3 +297,33 @@ class Pgen:
             out[r] = self._decode(int(i))
         out[out == 3] = -1
         return out
+
+
+# ---------------------------------------------------------------- mass spectrometry
+def read_mzml(path):
+    """Yield one dictionary per spectrum of an mzML file: level, rt (seconds), mz and intensity arrays, and for MS2 the
+    precursor m/z and charge. mzML is XML with the peak lists packed as base64 text, sometimes zlib-compressed."""
+    import base64
+    import xml.etree.ElementTree as ET
+    import zlib
+
+    tag = lambda e: e.tag.rsplit("}", 1)[-1]
+    for _, el in ET.iterparse(path):
+        if tag(el) != "spectrum": continue
+        s = dict(id=el.get("id"), level=1, rt=np.nan, precursor_mz=np.nan, charge=0)
+        for p in el.iter():
+            name, value = p.get("name"), p.get("value")
+            if tag(p) != "cvParam": continue
+            if name == "ms level": s["level"] = int(value)
+            elif name == "scan start time": s["rt"] = float(value) * (60 if p.get("unitName") == "minute" else 1)
+            elif name == "selected ion m/z": s["precursor_mz"] = float(value)
+            elif name == "charge state": s["charge"] = int(value)
+        for arr in el.iter():
+            if tag(arr) != "binaryDataArray": continue
+            names = {p.get("name") for p in arr if tag(p) == "cvParam"}
+            raw = base64.b64decode(next(b.text or "" for b in arr if tag(b) == "binary"))
+            if "zlib compression" in names: raw = zlib.decompress(raw)
+            values = np.frombuffer(raw, "<f8" if "64-bit float" in names else "<f4").astype(float)
+            s["mz" if "m/z array" in names else "intensity"] = values
+        el.clear()
+        yield s

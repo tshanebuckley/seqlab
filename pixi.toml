@@ -26,6 +26,7 @@ altair = ">=5.4"
 anywidget = "*"
 requests = "*"
 pytest = "*"
+rdata = ">=1.1.0,<2"
 
 [pypi-dependencies]
 pydeseq2 = ">=0.5"
@@ -43,6 +44,8 @@ stress = { cmd = "python tools/stress_widgets.py", description = "Run notebooks 
 test = { cmd = "pytest -q tests", description = "Check the algorithms against brute force or known libraries" }
 problem = { cmd = "python -m seqlab.algo.run start", description = "Start a Rosalind problem: pixi run problem BA1A" }
 check = { cmd = "python -m seqlab.algo.run check", description = "Test your solution on random datasets: pixi run check BA1A" }
+project = { cmd = "python -m seqlab.projects start", description = "Start a graded project: pixi run project P21" }
+grade = { cmd = "python -m seqlab.projects grade", description = "Grade your project: pixi run grade P21" }
 solve = { cmd = "python -m seqlab.algo.run solve", description = "Run your solution on a downloaded dataset: pixi run solve BA1A file.txt" }
 
 # ---------------------------------------------------------------------------

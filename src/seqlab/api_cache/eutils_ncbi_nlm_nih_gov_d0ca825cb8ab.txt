@@ -1,0 +1,1 @@
+{"header":{"type":"esearch","version":"0.3"},"esearchresult":{"count":"32","retmax":"5","retstart":"0","idlist":["1284174","1284173","1284172","1284171","1284170"],"translationset":[],"translationstack":[{"term":"PRJNA276699[All Fields]","field":"All Fields","count":"32","explode":"N"},"GROUP"],"querytranslation":"PRJNA276699[All Fields]"}}
