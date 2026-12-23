@@ -418,7 +418,7 @@ def _(mo):
 
     ## 7. Differential binding, and the global-loss trap
 
-    Count reads per peak in every sample and use the negative binomial model of notebook 07. The hard part is the **normalisation**. We take the strongest real CTCF peaks (up to 1,000) as the starting point and *simulate* three control and three treated samples. The treatment removes a chosen share of binding everywhere, and on top of that 10% of the peaks gain or lose four-fold.
+    Count reads per peak in every sample and test each peak, as for genes in notebook 07. (Real tools fit a negative binomial. Here a quick moderated t-test on log counts is enough.) The hard part is the **normalisation**. We take the strongest real CTCF peaks (up to 1,000) as the starting point and *simulate* three control and three treated samples. The treatment removes a chosen share of binding everywhere, and on top of that 10% of the peaks gain or lose four-fold.
     """)
 
 
