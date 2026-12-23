@@ -109,3 +109,44 @@ def header(title: str, minutes: int, goals: list[str], datasets: list[str] = ())
         items.append(mo.accordion({"Data used here (downloaded on first run)": mo.ui.table(
             data.describe(*datasets), selection=None, pagination=False, show_column_summaries=False)}))
     return mo.vstack(items)
+
+
+# ------------------------------------------------------------- wigglystuff helpers
+# https://github.com/koaning/wigglystuff. The formula widgets load KaTeX from a CDN, so each one
+# comes with a plain version that marimo renders itself: it also works offline and in print.
+def play(label: str, stop: int, value: int = 0, step: int = 1, ms: int = 350):
+    """A slider with a play button. Returns (widget, thing to display); read `widget.value["value"]`."""
+    from wigglystuff import PlaySlider
+    w = mo.ui.anywidget(PlaySlider(value=value, min_value=0, max_value=stop, step=step, interval_ms=ms, width=360))
+    return w, mo.hstack([mo.md(f"**{label}**"), w], justify="start", align="center", gap=1)
+
+
+def derivation(title: str, steps: list[tuple[str, str]], height: int = 330):
+    """Step through a derivation line by line. `steps` holds (LaTeX, plain-language reason) pairs."""
+    from wigglystuff import FormulaAnimation
+    w = FormulaAnimation(title=title, steps=[{"tex": t, "note": n} for t, n in steps], height=height)
+    plain = "\n\n".join(f"{i}. {n}\n\n$$\n{t}\n$$" for i, (t, n) in enumerate(steps, 1))
+    return mo.vstack([mo.ui.anywidget(w), mo.accordion({"All steps at once (also works offline)": mo.md(plain)})])
+
+
+def formula_map(formulas: dict, parameters: dict, notes: dict | None = None):
+    """Formulas joined by arrows, with draggable numbers. Returns (widget, thing to display)."""
+    import re
+
+    from wigglystuff import FormulaDAG
+    w = mo.ui.anywidget(FormulaDAG(formulas, parameters=parameters, notes=notes or {}))
+    tex = {k: v if isinstance(v, str) else v["tex"] for k, v in formulas.items()}
+    sym = {k: v["symbol"] if isinstance(v, dict) and "symbol" in v else tex[k].split("=")[0].strip() for k, v in formulas.items()}
+    lines = []
+    for t in tex.values():
+        t = re.sub(r"\\use\{(\w+)\}", lambda m: "{" + sym[m[1]] + "}", t)
+        t = re.sub(r"\\tangle\{(\w+)\}", lambda m: "{" + parameters[m[1]].get("symbol", m[1]) + "}", t)
+        lines.append("$$\n" + re.sub(r"\\note\{\w+\}", "", t) + "\n$$")
+    return w, mo.vstack([w, mo.accordion({"The formulas as text (also works offline)": mo.md("\n\n".join(lines))})])
+
+
+def num(value, lo, hi, step, symbol, label, digits=None):
+    """One draggable number for `formula_map`."""
+    d = dict(value=value, min_value=lo, max_value=hi, step=step, symbol=symbol, label=label)
+    d["digits"] = digits if digits is not None else (0 if float(step).is_integer() else 1)
+    return d

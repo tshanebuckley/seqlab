@@ -129,21 +129,27 @@ def _(C, np, plt, tss_bg, tss_mono, tss_nfr, tss_profile, tss_score):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The gene annotation here starts at the start codon, so the open region appears slightly upstream of zero. Mono-nucleosome centres form a regular array spaced about 165 bp apart into the gene: the +1, +2, +3 nucleosomes.
+    This annotation starts genes at the start codon, so the open promoter appears 100-300 bp *upstream* of zero. Mono-nucleosome centres (purple) form a regular array into the gene: the +1 nucleosome near zero, then +2 and +3 at steps of roughly 165 bp.
 
     ## 4. The V-plot
 
-    Plot each fragment as a dot: centre position against length. Fragments that contain a bound factor must span it, so sites protected by a protein of width $w$ leave an empty "V": a fragment of length $\ell$ centred at distance $d$ covers the site only if $\ell/2\ge|d|+w/2$.
+    Plot each fragment as a dot: centre position against length. A protein of width $w$ on the site blocks cuts, so few fragments *end* there. Fragments either **span** the site or lie beside it. A fragment of length $\ell$ centred at distance $d$ spans the site when
+
+    $$\ell/2\ \ge\ |d|+w/2$$
+
+    That condition draws a V. Bound factors fill the V with short fragments, and flanking nucleosomes appear as blobs near 180 bp on either side.
     Choose a site type.
     """)
 
 
 @app.cell
 def _(mo):
+    from wigglystuff import ChartPuck
+
     MOTIFS = {"Reb1 (TTACCCG)": "TTACCCG", "Abf1 (CGTNNNNNACGA)": "CGT.....ACGA", "Cbf1 (CACGTGA)": "CACGTGA", "Control (TTAGCCG)": "TTAGCCG"}
     motif_pick = mo.ui.dropdown(list(MOTIFS), value="Reb1 (TTACCCG)", label="Sites")
     motif_pick
-    return MOTIFS, motif_pick
+    return ChartPuck, MOTIFS, motif_pick
 
 
 @app.cell
@@ -167,13 +173,23 @@ def _(MOTIFS, genome, io, motif_pick, np, pd, starts):
 
 
 @app.cell(hide_code=True)
-def _(frags, np, plt, sites):
+def _(C, ChartPuck, frags, mo, np, plt, sites):
     _W = 300; _H = np.zeros((60, 121))
     for _c, _s in sites.groupby("chrom"):
         _f = frags[frags.chrom == _c].sort_values("start"); _mid = ((_f.start + _f.end) // 2).to_numpy(); _o = np.argsort(_mid); _mid, _l = _mid[_o], _f.len.to_numpy()[_o]
         for _p in _s.pos: _i, _j = np.searchsorted(_mid, [_p - _W, _p + _W]); np.add.at(_H, (np.clip(_l[_i:_j] // 7, 0, 59), (_mid[_i:_j] - _p + _W) // 5), 1)
     _fig, _ax = plt.subplots(figsize=(7.5, 4)); from scipy.ndimage import gaussian_filter
-    _im = _ax.imshow(gaussian_filter(_H, 1), origin="lower", aspect="auto", extent=[-_W, _W, 0, 420], cmap="magma"); _fig.colorbar(_im, ax=_ax, label="Fragments"); _t = np.array([-200, 0, 200]); _ax.plot(_t, 2 * np.abs(_t) + 20, color="white", ls="--", lw=1); _ax.set(xlabel="Fragment centre, distance from motif (bp)", ylabel="Fragment length (bp)", xlim=(-_W, _W), ylim=(0, 420), title=f"V-plot over {len(sites)} promoter sites; dashed: fragments that just touch the site"); _fig
+    _im = _ax.imshow(gaussian_filter(_H, 1), origin="lower", aspect="auto", extent=[-_W, _W, 0, 420], cmap="magma"); _fig.colorbar(_im, ax=_ax, label="Fragments"); _t = np.array([-200, 0, 200]); _ax.plot(_t, 2 * np.abs(_t) + 20, color="white", ls="--", lw=1); _ax.set(xlabel="Fragment centre, distance from motif (bp)", ylabel="Fragment length (bp)", xlim=(-_W, _W), ylim=(0, 420), title=f"V-plot over {len(sites)} promoter sites; inside the dashed V, fragments span the site")
+    v_puck = mo.ui.anywidget(ChartPuck(_fig, x=60, y=250, puck_color=C["sky"], puck_radius=9, throttle=60)); plt.close(_fig)
+    mo.vstack([mo.md("**Drag the blue puck:** it is one fragment."), v_puck])
+    return (v_puck,)
+
+
+@app.cell(hide_code=True)
+def _(C, np, plt, v_puck):
+    _d, _l = float(np.ravel(v_puck.value["x"])[0]), float(np.ravel(v_puck.value["y"])[0]); _a, _b = _d - _l / 2, _d + _l / 2; _sp = _a <= -10 and _b >= 10; _cutin = (-10 < _a < 10) or (-10 < _b < 10)
+    _fig, _ax = plt.subplots(figsize=(7.5, 1.7)); _ax.plot([-300, 300], [0, 0], color=C["grey"], lw=1); _ax.axvspan(-10, 10, color=C["orange"], alpha=0.35); _ax.plot([_a, _b], [0.5, 0.5], color=C["blue"], lw=7, solid_capstyle="butt"); _ax.plot([_a, _b], [0.5, 0.5], "|", color=C["black"], ms=20, mew=2)
+    _ax.set(xlim=(-300, 300), ylim=(-0.4, 1.2), yticks=[], xlabel="Distance from motif (bp)", title=f"Centre {_d:+.0f}, length {_l:.0f}: " + ("spans the site, so it lies inside the V" if _sp else "one end is cut inside the site: rare if a protein sits there" if _cutin else "lies beside the site, outside the V")); _fig
 
 
 @app.cell(hide_code=True)

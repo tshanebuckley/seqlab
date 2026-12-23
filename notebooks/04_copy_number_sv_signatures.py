@@ -168,6 +168,60 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ### Which purity and ploidy? A landscape of answers
+
+    Turn the formula around. For any guess of purity and ploidy, each segment's log2 ratio implies a copy number,
+
+    $$C=\frac{2^{\log_2R}\left(\rho\Psi+2(1-\rho)\right)-2(1-\rho)}{\rho}$$
+
+    and real copy numbers are whole. So we score each guess by how far the segments fall from integers, weighted by length. **Click anywhere on the map** (dark = good fit). There are four separate dark wells, near ploidy 2, 3, 4 and 5, and their best fits tie. Adding one copy everywhere and adjusting the purity predicts exactly the same ratios, so depth alone cannot choose. The marker starts on one of them for no deeper reason.
+    """)
+
+
+@app.cell
+def _(cn_state, cnr, mo, np):
+    from wigglystuff import HeatmapSelect
+
+    _key = cnr.order.to_numpy() * 10 + cn_state; _cut = np.r_[0, np.flatnonzero(np.diff(_key)) + 1, len(cnr)]
+    seg_mid = np.array([cnr.log2[a:b].median() for a, b in zip(_cut, _cut[1:])]); seg_len = np.diff(_cut)
+    RHO, PSI = np.linspace(0.15, 1.0, 86), np.linspace(1.5, 5.0, 141)
+
+    def implied_copies(log2r, rho, psi):
+        return (2.0**log2r * (rho * psi + 2 * (1 - rho)) - 2 * (1 - rho)) / rho
+
+    _c = implied_copies(seg_mid, RHO[:, None, None], PSI[None, :, None])
+    misfit = np.sqrt((np.where(_c < -0.2, 0.5, np.abs(_c - np.maximum(np.rint(_c), 0))) ** 2 * seg_len).sum(2) / seg_len.sum())
+    _w = HeatmapSelect(misfit, x_range=(PSI[0], PSI[-1]), y_range=(RHO[0], RHO[-1]), x_label="ploidy Ψ", y_label="purity ρ", cmap="viridis", cell_width=4, cell_height=4)
+    _w.pinned_cell = [int(v) for v in np.unravel_index(misfit.argmin(), misfit.shape)]
+    fit_map = mo.ui.anywidget(_w)
+    fit_map
+    return PSI, RHO, fit_map, implied_copies, misfit, seg_len, seg_mid
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    PSI,
+    RHO,
+    fit_map,
+    implied_copies,
+    misfit,
+    mo,
+    np,
+    plt,
+    seg_len,
+    seg_mid,
+):
+    _pin = fit_map.value["pinned_cell"]; mo.stop(not _pin, mo.md("Click a cell of the map."))
+    _rho, _psi = RHO[_pin[0]], PSI[_pin[1]]; _c = implied_copies(seg_mid, _rho, _psi); _fig, _ax = plt.subplots(figsize=(9, 3)); _e = np.r_[0, np.cumsum(seg_len)]
+    for _i, _v in enumerate(_c): _ax.plot([_e[_i], _e[_i + 1]], [_v, _v], color=C["blue"] if abs(_v - round(_v)) < 0.15 else C["orange"], lw=5, solid_capstyle="butt")
+    for _k in range(0, 8): _ax.axhline(_k, color=C["light"], lw=0.8, zorder=0)
+    _ax.plot([], [], color=C["blue"], lw=5, label="Close to a whole number"); _ax.plot([], [], color=C["orange"], lw=5, label="Not"); _ax.set(xlabel="Genome position (bin)", ylabel="Implied copies", ylim=(-0.5, max(3.5, _c.max() + 0.7)), title=f"Purity {_rho:.2f}, ploidy {_psi:.2f}: misfit {misfit[_pin[0], _pin[1]]:.3f} (best anywhere: {misfit.min():.3f})"); _ax.legend(ncols=2, fontsize=8, loc="upper right"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 4. Structural variants: read pairs that disagree with the reference
 
     Fragments have a known length distribution and orientation. Pairs that break the pattern reveal rearrangements:

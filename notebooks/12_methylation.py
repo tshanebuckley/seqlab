@@ -66,7 +66,21 @@ def _(mo):
     $$\hat\beta=\max\left(0,\ \frac{\beta_{obs}-(1-c)}{c}\right)$$
 
     You measure $c$ with unmethylated lambda phage DNA spiked into the library. A 98% conversion makes truly unmethylated sites look 2% methylated. That matters little at promoters, but a lot for rare non-CpG methylation.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    conv_map, _view = ui.formula_map({
+        "obs": dict(tex=r"\beta_{obs}=\tangle{beta}+(1-\tangle{beta})(1-\tangle{c})", fn=lambda beta, c: beta + (1 - beta) * (1 - c), label="what you measure"),
+        "hat": dict(tex=r"\hat\beta=\frac{\use{obs}-(1-\tangle{chat})}{\tangle{chat}}", fn=lambda obs, chat: (obs - (1 - chat)) / chat, label="corrected estimate"),
+    }, dict(beta=ui.num(0.02, 0, 1, 0.01, r"\beta", "true methylation", 2), c=ui.num(0.98, 0.8, 1, 0.005, "c", "true conversion rate", 3), chat=ui.num(0.98, 0.8, 1, 0.005, r"\hat c", "conversion you assumed", 3)))
+    mo.vstack([mo.md("**Drag the numbers.** Set the true methylation to 0.02 and assume a slightly wrong conversion rate. The error is as large as the signal."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 2. Real data
 
     Reduced-representation bisulfite sequencing (RRBS) of chromosome 21: two *test* and two *control* samples from the methylKit package. RRBS digests DNA at `CCGG` sites, so it is rich in CpG islands and covers few CpGs elsewhere.
@@ -144,7 +158,23 @@ def _(C, np, p_bb, p_binom, plt):
 def _(mo):
     mo.md(r"""
     Effective coverage is $n/(1+(n-1)\phi)$. As $n\to\infty$ it approaches $1/\phi$. With $\phi=0.05$, a thousand reads from one sample are worth at most 20 independent ones.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why depth cannot replace samples", [
+        (r"\operatorname{Var}(m)=n\mu(1-\mu)\left[1+(n-1)\phi\right]", "Beta-binomial variance of the methylated count."),
+        (r"\operatorname{Var}\left(\frac mn\right)=\frac{\mu(1-\mu)}{n}\left[1+(n-1)\phi\right]", "Divide by n² to get the variance of the estimated level."),
+        (r"\frac{\mu(1-\mu)}{n_{eff}}=\frac{\mu(1-\mu)}{n}\left[1+(n-1)\phi\right]", "Ask which plain binomial sample would be just as precise."),
+        (r"n_{eff}=\frac{n}{1+(n-1)\phi}", "Solve for the effective number of independent reads."),
+        (r"\lim_{n\to\infty}n_{eff}=\frac1\phi", "Endless depth is worth at most 1/φ reads."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 4. Test and control, CpG by CpG and by region
 
     We keep CpGs covered in all four samples, estimate one shared $\phi$ from the replicates (method of moments), test each CpG, then combine neighbours. Neighbouring CpGs are strongly correlated, so smoothing them adds real information. The kernel-weighted mean borrows from CpGs within bandwidth $h$:

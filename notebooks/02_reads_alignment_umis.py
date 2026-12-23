@@ -122,6 +122,31 @@ def _(B, C, L, Q, gc, np, plt, stats):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ### Put the steps in order
+
+    Drag these RNA-seq steps into a sensible order.
+    """)
+
+
+@app.cell
+def _(mo):
+    from wigglystuff import SortableList
+
+    RIGHT_ORDER = ["Check raw read quality", "Trim adapters and bad ends", "Align or map to transcripts", "Count reads per gene", "Normalise for depth", "Test for differences"]
+    steps_order = mo.ui.anywidget(SortableList(value=[RIGHT_ORDER[i] for i in (3, 0, 5, 2, 4, 1)]))
+    steps_order
+    return RIGHT_ORDER, steps_order
+
+
+@app.cell(hide_code=True)
+def _(RIGHT_ORDER, mo, steps_order):
+    _v = steps_order.value["value"]; _good = sum(a == b for a, b in zip(_v, RIGHT_ORDER))
+    mo.callout("All six in order. Notebook 07 picks up at normalisation." if _good == 6 else f"{_good} of 6 are in the right place.", kind="success" if _good == 6 else "neutral")
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. Trimming
 
     **Quality trimming** (the BWA rule): walk in from the 3' end and sum $(\text{threshold}-Q_i)$. Cut where this running sum
@@ -193,18 +218,18 @@ def _(mo):
     $$H_{ij}=\max\begin{cases}0 & \text{start fresh}\\ H_{i-1,j-1}+s(a_i,b_j) & \text{match or mismatch}\\ H_{i-1,j}+g & \text{gap in reference}\\ H_{i,j-1}+g & \text{gap in read}\end{cases}$$
 
     Every cell depends only on three neighbours, so the table fills in one pass. The answer is the path back from the highest
-    cell. Edit the sequences and penalties, then use the slider to watch it fill.
+    cell. Edit the sequences and penalties, then press play to watch it fill.
     """)
 
 
 @app.cell
-def _(mo):
+def _(mo, ui):
     sw = mo.ui.dictionary({
         "read": mo.ui.text("GATTACA", label="Read", max_length=16), "ref": mo.ui.text("CGATTTACAGG", label="Reference", max_length=24),
         "match": mo.ui.slider(1, 5, value=2, label="Match", show_value=True), "mismatch": mo.ui.slider(-5, 0, value=-1, label="Mismatch", show_value=True),
         "gap": mo.ui.slider(-6, -1, value=-2, label="Gap", show_value=True)})
-    fill = mo.ui.slider(0, 100, value=100, step=5, label="Table filled (%)", show_value=True)
-    mo.vstack([mo.hstack([sw["read"], sw["ref"]], justify="start"), mo.hstack([sw["match"], sw["mismatch"], sw["gap"], fill], justify="start", gap=2)])
+    fill, _fill_view = ui.play("Table filled (%)", 100, value=100, step=4, ms=180)
+    mo.vstack([mo.hstack([sw["read"], sw["ref"]], justify="start"), mo.hstack([sw["match"], sw["mismatch"], sw["gap"]], justify="start", gap=2), _fill_view])
     return fill, sw
 
 
@@ -241,7 +266,7 @@ def _(C, fill, mo, np, plt, smith_waterman, sw):
     _a, _b = sw["read"].value.upper(), sw["ref"].value.upper()
     mo.stop(not _a or not _b, mo.callout("Type a read and a reference.", kind="warn"))
     _H, _path, _txt = smith_waterman(_a, _b, sw["match"].value, sw["mismatch"].value, sw["gap"].value)
-    _n = int(fill.value / 100 * len(_a) * len(_b))
+    _pct = fill.value["value"]; _n = int(_pct / 100 * len(_a) * len(_b))
     _fig, _ax = plt.subplots(figsize=(min(10, 1.5 + 0.5 * len(_b)), 1.2 + 0.42 * len(_a)))
     _show = _H.astype(float)
     for _i in range(1, len(_a) + 1):
@@ -250,12 +275,12 @@ def _(C, fill, mo, np, plt, smith_waterman, sw):
     _ax.imshow(_show, cmap="Blues", vmin=0, vmax=max(1, _H.max() * 1.6), aspect="auto")
     for (_i, _j), _v in np.ndenumerate(_show):
         if np.isfinite(_v): _ax.text(_j, _i, int(_v), ha="center", va="center", fontsize=9)
-    if fill.value == 100:
+    if _pct == 100:
         _p = np.array(_path); _ax.plot(_p[:, 1], _p[:, 0], "-", color=C["orange"], lw=9, alpha=0.35)
     _ax.set_xticks(range(len(_b) + 1), ["-"] + list(_b)); _ax.set_yticks(range(len(_a) + 1), ["-"] + list(_a))
     _ax.xaxis.tick_top(); _ax.tick_params(length=0)
     for _s in _ax.spines.values(): _s.set_visible(False)
-    mo.hstack([_fig, mo.md(f"**Score {_H.max()}**\n```\n{_txt}\n```")], justify="start", gap=2, align="center") if fill.value == 100 else _fig
+    mo.hstack([_fig, mo.md(f"**Score {_H.max()}**\n```\n{_txt}\n```")], justify="start", gap=2, align="center") if _pct == 100 else _fig
 
 
 @app.cell(hide_code=True)
@@ -359,6 +384,17 @@ def _(mo):
 
     Measure $N$ and $U$, solve for $C$, and you can predict what more sequencing would bring. This is what Picard's EstimateLibraryComplexity does.
     """)
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("How many distinct molecules will you see?", [
+        (r"P(\text{one read misses molecule }m)=1-\frac1C", "Each read picks one of C molecules at random."),
+        (r"P(\text{all }N\text{ reads miss }m)=\left(1-\frac1C\right)^N", "The reads are independent."),
+        (r"\left(1-\frac1C\right)^N\approx e^{-N/C}", "Valid for a large library."),
+        (r"U=C\left(1-e^{-N/C}\right)", "Add up over all C molecules: expected number seen at least once."),
+        (r"N\ll C\Rightarrow U\approx N,\qquad N\gg C\Rightarrow U\to C", "Early on every read is new. Later you only see copies."),
+    ])
 
 
 @app.cell

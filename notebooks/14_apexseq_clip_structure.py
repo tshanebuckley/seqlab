@@ -64,6 +64,17 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("How far does a radical get?", [
+        (r"D\nabla^2c=\frac c\tau", "Steady state: what diffuses in balances what decays."),
+        (r"\frac{D}{r}\frac{d^2(rc)}{dr^2}=\frac c\tau", "The Laplacian for a cloud that depends only on the distance r."),
+        (r"u=rc\ \Rightarrow\ \frac{d^2u}{dr^2}=\frac{u}{D\tau}", "Substitute u = rc. The equation becomes one-dimensional."),
+        (r"u=A\,e^{-r/\lambda},\qquad\lambda=\sqrt{D\tau}", "Keep the solution that vanishes far away."),
+        (r"c(r)=\frac Ar\,e^{-r/\lambda}", "Divide by r. A longer lifetime or faster diffusion widens the cloud, but only as a square root."),
+    ])
+
+
 @app.cell
 def _(mo):
     rad = mo.ui.dictionary({"lam": mo.ui.slider(5, 100, step=5, value=20, label="Labelling radius λ (nm)", show_value=True), "t": mo.ui.slider(-1.5, 2, step=0.1, value=1, label="log10 labelling time (min)", show_value=True), "mem": mo.ui.switch(value=False, label="Membrane at 60 nm")})

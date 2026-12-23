@@ -116,6 +116,16 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Drift from repeated bottlenecks", [
+        (r"n_{p+1}\mid n_p\sim\text{Poisson}(n_p)", "Each passage keeps a random sample of the cells that carry a guide."),
+        (r"\operatorname{Var}\left(\ln\frac{n_{p+1}}{n_p}\right)\approx\frac{1}{n_p}\approx\frac1c", "Relative noise of a Poisson count with mean c."),
+        (r"\operatorname{Var}(\ln f)\approx\sum_{p=1}^{P}\frac1c=\frac Pc", "Passages are independent, so the variances add."),
+        (r"\operatorname{sd}(\log_2 f)\approx\frac{1}{\ln2}\sqrt{\frac Pc}", "Convert to log2 fold change."),
+    ])
+
+
 @app.cell
 def _(mo):
     cov = mo.ui.dictionary({"cells": mo.ui.slider(1, 3.3, step=0.1, value=2.3, label="log10 cells per guide", show_value=True), "pas": mo.ui.slider(1, 12, value=6, label="Passages", show_value=True)})
@@ -248,6 +258,16 @@ def _(mo):
     Perturb-seq reads the whole transcriptome of each perturbed cell. A fraction $\epsilon$ of cells with a guide escape editing and dilute the effect. For log fold change $\delta$, per-cell variance $\sigma^2$ on the log scale, and $n$ cells against a large control pool:
     $z\approx\delta(1-\epsilon)\sqrt n/\sigma$. Testing 100 perturbations × 5,000 genes needs a much stricter cut-off than 0.05.
     """)
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    pseq_map, _view = ui.formula_map({
+        "eff": dict(tex=r"\delta_{obs}=\tangle{delta}\,\ln2\,(1-\tangle{eps})", fn=lambda delta, eps: delta * 0.6931 * (1 - eps), label="diluted effect"),
+        "sd": dict(tex=r"\sigma=\sqrt{\frac{1}{\tangle{mu}}+0.3}", fn=lambda mu: (1 / mu + 0.3) ** 0.5, label="noise per cell"),
+        "z": dict(tex=r"z=\frac{\use{eff}\sqrt{\tangle{n}}}{\use{sd}}", fn=lambda eff, sd, n: eff * n**0.5 / sd, label="expected z-score"),
+    }, dict(delta=ui.num(0.5, 0.1, 2, 0.1, r"\delta", "true log2 change", 1), eps=ui.num(0.3, 0, 0.8, 0.05, r"\epsilon", "escaping cells", 2), mu=ui.num(1, 0.05, 30, 0.05, r"\mu", "UMIs per cell", 2), n=ui.num(200, 10, 3000, 10, "n", "cells")))
+    mo.vstack([mo.md("**Drag the numbers.** You need z above about 5 to survive half a million tests. Cells enter only as a square root, but escape hits the effect directly."), _view])
 
 
 @app.cell

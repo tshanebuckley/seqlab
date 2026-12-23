@@ -231,8 +231,8 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    em_motif = mo.ui.dictionary({"iters": mo.ui.slider(0, 40, value=25, label="EM iterations", show_value=True), "width": mo.ui.slider(6, 24, value=19, label="Motif width", show_value=True), "npk": mo.ui.slider(50, 800, step=50, value=400, label="Top peaks used", show_value=True)})
-    mo.hstack([em_motif["iters"], em_motif["width"], em_motif["npk"]], justify="start", gap=2)
+    em_motif = mo.ui.dictionary({"width": mo.ui.slider(6, 24, value=19, label="Motif width", show_value=True), "npk": mo.ui.slider(50, 800, step=50, value=400, label="Top peaks used", show_value=True)})
+    mo.hstack([em_motif["width"], em_motif["npk"]], justify="start", gap=2)
     return (em_motif,)
 
 
@@ -256,16 +256,17 @@ def _(em_motif, genome, np, peaks):
         seed = ((seen - expected) / np.sqrt(expected + 1)).argmax(); kmer = (seed // 4 ** np.arange(k)[::-1]) % 4
         P = np.tile(bg, (W, 1)); o = max(0, (W - k) // 2)
         for i in range(min(k, W)): P[o + i] = 0.1; P[o + i, kmer[i]] = 0.7
-        ll = []
+        path = [P]
         for _ in range(iters):
             s = np.log(P / bg)[np.arange(W), Y].sum(2)                         # log odds of every window
-            z = np.exp(s - s.max(1, keepdims=True)); ll.append(np.log(np.exp(s - s.max()).mean(1)).sum() + len(s) * s.max()); z /= z.sum(1, keepdims=True)   # E step
+            z = np.exp(s - s.max(1, keepdims=True)); z /= z.sum(1, keepdims=True)   # E step
             P = np.array([[(z * (Y[:, :, w] == b)).sum() for b in range(4)] for w in range(W)]) + 0.5 * bg   # M step
-            P /= P.sum(1, keepdims=True)
-        return P, bg, "".join("ACGT"[i] for i in kmer), ll
+            P /= P.sum(1, keepdims=True); path.append(P)
+        return path, bg, "".join("ACGT"[i] for i in kmer)
 
-    pwm, bg_freq, seed_kmer, em_ll = motif_em(peak_seqs[:em_motif["npk"].value], em_motif["width"].value, em_motif["iters"].value)
-    return bg_freq, encode, pwm, seed_kmer, windows
+    pwm_path, bg_freq, seed_kmer = motif_em(peak_seqs[:em_motif["npk"].value], em_motif["width"].value, 25)
+    pwm = pwm_path[-1]                                                         # the converged motif, used below
+    return bg_freq, encode, pwm, pwm_path, seed_kmer, windows
 
 
 @app.cell
@@ -291,15 +292,23 @@ def _(C, np):
     return (draw_logo,)
 
 
+@app.cell
+def _(ui):
+    motif_it, _view = ui.play("EM iteration", 25, value=25, ms=500)
+    _view
+    return (motif_it,)
+
+
 @app.cell(hide_code=True)
-def _(draw_logo, em_motif, plt, pwm, seed_kmer):
-    _fig, _ax = plt.subplots(2, 1, figsize=(9, 4.2)); draw_logo(_ax[0], pwm); draw_logo(_ax[1], pwm[::-1, ::-1]); _ax[0].set_title(f"Learned from {em_motif['npk'].value} peaks after {em_motif['iters'].value} iterations. Seed 8-mer: {seed_kmer}"); _ax[1].set(title="Same motif, reverse complement", xlabel="Position"); _fig
+def _(draw_logo, em_motif, motif_it, plt, pwm_path, seed_kmer):
+    _k = int(motif_it.value["value"]); _pw = pwm_path[_k]
+    _fig, _ax = plt.subplots(2, 1, figsize=(9, 4.2)); draw_logo(_ax[0], _pw); draw_logo(_ax[1], _pw[::-1, ::-1]); _ax[0].set_title(f"Learned from {em_motif['npk'].value} peaks after {_k} iterations. Seed 8-mer: {seed_kmer}"); _ax[1].set(title="Same motif, reverse complement", xlabel="Position"); _fig
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The published CTCF core is close to `CCACNAGGTGGCAG` (or its reverse complement). We found it from the data alone. Set iterations to 0 and step up to watch it form.
+    The published CTCF core is close to `CCACNAGGTGGCAG` (or its reverse complement). We found it from the data alone. Drag back to 0 and press play to watch it form.
 
     ### Does the motif sit at the summit?
     """)

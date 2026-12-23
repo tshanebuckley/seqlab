@@ -70,18 +70,18 @@ def _(class_n, compat, eff_len, np):
 
 
 @app.cell
-def _(mo):
-    em_step = mo.ui.slider(0, 100, value=0, label="EM iteration", show_value=True)
-    em_step
+def _(ui):
+    em_step, _view = ui.play("EM iteration", 100, ms=150)
+    _view
     return (em_step,)
 
 
 @app.cell(hide_code=True)
 def _(eff_len, em_path, em_step, np, plt, ui):
-    _t = em_path[em_step.value]; _tpm = _t / np.array(eff_len.value); _tpm = _tpm / _tpm.sum(); _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.4), width_ratios=[1.5, 1])
-    for _i, _n in enumerate("ABC"): _ax[0].plot(em_path[:101, _i], color=ui.CYCLE[_i], ls=["-", "--", "-."][_i], label=f"Isoform {_n}"); _ax[0].plot(em_step.value, _t[_i], "o", color=ui.CYCLE[_i])
+    _it = int(em_step.value["value"]); _t = em_path[_it]; _tpm = _t / np.array(eff_len.value); _tpm = _tpm / _tpm.sum(); _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.4), width_ratios=[1.5, 1])
+    for _i, _n in enumerate("ABC"): _ax[0].plot(em_path[:101, _i], color=ui.CYCLE[_i], ls=["-", "--", "-."][_i], label=f"Isoform {_n}"); _ax[0].plot(_it, _t[_i], "o", color=ui.CYCLE[_i])
     _ax[0].set(xlabel="Iteration", ylabel="Fraction of fragments θ", ylim=(-0.02, 1.02), title="Estimates converge from equal shares"); _ax[0].legend()
-    _ax[1].bar([f"Isoform {n}" for n in "ABC"], _tpm * 100, color=ui.CYCLE[:3]); _ax[1].set(ylabel="Share of molecules (%)", title=f"After {em_step.value} iterations, length-corrected"); _fig
+    _ax[1].bar([f"Isoform {n}" for n in "ABC"], _tpm * 100, color=ui.CYCLE[:3]); _ax[1].set(ylabel="Share of molecules (%)", title=f"After {_it} iterations, length-corrected"); _fig
 
 
 @app.cell(hide_code=True)
@@ -520,6 +520,43 @@ def _(C, apa, np, plt, sigdepth):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    ### Draw a splice graph
+
+    Exons are nodes and junctions are arrows. Every path from the first to the last exon is a possible isoform. **Click one exon, then another, to add a junction. Click a junction to remove it.** Dragging only moves the exons.
+    """)
+
+
+@app.cell
+def _(mo):
+    from wigglystuff import EdgeDraw
+
+    EXONS = ["E1", "E2", "E3", "E4", "E5"]
+    splice_graph = mo.ui.anywidget(EdgeDraw(names=EXONS, height=300, width=560, links=[("E1", "E2"), ("E2", "E3"), ("E1", "E3"), ("E3", "E4"), ("E4", "E5"), ("E3", "E5")]))
+    splice_graph
+    return EXONS, splice_graph
+
+
+@app.cell(hide_code=True)
+def _(EXONS, mo, np, pd, splice_graph):
+    _j = sorted({(l["source"], l["target"]) for l in splice_graph.value["links"] if l["source"] < l["target"]}); _paths = []
+    def _walk(p):
+        if p[-1] == EXONS[-1]: _paths.append(p)
+        for a, b in _j:
+            if a == p[-1]: _walk(p + [b])
+    _walk([EXONS[0]])
+    if _paths:
+        _M = np.array([[int((a, b) in set(zip(p, p[1:]))) for p in _paths] for a, b in _j]); _rk = np.linalg.matrix_rank(_M); _t = pd.DataFrame(_M, index=[f"{a}→{b}" for a, b in _j], columns=["-".join(p) for p in _paths]).rename_axis("junction").reset_index()
+        _msg = "Junction counts alone can tell all of them apart." if _rk == len(_paths) else f"Junction counts give only {_rk} independent equations for {len(_paths)} unknown abundances: many different mixtures fit equally well."
+        _out = mo.vstack([mo.callout(mo.md(f"**{len(_paths)} isoforms, {len(_j)} junctions, rank {_rk}.** {_msg}"), kind="success" if _rk == len(_paths) else "warn"), mo.ui.table(_t, selection=None, show_column_summaries=False)])
+    else: _out = mo.callout("No path leads from E1 to E5. Add a junction. Only junctions that point to a later exon count.", kind="neutral")
+    _out
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Two skippable exons already give four isoforms and only three independent equations. A single read that covers both choices, or a long read, adds the missing one.
+
     ### Novel transcripts and long reads
 
     Assemblers such as StringTie build a **splice graph** (exons as nodes, junctions as edges) and choose a small set of paths that explains the coverage. Junctions far apart on the transcript are never seen in the same short read, so with $k$ independent cassette exons there are $2^k$ possible isoforms

@@ -43,11 +43,11 @@ def _(mo):
 
 
 @app.cell
-def _(mo):
+def _(mo, ui):
     CHROMS = [f"chr{i}" for i in range(1, 20)]
     hic_chrom = mo.ui.dropdown(CHROMS, value="chr2", label="Chromosome")
-    ice_n = mo.ui.slider(0, 30, value=0, label="Balancing iterations", show_value=True)
-    mo.hstack([hic_chrom, ice_n], justify="start", gap=2)
+    ice_n, _view = ui.play("Balancing iterations", 30, ms=700)
+    mo.vstack([hic_chrom, _view])
     return hic_chrom, ice_n
 
 
@@ -66,7 +66,7 @@ def _(data, hic_chrom, ice_n, io, np):
 
     raw_m, _ = io.read_cool(data.fetch("hic_neurons"), hic_chrom.value)
     published, _ = io.read_cool(data.fetch("hic_neurons"), hic_chrom.value, "weight")
-    balanced, bias, ice_spread = ice(raw_m, ice_n.value)
+    balanced, bias, ice_spread = ice(raw_m, int(ice_n.value["value"]))
     return balanced, ice, ice_spread, published, raw_m
 
 
@@ -74,7 +74,7 @@ def _(data, hic_chrom, ice_n, io, np):
 def _(C, balanced, ice, ice_n, ice_spread, np, plt, published, raw_m):
     from matplotlib.colors import LogNorm
     _fig, _ax = plt.subplots(1, 3, figsize=(12.5, 3.9), width_ratios=[1.15, 1.15, 1]); _show = [np.where(raw_m > 0, raw_m, np.nan), np.where(balanced > 0, balanced, np.nan)]
-    for _a, _m, _t in zip(_ax, _show, ["Raw counts", f"After {ice_n.value} iterations"]): _im = _a.imshow(_m, cmap="magma_r", norm=LogNorm(np.nanquantile(_m, 0.02), np.nanquantile(_m, 0.995))); _a.set(title=_t, xlabel="Mb", ylabel="Mb"); _fig.colorbar(_im, ax=_a, shrink=0.8)
+    for _a, _m, _t in zip(_ax, _show, ["Raw counts", f"After {int(ice_n.value['value'])} iterations"]): _im = _a.imshow(_m, cmap="magma_r", norm=LogNorm(np.nanquantile(_m, 0.02), np.nanquantile(_m, 0.995))); _a.set(title=_t, xlabel="Mb", ylabel="Mb"); _fig.colorbar(_im, ax=_a, shrink=0.8)
     _ref = ice(raw_m, 40)[2]; _ax[2].semilogy(_ref, color=C["light"]); _ax[2].semilogy(ice_spread, "o-", ms=3, color=C["blue"]); _pw = np.sqrt(1 / np.where(published.sum(0) > 0, 1, np.nan)); _ax[2].set(xlabel="Iteration", ylabel="Spread of row sums (sd / mean)", title="Balancing converges"); _fig
 
 

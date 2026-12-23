@@ -231,19 +231,33 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why steady state is a straight line", [
+        (r"\frac{du}{dt}=\alpha-\beta u,\qquad\frac{ds}{dt}=\beta u-\gamma s", "Unspliced RNA is made and spliced; spliced RNA appears and decays."),
+        (r"\frac{ds}{dt}=0\ \Rightarrow\ \beta u=\gamma s", "At steady state the spliced amount no longer changes."),
+        (r"u=\frac{\gamma}{\beta}\,s", "A line through the origin with slope γ/β."),
+        (r"v=\frac{ds}{dt}=\beta u-\gamma s=\beta\left(u-\frac\gamma\beta s\right)", "Velocity is the height above that line, times β."),
+    ])
+
+
 @app.cell
 def _(mo):
-    vel = mo.ui.dictionary({"beta": mo.ui.slider(0.2, 3, step=0.1, value=1, label="Splicing β", show_value=True), "gamma": mo.ui.slider(0.1, 2, step=0.1, value=0.5, label="Decay γ", show_value=True), "off": mo.ui.slider(0.5, 15, step=0.5, value=8, label="Switch-off time", show_value=True)})
-    mo.hstack([vel["beta"], vel["gamma"], vel["off"]], justify="start", gap=2)
-    return (vel,)
+    from wigglystuff import Slider2D
+
+    rates = mo.ui.anywidget(Slider2D(x=1.0, y=0.5, x_bounds=(0.2, 3.0), y_bounds=(0.1, 2.0), width=230, height=230))
+    vel_off = mo.ui.slider(0.5, 15, step=0.5, value=8, label="Switch-off time", show_value=True)
+    mo.hstack([rates, mo.vstack([mo.md("**Drag the dot.** Right: faster splicing β. Up: faster decay γ. Moving it along a diagonal through the origin keeps the slope γ/β, but changes how far the curves bulge."), vel_off])], justify="start", gap=2, widths=[1, 2])
+    return rates, vel_off
 
 
 @app.cell(hide_code=True)
-def _(C, np, plt, vel):
+def _(C, np, plt, rates, vel_off):
+    _be, _ga, _off = rates.value["x"], rates.value["y"], vel_off.value
     _t = np.linspace(0, 24, 2400); _dt = _t[1]; _u, _s = np.zeros(2400), np.zeros(2400)
-    for _i in range(1, 2400): _al = 5.0 if _t[_i] < vel["off"].value else 0; _u[_i] = _u[_i - 1] + _dt * (_al - vel["beta"].value * _u[_i - 1]); _s[_i] = _s[_i - 1] + _dt * (vel["beta"].value * _u[_i - 1] - vel["gamma"].value * _s[_i - 1])
-    _on = _t < vel["off"].value; _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.5)); _ax[0].plot(_t, _u, color=C["purple"], ls="--", label="Unspliced u"); _ax[0].plot(_t, _s, color=C["blue"], label="Spliced s"); _ax[0].axvline(vel["off"].value, color=C["grey"], ls=":"); _ax[0].set(xlabel="Time", ylabel="Amount"); _ax[0].legend()
-    _ax[1].plot(_s[_on], _u[_on], color=C["orange"], lw=2.5, label="Switched on"); _ax[1].plot(_s[~_on], _u[~_on], color=C["blue"], lw=2.5, ls="--", label="Switched off"); _x = np.linspace(0, _s.max(), 2); _ax[1].plot(_x, vel["gamma"].value / vel["beta"].value * _x, color=C["black"], lw=1, label="Steady state"); _ax[1].set(xlabel="Spliced s", ylabel="Unspliced u", title="Phase portrait"); _ax[1].legend(); _fig
+    for _i in range(1, 2400): _al = 5.0 if _t[_i] < _off else 0; _u[_i] = _u[_i - 1] + _dt * (_al - _be * _u[_i - 1]); _s[_i] = _s[_i - 1] + _dt * (_be * _u[_i - 1] - _ga * _s[_i - 1])
+    _on = _t < _off; _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.5)); _ax[0].plot(_t, _u, color=C["purple"], ls="--", label="Unspliced u"); _ax[0].plot(_t, _s, color=C["blue"], label="Spliced s"); _ax[0].axvline(_off, color=C["grey"], ls=":"); _ax[0].set(xlabel="Time", ylabel="Amount"); _ax[0].legend()
+    _ax[1].plot(_s[_on], _u[_on], color=C["orange"], lw=2.5, label="Switched on"); _ax[1].plot(_s[~_on], _u[~_on], color=C["blue"], lw=2.5, ls="--", label="Switched off"); _x = np.linspace(0, _s.max(), 2); _ax[1].plot(_x, _ga / _be * _x, color=C["black"], lw=1, label="Steady state"); _ax[1].set(xlabel="Spliced s", ylabel="Unspliced u", title=f"Phase portrait (β = {_be:.1f}, γ = {_ga:.1f})"); _ax[1].legend(); _fig
 
 
 @app.cell(hide_code=True)

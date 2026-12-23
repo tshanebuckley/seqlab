@@ -151,6 +151,25 @@ def _(C, mo, np, plt, prep_kind, units):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    **The same thing as a chain of formulas.** Two genes. Drag a count or a length and follow the effect. Raise the count of gene 2 only: the TPM of gene 1 falls, although nothing about gene 1 changed.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    tpm_map, _view = ui.formula_map({
+        "r1": dict(tex=r"r_1=\frac{\tangle{x1}}{\tangle{l1}}", fn=lambda x1, l1: x1 / l1, label="reads per kb, gene 1"),
+        "r2": dict(tex=r"r_2=\frac{\tangle{x2}}{\tangle{l2}}", fn=lambda x2, l2: x2 / l2, label="reads per kb, gene 2"),
+        "s": dict(tex=r"S=\use{r1}+\use{r2}", fn=lambda r1, r2: r1 + r2, label="sum over all genes"),
+        "t1": dict(tex=r"\text{TPM}_1=10^6\,\frac{\use{r1}}{\use{s}}", fn=lambda r1, s: 1e6 * r1 / s, label="TPM, gene 1"),
+        "t2": dict(tex=r"\text{TPM}_2=10^6\,\frac{\use{r2}}{\use{s}}", fn=lambda r2, s: 1e6 * r2 / s, label="TPM, gene 2"),
+    }, dict(x1=ui.num(500, 10, 5000, 10, "X_1", "reads, gene 1"), l1=ui.num(1, 0.5, 10, 0.5, r"\ell_1", "kb, gene 1"), x2=ui.num(2000, 10, 5000, 10, "X_2", "reads, gene 2"), l2=ui.num(4, 0.5, 10, 0.5, r"\ell_2", "kb, gene 2")))
+    _view
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     Switch to the 3' tag prep. Each molecule now gives one tag whatever its length, so CPM is right and TPM penalises long genes for nothing.
 
     Compare samples A and B too. Only *Long* went up, yet the CPM and TPM of the other genes went *down*. That is **composition bias**. It is why differential expression tools use raw counts with robust size factors (notebook 07), not TPM.

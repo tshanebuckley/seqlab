@@ -9,9 +9,10 @@ def _():
     import marimo as mo
     import matplotlib.pyplot as plt
     import numpy as np
+    import pandas as pd
     from scipy import stats
 
-    from seqlab import ui
+    from seqlab import data, io, ui
     from seqlab.ui import C
 
     ui.set_style()
@@ -26,7 +27,6 @@ def _(ui):
         "correct thousands of p-values with Benjamini-Hochberg, step by step",
         "update a belief with Bayes' rule, the engine of variant callers",
     ])
-    return
 
 
 @app.cell(hide_code=True)
@@ -45,7 +45,6 @@ def _(mo):
 
     Variance equal to the mean is the signature of pure counting noise. Watch the two distributions merge as $N$ grows with $Np$ fixed.
     """)
-    return
 
 
 @app.cell
@@ -68,7 +67,6 @@ def _(C, lam, log_n, np, plt, stats):
             title=f"Largest difference between the two: {np.abs(_b - _p).max():.4f}")
     _ax.legend()
     _fig
-    return
 
 
 @app.cell(hide_code=True)
@@ -88,7 +86,6 @@ def _(mo):
     The **dispersion** $\alpha$ is the squared coefficient of variation between replicates: $\alpha=0.04$ means about 20%
     biological variation. DESeq2, edgeR and most count-based tools rest on this formula.
     """)
-    return
 
 
 @app.cell
@@ -121,7 +118,17 @@ def _(C, alpha, mu, np, plt, stats):
     _a2.set(xlabel="Mean count", ylabel="Variance", title="Right of the dotted line, biology dominates", xlim=(1, 1e4))
     _a2.legend()
     _fig
-    return
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Where the negative binomial variance comes from", [
+        (r"\operatorname{Var}(X)=\mathbb{E}[\operatorname{Var}(X\mid\lambda)]+\operatorname{Var}(\mathbb{E}[X\mid\lambda])", "Law of total variance: average noise inside a replicate, plus spread between replicates."),
+        (r"\operatorname{Var}(X)=\mathbb{E}[\lambda]+\operatorname{Var}(\lambda)", "Given the true level, X is Poisson, so its mean and its variance both equal λ."),
+        (r"\mathbb{E}[\lambda]=k\theta,\qquad\operatorname{Var}(\lambda)=k\theta^2", "λ varies as a gamma distribution with shape k and scale θ."),
+        (r"k=\tfrac1\alpha,\ \theta=\alpha\mu\ \Rightarrow\ \mathbb{E}[\lambda]=\mu,\quad\operatorname{Var}(\lambda)=\tfrac1\alpha\alpha^2\mu^2=\alpha\mu^2", "Choose shape and scale so that the mean is μ."),
+        (r"\operatorname{Var}(X)=\mu+\alpha\mu^2", "Counting noise plus biology."),
+    ])
 
 
 @app.cell(hide_code=True)
@@ -130,7 +137,6 @@ def _(mo):
     **Why this matters for your budget.** Counting noise falls as you sequence deeper. Biological noise does not. Once
     $\mu > 1/\alpha$ (the dotted line), more reads barely help and more replicates help a lot.
     """), kind="info")
-    return
 
 
 @app.cell(hide_code=True)
@@ -138,7 +144,6 @@ def _(ui):
     ui.quiz("A gene has mean 1,000 and dispersion 0.1. You double the sequencing depth. What happens to its coefficient of variation?",
             ["It halves", "It falls by about 30% (1/√2)", "It hardly changes", "It doubles"], 2,
             "CV² = 1/μ + α = 0.001 + 0.1. Doubling depth halves only the tiny first term.")
-    return
 
 
 @app.cell(hide_code=True)
@@ -152,42 +157,59 @@ def _(mo):
     $$\ell(\lambda)=\sum_i\left(x_i\log\lambda-\lambda-\log x_i!\right),\qquad \frac{d\ell}{d\lambda}=\frac{\sum x_i}{\lambda}-n=0\ \Rightarrow\ \hat\lambda=\bar x$$
 
     The curvature at the peak gives the uncertainty: $\operatorname{SE}(\hat\lambda)=1/\sqrt{-\ell''(\hat\lambda)}=\sqrt{\hat\lambda/n}$.
-    Edit the counts, then move your guess to climb the hill.
+    Edit the counts, then drag your guess to climb the hill.
     """)
-    return
 
 
 @app.cell
 def _(mo):
     observed = mo.ui.text("4, 7, 3, 6, 5", label="Observed counts")
-    guess = mo.ui.slider(0.5, 20, step=0.25, value=12, label="Your guess for λ", show_value=True)
-    mo.hstack([observed, guess], justify="start", gap=2)
-    return guess, observed
+    observed
+    return (observed,)
 
 
 @app.cell(hide_code=True)
-def _(C, guess, mo, np, observed, plt, stats):
+def _(C, mo, np, observed, stats):
+    from wigglystuff import ChartPuck
+
     try:
         _x = np.array([int(v) for v in observed.value.replace(";", ",").split(",") if v.strip()])
         _bad = len(_x) == 0 or _x.min() < 0 or _x.sum() == 0
     except ValueError:
         _bad = True
     mo.stop(_bad, mo.callout("Enter whole numbers separated by commas, with at least one above zero.", kind="warn"))
-    _l = np.linspace(0.3, max(20, _x.max() * 1.5), 400)
-    _ll = np.array([stats.poisson.logpmf(_x, v).sum() for v in _l])
-    _g = stats.poisson.logpmf(_x, guess.value).sum()
-    _hat = _x.mean()
-    _se = np.sqrt(_hat / len(_x))
-    _slope = _x.sum() / guess.value - len(_x)
-    _fig, _ax = plt.subplots()
-    _ax.plot(_l, _ll, color=C["blue"])
-    _ax.axvspan(_hat - 1.96 * _se, _hat + 1.96 * _se, color=C["blue"], alpha=0.12, label="Approximate 95% interval")
-    _ax.plot(guess.value, _g, "o", color=C["orange"], ms=9, label=f"Your guess, slope {_slope:+.1f}")
-    _ax.plot(_hat, stats.poisson.logpmf(_x, _hat).sum(), "*", color=C["green"], ms=14, label=f"Maximum: mean = {_hat:.2f}")
-    _ax.set(xlabel="λ", ylabel="Log-likelihood", ylim=(_ll.max() - 40, _ll.max() + 14))
-    _ax.legend(loc="upper right")
-    _fig
-    return
+    mle_x = _x
+    _hi = max(20.0, _x.max() * 1.5); _l = np.linspace(0.3, _hi, 400)
+    _f = lambda v: stats.poisson.logpmf(_x[:, None], np.atleast_1d(v)).sum(0)
+    _ll = _f(_l); _top = _ll.max(); _hat = _x.mean(); _se = np.sqrt(_hat / len(_x))
+
+    def _draw(ax, w):
+        g = float(np.clip(w.x[0], 0.3, _hi)); y = _f(g)[0]; slope = _x.sum() / g - len(_x)
+        ax.plot(_l, _ll, color=C["blue"]); ax.axvspan(_hat - 1.96 * _se, _hat + 1.96 * _se, color=C["blue"], alpha=0.1, label="Approximate 95% interval")
+        _t = np.array([g - 2.5, g + 2.5]); ax.plot(_t, y + slope * (_t - g), color=C["orange"], lw=2.5, label=f"Slope at your guess: {slope:+.1f}")
+        ax.plot([g, g], [_top - 38, y], ":", color=C["grey"]); ax.plot(g, y, "o", color=C["orange"])
+        if abs(slope) < 0.25: ax.plot(_hat, _top, "*", color=C["green"], ms=18, label="You are at the top!")
+        ax.set(xlabel="λ", ylabel="Log-likelihood", title=f"λ = {g:.2f}, log-likelihood {y:.1f}", xlim=(0, _hi), ylim=(_top - 40, _top + 14)); ax.legend(loc="upper right")
+
+    guess_puck = mo.ui.anywidget(ChartPuck.from_callback(_draw, x_bounds=(0, _hi), y_bounds=(_top - 40, _top + 14), figsize=(7, 3.8), x=12.0, y=_top - 38, drag_x_bounds=(0.3, _hi), drag_y_bounds=(_top - 38, _top - 38), puck_color=C["orange"]))
+    mo.vstack([mo.md("**Drag the orange puck** along the bottom. At the maximum the tangent is flat."), guess_puck])
+    return (mle_x,)
+
+
+@app.cell(hide_code=True)
+def _(mle_x, mo, np):
+    mo.md(f"The best estimate is the mean of the counts, **{mle_x.mean():.2f}**, with standard error √(λ̂/n) = {np.sqrt(mle_x.mean() / len(mle_x)):.2f}.")
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("The maximum, and how sure we are", [
+        (r"\ell(\lambda)=\sum_i\left(x_i\log\lambda-\lambda-\log x_i!\right)", "Log-likelihood of n independent Poisson counts."),
+        (r"\ell'(\lambda)=\frac{\sum_i x_i}{\lambda}-n", "Differentiate. This is the slope of the tangent you dragged."),
+        (r"\ell'(\hat\lambda)=0\ \Rightarrow\ \hat\lambda=\frac1n\sum_i x_i", "Set the slope to zero: the best λ is the sample mean."),
+        (r"-\ell''(\hat\lambda)=\frac{\sum_i x_i}{\hat\lambda^2}=\frac{n}{\hat\lambda}", "The curvature at the top is the information in the data."),
+        (r"\operatorname{SE}(\hat\lambda)=\frac{1}{\sqrt{-\ell''(\hat\lambda)}}=\sqrt{\hat\lambda/n}", "A sharp peak means a small standard error."),
+    ])
 
 
 @app.cell(hide_code=True)
@@ -209,7 +231,6 @@ def _(mo):
     *Why it works:* at a cut-off $t$ you expect at most $mt$ false hits, and you observe $i$ hits. The estimated FDR is
     $mt/i$. Requiring $mt/i\le q$ gives step 2.
     """)
-    return
 
 
 @app.cell
@@ -264,7 +285,6 @@ def _(C, bh, called, line, mo, n_called, np, order, p, plt, truth):
         mo.stat(int(called.sum()), label=f"Called by BH at q = {bh.value['q']}", caption=f"actual false fraction {_fdr(called)}"),
         mo.stat(f"{(called & truth).sum() / max(1, truth.sum()):.0%}", label="Power", caption="true changes found by BH"),
     ], justify="start", gap=2)])
-    return
 
 
 @app.cell(hide_code=True)
@@ -276,7 +296,6 @@ def _(mo, ui):
                  "20 specific genes are false", "90% of all true changes were found"], 1,
                 "FDR describes the list on average. Genes near the cut-off are riskier than those at the top, and FDR says nothing about what was missed."),
     ])
-    return
 
 
 @app.cell(hide_code=True)
@@ -292,7 +311,6 @@ def _(mo):
     $\text{Beta}(a+k,\ b+n-k)$. The prior behaves like $a+b$ reads you saw in advance. This one formula reappears for
     allele fractions (03), methylation (12) and splicing (08).
     """)
-    return
 
 
 @app.cell
@@ -321,7 +339,24 @@ def _(C, frac_obs, n_obs, np, plt, prior_ab, stats):
     _ax.set(xlabel="θ", ylabel="Density", title=f"Posterior mean {_post.mean():.2f}, 95% credible interval {_lo:.2f} to {_hi:.2f}")
     _ax.legend()
     _fig
-    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The posterior mean is a **weighted average** of what you believed and what you saw. Drag any number: the arrows show where each result is used.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    shrink_map, _view = ui.formula_map({
+        "prior": dict(tex=r"m_0=\frac{\tangle{a}}{\tangle{a}+\tangle{b}}", fn=lambda a, b: a / (a + b), label="prior mean"),
+        "data": dict(tex=r"\hat p=\frac{\tangle{k}}{\tangle{n}}", fn=lambda k, n: k / n, label="observed fraction"),
+        "w": dict(tex=r"w=\frac{\tangle{a}+\tangle{b}}{\tangle{a}+\tangle{b}+\tangle{n}}", fn=lambda a, b, n: (a + b) / (a + b + n), label="weight of the prior"),
+        "post": dict(tex=r"\mathbb{E}[\theta\mid k]=\use{w}\,\use{prior}+(1-\use{w})\,\use{data}", fn=lambda w, prior, data: w * prior + (1 - w) * data, label="posterior mean"),
+    }, dict(a=ui.num(5, 0.5, 50, 0.5, "a", "prior successes"), b=ui.num(5, 0.5, 50, 0.5, "b", "prior failures"), k=ui.num(9, 0, 100, 1, "k", "supporting reads"), n=ui.num(10, 1, 200, 1, "n", "reads")))
+    _view
 
 
 @app.cell(hide_code=True)
@@ -335,7 +370,6 @@ def _(mo, ui):
         3. Prove that the BH-adjusted p-value of rank $i$ is $\min_{j\ge i} \frac{m}{j}p_{(j)}$, then compare with `seqlab.ui.bh`.
         """)}),
     ])
-    return
 
 
 if __name__ == "__main__":

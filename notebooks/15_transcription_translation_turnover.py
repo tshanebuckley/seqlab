@@ -156,6 +156,27 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("From new fraction to half-life", [
+        (r"\frac{dO}{dt}=-\lambda O", "Old RNA is only lost. Nothing old is made after labelling starts."),
+        (r"O(t)=O(0)\,e^{-\lambda t}", "First-order decay."),
+        (r"\pi(t)=1-\frac{O(t)}{T}=1-e^{-\lambda t}", "At steady state the total T stays at O(0), so the rest is new."),
+        (r"\lambda=\frac{-\ln(1-\pi)}{t}", "Solve for the decay rate."),
+        (r"t_{1/2}=\frac{\ln2}{\lambda}=\frac{-t\,\ln 2}{\ln(1-\pi)}", "The time for half of the RNA to be replaced."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    turnover_map, _view = ui.formula_map({
+        "lam": dict(tex=r"\lambda=\frac{-\ln(1-\tangle{pi})}{\tangle{t}}", fn=lambda pi, t: -__import__("math").log(1 - pi) / t, label="decay rate per hour"),
+        "half": dict(tex=r"t_{1/2}=\frac{\ln2}{\use{lam}}", fn=lambda lam: 0.6931 / lam, label="half-life in hours"),
+        "syn": dict(tex=r"k_{syn}=\use{lam}\cdot\tangle{R}", fn=lambda lam, R: lam * R, label="synthesis per hour"),
+    }, dict(pi=ui.num(0.3, 0.02, 0.98, 0.02, r"\pi", "new fraction", 2), t=ui.num(4, 0.5, 24, 0.5, "t", "labelling time (h)", 1), R=ui.num(100, 1, 1000, 1, "R", "RNA level")))
+    mo.vstack([mo.md("**Drag the numbers.** Keep the level constant and raise the new fraction: synthesis and decay rise together. Total RNA-seq would see no change at all."), _view])
+
+
 @app.cell
 def _(data, mo, np, pd):
     slam_tab = pd.read_csv(data.fetch("slamseq"), sep="\t")

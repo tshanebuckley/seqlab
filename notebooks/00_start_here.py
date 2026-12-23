@@ -72,6 +72,7 @@ def _(mo):
     - Every cell can be edited. Click the code, change it, press **Ctrl/Cmd + Enter**.
     - Cells whose code is hidden have an eye icon at their top right to show it.
     - Names that start with `_` are private to one cell. Other names must be defined in only one cell.
+    - Underlined numbers inside formulas can be dragged left and right, or clicked to type a value.
     - Hover over any widget value in code: `depth.value` is ordinary Python.
     """)
     return

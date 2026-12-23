@@ -282,6 +282,16 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(mo, ui):
+    vaf_map, _view = ui.formula_map({
+        "mut": dict(tex=r"A_{mut}=\tangle{rho}\cdot\tangle{ccf}\cdot\tangle{m}", fn=lambda rho, ccf, m: rho * ccf * m, label="mutated copies per cell"),
+        "tot": dict(tex=r"A_{all}=\tangle{rho}\,\tangle{ct}+2(1-\tangle{rho})", fn=lambda rho, ct: rho * ct + 2 * (1 - rho), label="all copies per cell"),
+        "f": dict(tex=r"f=\frac{\use{mut}}{\use{tot}}", fn=lambda mut, tot: mut / tot, label="expected allele fraction"),
+    }, dict(rho=ui.num(0.6, 0.1, 1, 0.05, r"\rho", "purity", 2), ccf=ui.num(1, 0.05, 1, 0.05, r"\text{CCF}", "cancer cell fraction", 2), m=ui.num(1, 1, 5, 1, "m_c", "mutated copies"), ct=ui.num(2, 1, 6, 1, "C_T", "tumour copy number")))
+    mo.vstack([mo.md("**Drag the numbers.** Can you find two different tumours with the same allele fraction? That is why a VAF alone does not give the cancer cell fraction."), _view])
+
+
 @app.cell
 def _(mo):
     tum = mo.ui.dictionary({"purity": mo.ui.slider(0.1, 1, step=0.05, value=0.6, label="Purity ρ", show_value=True), "ccf": mo.ui.slider(0.05, 1, step=0.05, value=0.4, label="Cancer cell fraction", show_value=True),
@@ -317,16 +327,26 @@ def _(mo):
     - **E step:** given clone fractions $f_c$ and sizes $\pi_c$, compute each mutation's responsibilities $r_{ic}\propto\pi_c\,\text{Binom}(k_i\mid n_i,f_c)$.
     - **M step:** given responsibilities, update $f_c=\sum_i r_{ic}k_i/\sum_i r_{ic}n_i$ and $\pi_c=\frac1N\sum_i r_{ic}$.
 
-    Each round can only increase the likelihood. Step through it (simulated tumour, true fractions 0.45, 0.22 and 0.08).
+    Each round can only increase the likelihood. Press play (simulated tumour, true fractions 0.45, 0.22 and 0.08).
     """)
 
 
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why the M step is just a weighted average", [
+        (r"Q(f_c)=\sum_i r_{ic}\left[k_i\log f_c+(n_i-k_i)\log(1-f_c)\right]+\text{const}", "Expected log-likelihood of clone c. Mutation i counts with weight r."),
+        (r"\frac{\partial Q}{\partial f_c}=\frac{\sum_i r_{ic}k_i}{f_c}-\frac{\sum_i r_{ic}(n_i-k_i)}{1-f_c}=0", "Differentiate and set to zero."),
+        (r"(1-f_c)\sum_i r_{ic}k_i=f_c\sum_i r_{ic}(n_i-k_i)", "Multiply out the fractions."),
+        (r"f_c=\frac{\sum_i r_{ic}k_i}{\sum_i r_{ic}n_i}", "Alternative reads over all reads, each mutation weighted by how much it belongs to the clone."),
+    ])
+
+
 @app.cell
-def _(mo):
-    em_iter = mo.ui.slider(0, 40, value=0, label="EM iteration", show_value=True)
+def _(mo, ui):
+    em_iter, _em_view = ui.play("EM iteration", 40)
     em_k = mo.ui.slider(1, 6, value=3, label="Number of clones assumed", show_value=True)
     em_depth = mo.ui.slider(20, 500, step=20, value=120, label="Depth", show_value=True)
-    mo.hstack([em_iter, em_k, em_depth], justify="start", gap=2)
+    mo.vstack([_em_view, mo.hstack([em_k, em_depth], justify="start", gap=2)])
     return em_depth, em_iter, em_k
 
 
@@ -360,12 +380,12 @@ def _(em_depth, em_k, np, stats):
 
 @app.cell(hide_code=True)
 def _(C, bic, em_hist, em_iter, mut_k, mut_n, np, plt, ui):
-    _f, _pi, _r, _ = em_hist[em_iter.value]; _v = mut_k / mut_n
+    _f, _pi, _r, _ = em_hist[_it := int(em_iter.value["value"])]; _v = mut_k / mut_n
     _fig, _ax = plt.subplots(1, 3, figsize=(11, 3.3), width_ratios=[1.6, 1, 1]); _bins = np.linspace(0, 0.8, 41); _pal = ui.CYCLE
     _ax[0].hist([_v] * len(_f), bins=_bins, weights=[_r[:, c] for c in range(len(_f))], stacked=True, color=_pal[:len(_f)])
     for _c, _x in enumerate(_f): _ax[0].axvline(_x, color=_pal[_c], lw=2, ls="--")
     _ax[0].set(xlabel="Variant allele fraction", ylabel="Mutations", title="Fractions: " + ", ".join(f"{x:.2f}" for x in _f))
-    _ax[1].plot([h[3] for h in em_hist], color=C["blue"]); _ax[1].plot(em_iter.value, em_hist[em_iter.value][3], "o", color=C["orange"]); _ax[1].set(xlabel="Iteration", title="Log-likelihood climbs")
+    _ax[1].plot([h[3] for h in em_hist], color=C["blue"]); _ax[1].plot(_it, em_hist[_it][3], "o", color=C["orange"]); _ax[1].set(xlabel="Iteration", title="Log-likelihood climbs")
     _ax[2].plot(list(bic), list(bic.values()), "o-", color=C["green"]); _ax[2].set(xlabel="Clones assumed", title=f"BIC is lowest at {min(bic, key=bic.get)}")
     _fig
 

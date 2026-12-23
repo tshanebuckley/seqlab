@@ -272,7 +272,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
       osx-64:
       - conda: https://conda.anaconda.org/bioconda/osx-64/bcftools-1.25-h17d07ba_1.conda
       - conda: https://conda.anaconda.org/bioconda/osx-64/bowtie2-2.5.5-h9e7fb48_2.conda
@@ -508,7 +510,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/bcftools-1.25-h6bd33b9_1.conda
       - conda: https://conda.anaconda.org/bioconda/osx-arm64/bowtie2-2.5.5-hd99aea0_2.conda
@@ -744,7 +748,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
   default:
     channels:
     - url: https://conda.anaconda.org/conda-forge/
@@ -983,7 +989,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
       osx-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altair-6.4.0-pyh5ded981_0.conda
@@ -1205,7 +1213,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
       osx-arm64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altair-6.4.0-pyh5ded981_0.conda
@@ -1427,7 +1437,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
       win-64:
       - conda: https://conda.anaconda.org/conda-forge/noarch/_python_abi3_support-1.0-hd8ed1ab_3.conda
       - conda: https://conda.anaconda.org/conda-forge/noarch/altair-6.4.0-pyh5ded981_0.conda
@@ -1643,7 +1655,9 @@ environments:
       - pypi: https://files.pythonhosted.org/packages/3b/3d/2970b27a11ae17fb2d353e7a179763a2fe6f37d6d2a9f4d40104a2f132e9/stdlib_list-0.12.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/40/7b/639411281256c84e8111bf6cb9676c44dbf5d8ad4cb042f4359b7e7b9e74/formulaic_contrasts-1.0.0-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/49/ef/fa0c261c9c27d4c31c6565923040510bc61195b4c1642cdc568b8320919b/pydeseq2-0.7.0-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
       - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
+      - pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
 packages:
 - conda: https://conda.anaconda.org/bioconda/linux-64/bcftools-1.25-h118bc1c_1.conda
   sha256: df4d6ca0588ceb37aa83edb6f58a83248ca12978f2db1bd7bae54dfcd2c7cec7
@@ -12064,6 +12078,43 @@ packages:
   - scverse-misc>=0.1.8
   - session-info2
   requires_python: '>=3.12'
+- pypi: https://files.pythonhosted.org/packages/8e/49/054ab48520abd70da3170e612e9825fa70909f773329d4f49783d433ce83/wigglystuff-0.6.3-py3-none-any.whl
+  name: wigglystuff
+  version: 0.6.3
+  sha256: 78594b40ed446391f650dab4e31c7455e6486172f685e78167fed6c547fe0380
+  requires_dist:
+  - anywidget>=0.11.0
+  - drawdata
+  - numpy ; extra == 'all'
+  - pillow ; extra == 'all'
+  - altair>=6.0.0 ; extra == 'docs'
+  - marimo>=0.18.0 ; extra == 'docs'
+  - mkdocstrings[python]>=0.25.1 ; extra == 'docs'
+  - mohtml>=0.1.11 ; extra == 'docs'
+  - pandas>=2.3.3 ; extra == 'docs'
+  - polars>=1.36.1 ; extra == 'docs'
+  - neo4j>=5.0.0 ; extra == 'neo4j'
+  - numpy ; extra == 'numpy'
+  - opentelemetry-sdk>=1.20.0 ; extra == 'otel'
+  - pillow ; extra == 'pillow'
+  - pytest>=8.3.3 ; extra == 'pytest'
+  - scikit-learn>=1.9 ; extra == 'sklearn'
+  - marimo>=0.23.3 ; extra == 'test'
+  - matplotlib>=3.0 ; extra == 'test'
+  - opentelemetry-sdk>=1.20.0 ; extra == 'test'
+  - pandas>=2.3.3 ; extra == 'test'
+  - polars>=1.36.1 ; extra == 'test'
+  - pytest-check-links>=0.10.0 ; extra == 'test'
+  - pytest>=8.3.3 ; extra == 'test'
+  - rich>=13.0 ; extra == 'test'
+  - scikit-learn>=1.0 ; extra == 'test'
+  - weave>=0.53.12 ; extra == 'test'
+  - marimo>=0.23.3 ; extra == 'test-browser'
+  - pytest-playwright>=0.6.2 ; extra == 'test-browser'
+  - pytest>=8.3.3 ; extra == 'test-browser'
+  - torch>=2.10.0 ; extra == 'torch'
+  - weave>=0.53.12 ; extra == 'weave'
+  requires_python: '>=3.11'
 - pypi: https://files.pythonhosted.org/packages/c5/c4/f6b7c0ec5241a2bde90c7ba1eca6ba44f8488bcedafe9072c79593015ec0/session_info-1.0.1-py3-none-any.whl
   name: session-info
   version: 1.0.1
@@ -12071,3 +12122,10 @@ packages:
   requires_dist:
   - stdlib-list
   requires_python: '>=3.6'
+- pypi: https://files.pythonhosted.org/packages/e3/93/4d7ea6312a27d4ff5f3ae95d787f269868b8e62a1b78fc28ee8b709a1c13/drawdata-0.5.4-py3-none-any.whl
+  name: drawdata
+  version: 0.5.4
+  sha256: 53ae2f011e4ebb6d626d6a64fbbacd1d31db05831039310d1afa9c687a93a716
+  requires_dist:
+  - anywidget>=0.9.2
+  requires_python: '>=3.10'

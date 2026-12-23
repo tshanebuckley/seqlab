@@ -19,6 +19,10 @@ pixi run start
 
 The first run installs the environment (about 1 GB). Then your browser opens the start page.
 
+The maths sections use [wigglystuff](https://github.com/koaning/wigglystuff) widgets: derivations you step through, formulas with
+draggable numbers, play buttons for iterative algorithms, and points you drag on charts. The derivations and formula maps need an
+internet connection to draw; without one, open the text version below each.
+
 | Command | What it does |
 |---|---|
 | `pixi run start` | Open the start page |
@@ -34,14 +38,14 @@ The first run installs the environment (about 1 GB). Then your browser opens the
 | | Notebook | Maths you can play with | Data |
 |---|---|---|---|
 | 00 | [Start here](notebooks/00_start_here.py) | Coverage | All analyses and their limitations, searchable |
-| 01 | [Probability toolkit](notebooks/01_probability_toolkit.py) | Poisson, negative binomial, likelihood, FDR, Bayes | Simulated |
+| 01 | [Probability toolkit](notebooks/01_probability_toolkit.py) | Poisson, negative binomial, likelihood hill with a draggable tangent, FDR, Bayes | Simulated |
 | 02 | [Reads, alignment, UMIs](notebooks/02_reads_alignment_umis.py) | Phred, Smith-Waterman, k-mers, library complexity | Yeast RNA-seq, UMI reads |
 | 03 | [Variants](notebooks/03_variants.py) | Bayesian genotyping, power, EM for clones | NA12878 with Genome in a Bottle truth |
-| 04 | [Copy number, SVs, signatures](notebooks/04_copy_number_sv_signatures.py) | Hidden Markov model, likelihood ratio, NMF | Tumour exome, synthetic signatures |
-| 05 | [Populations, assembly, metagenomics](notebooks/05_populations_assembly_metagenomics.py) | Hardy-Weinberg, PCA, LD, GWAS, de Bruijn graphs | GEUVADIS genotypes |
+| 04 | [Copy number, SVs, signatures](notebooks/04_copy_number_sv_signatures.py) | Hidden Markov model, clickable purity-ploidy map, likelihood ratio, NMF | Tumour exome, synthetic signatures |
+| 05 | [Populations, assembly, metagenomics](notebooks/05_populations_assembly_metagenomics.py) | Hardy-Weinberg, PCA on points you draw, LD, GWAS, de Bruijn graphs | GEUVADIS genotypes |
 | 06 | [RNA library prep](notebooks/06_library_prep.py) | Coverage bias, CPM and TPM, spike-ins, strandedness | Simulated, small RNA reads |
 | 07 | [Differential expression](notebooks/07_differential_expression.py) | Size factors, NB regression, shrinkage, GSEA, NNLS | Airway RNA-seq, GEUVADIS, PBMC |
-| 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
+| 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, splice graph you edit, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
 | 09 | [Single cell and spatial](notebooks/09_single_cell_spatial.py) | Graph clustering, pseudobulk, velocity ODEs, Moran's I | PBMC 3k, mouse pancreas |
 | 10 | [ChIP-seq and motifs](notebooks/10_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM | CTCF ChIP-seq |
 | 11 | [ATAC-seq](notebooks/11_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias | Yeast ATAC-seq |

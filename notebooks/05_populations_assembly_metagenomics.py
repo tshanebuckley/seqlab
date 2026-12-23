@@ -103,8 +103,44 @@ def _(mo):
     $$\max_{\lVert u\rVert=1}\ u^\top\underbrace{\left(\tfrac1M X^\top X\right)}_{\text{relatedness matrix }K}u\ \Rightarrow\ Ku=\lambda u$$
 
     So principal components are eigenvectors of the person-by-person similarity matrix. **Power iteration** finds the top one: multiply a random vector by $K$ again and again. Each step
-    stretches the component along the largest eigenvector most, so it wins. Drag the slider to see order emerge from noise.
+    stretches the component along the largest eigenvector most, so it wins. Press play to see order emerge from noise.
     """)
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why principal components are eigenvectors", [
+        (r"\max_u\ u^\top Ku\quad\text{subject to}\quad u^\top u=1", "Find the unit direction with the most variance."),
+        (r"\mathcal L=u^\top Ku-\lambda\,(u^\top u-1)", "Add the constraint with a Lagrange multiplier λ."),
+        (r"\frac{\partial\mathcal L}{\partial u}=2Ku-2\lambda u=0", "Set the gradient to zero."),
+        (r"Ku=\lambda u", "So u must be an eigenvector of K."),
+        (r"u^\top Ku=\lambda\,u^\top u=\lambda", "The variance along u is its eigenvalue: take the largest one first."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Try PCA on your own points.** Paint with the brush; the two round arrows reset and undo. The arrows are the eigenvectors, scaled by $\sqrt\lambda$. What does a single far-away point do? What happens with two separate blobs, or a ring?
+    """)
+
+
+@app.cell
+def _(mo, np):
+    from wigglystuff import ScatterWidget
+
+    _rng = np.random.default_rng(1); _a = _rng.normal(0, 1, (60, 2)) @ np.array([[70, 40], [0, 18]]) + [300, 180]
+    own_points = mo.ui.anywidget(ScatterWidget([{"x": float(x), "y": float(y), "label": "a", "color": "#1f77b4"} for x, y in _a], width=560, height=340, n_classes=2))
+    own_points
+    return (own_points,)
+
+
+@app.cell(hide_code=True)
+def _(C, mo, np, own_points, plt):
+    _d = own_points.value["data"]; mo.stop(len(_d) < 3, mo.callout("Draw at least three points.", kind="neutral"))
+    _P = np.array([[p["x"], p["y"]] for p in _d], float); _m = _P.mean(0); _w, _v = np.linalg.eigh(np.cov(_P.T)); _fig, _ax = plt.subplots(figsize=(6, 3.6)); _ax.scatter(*_P.T, s=12, color=C["light"])
+    for _i, _c in ((1, C["orange"]), (0, C["blue"])): _v[:, _i] *= np.sign(_v[np.abs(_v[:, _i]).argmax(), _i]); _q = _v[:, _i] * np.sqrt(max(_w[_i], 0)) * 2; _ax.annotate("", _m + _q, _m, arrowprops=dict(arrowstyle="->", color=_c, lw=3)); _ax.plot([], [], color=_c, lw=3, label=f"PC{2 - _i}: {_w[_i] / max(_w.sum(), 1e-9):.0%} of variance")
+    _ax.set_aspect("equal", adjustable="datalim"); _ax.set(xlabel="x", ylabel="y"); _ax.legend(loc="upper left", bbox_to_anchor=(1, 1)); _fig
 
 
 @app.cell
@@ -119,22 +155,23 @@ def _(geno, np):
 
 
 @app.cell
-def _(mo):
-    power_it = mo.ui.slider(0, 15, value=0, label="Power iterations", show_value=True)
-    power_it
+def _(ui):
+    power_it, _view = ui.play("Power iterations", 15, ms=600)
+    _view
     return (power_it,)
 
 
 @app.cell(hide_code=True)
 def _(C, eigval, eigvec, kinship, np, people, plt, pop, power_it):
     _u = np.random.default_rng(0).normal(size=len(people))
-    for _ in range(power_it.value): _u = kinship @ _u; _u /= np.linalg.norm(_u)
+    _it = int(power_it.value["value"])
+    for _ in range(_it): _u = kinship @ _u; _u /= np.linalg.norm(_u)
     _u = _u / np.linalg.norm(_u); _groups = sorted(set(pop)); _mk = dict(zip(_groups, "osD^")); _col = dict(zip(_groups, [C["blue"], C["sky"], C["green"], C["orange"]]))
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 4))
     for _g in _groups:
         _m = pop == _g; _ax[0].scatter(np.flatnonzero(_m), _u[_m], s=12, color=_col[_g], marker=_mk[_g])
         _ax[1].scatter(eigvec[_m, 0], eigvec[_m, 1], s=16, color=_col[_g], marker=_mk[_g], label=_g)
-    _ax[0].set(xlabel="Person", ylabel="Weight", title=f"After {power_it.value} iterations: |correlation with PC1| = {abs(_u @ eigvec[:, 0]):.2f}")
+    _ax[0].set(xlabel="Person", ylabel="Weight", title=f"After {_it} iterations: |correlation with PC1| = {abs(_u @ eigvec[:, 0]):.2f}")
     _ax[1].set(xlabel=f"PC1 ({eigval[0] / eigval.sum():.1%} of variance)", ylabel=f"PC2 ({eigval[1] / eigval.sum():.1%})", title="Principal components"); _ax[1].legend(fontsize=8, loc="best"); _fig
 
 

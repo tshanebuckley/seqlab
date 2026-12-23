@@ -210,6 +210,25 @@ def _(
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
+    **From counts to z-score, as a map.** Drag the dispersion, the mean, or the number of replicates, and watch which link in the chain it changes. (Two groups, no donor effect, large-sample approximation.)
+    """)
+
+
+@app.cell(hide_code=True)
+def _(ui):
+    nb_map, _view = ui.formula_map({
+        "m1": dict(tex=r"\mu_1=\tangle{mu}\cdot2^{\tangle{lfc}}", fn=lambda mu, lfc: mu * 2**lfc, label="mean in treated"),
+        "v0": dict(tex=r"\sigma_0^2=\frac{1}{\tangle{mu}}+\tangle{alpha}", fn=lambda mu, alpha: 1 / mu + alpha, label="log-scale variance, control"),
+        "v1": dict(tex=r"\sigma_1^2=\frac{1}{\use{m1}}+\tangle{alpha}", fn=lambda m1, alpha: 1 / m1 + alpha, label="log-scale variance, treated"),
+        "se": dict(tex=r"\text{SE}=\sqrt{\frac{\use{v0}+\use{v1}}{\tangle{n}}}", fn=lambda v0, v1, n: ((v0 + v1) / n) ** 0.5, label="standard error of the log ratio"),
+        "z": dict(tex=r"z=\frac{\tangle{lfc}\,\ln2}{\use{se}}", fn=lambda lfc, se: lfc * 0.6931 / se, label="Wald z"),
+    }, dict(mu=ui.num(100, 1, 1000, 1, r"\mu_0", "mean count in control"), lfc=ui.num(1, -3, 3, 0.1, r"\beta", "log2 fold change", 1), alpha=ui.num(0.1, 0.01, 1, 0.01, r"\alpha", "dispersion", 2), n=ui.num(4, 2, 20, 1, "n", "replicates per group")))
+    _view
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     Raise the dispersion: the fold change hardly moves, but its standard error grows and the p-value weakens. **The dispersion decides significance.** And with 8 samples and 5 coefficients, each gene leaves only 3 degrees of freedom to estimate it.
 
     ## 5. Sharing information: dispersion shrinkage

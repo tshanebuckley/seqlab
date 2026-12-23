@@ -26,6 +26,28 @@ def patch(mode):
         cls.__init__ = init
     ends(mo.ui.slider)
 
+    import wigglystuff as ws
+
+    from seqlab import ui
+    low = mode == "low"
+
+    def wrap(obj, name, change):
+        old = getattr(obj, name)
+        setattr(obj, name, lambda *a, **k: old(*a, **change(k)))
+    wrap(ws, "PlaySlider", lambda k: k | dict(value=k["min_value"] if low else k["max_value"]))
+    wrap(ws, "Slider2D", lambda k: k | dict(x=k["x_bounds"][0 if low else 1], y=k["y_bounds"][0 if low else 1]))
+    wrap(ws, "EdgeDraw", lambda k: k | dict(links=[] if low else [(a, b) for i, a in enumerate(k["names"]) for b in k["names"][i + 1:]]))
+    wrap(ws.ChartPuck, "from_callback", lambda k: k | dict(x=k["drag_x_bounds"][0 if low else 1]))
+    old_num = ui.num
+    ui.num = lambda value, lo, hi, *a, **k: old_num(lo if low else hi, lo, hi, *a, **k)
+    old_map = ui.formula_map
+
+    def checked_map(*a, **k):
+        w, view = old_map(*a, **k)
+        if w.widget.error: raise ValueError(w.widget.error)
+        return w, view
+    ui.formula_map = checked_map
+
     for cls in (mo.ui.switch, mo.ui.checkbox):
         def make(cls=cls, old=cls.__init__):
             def init(self, *a, value=False, **k): old(self, *a, value=not value, **k)

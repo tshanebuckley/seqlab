@@ -149,3 +149,16 @@ def test_dirichlet_multinomial_reduces_to_beta_binomial():
 
 def test_no_stop_codon_readthrough_after_removing_stacks():
     d = defs("15"); assert d["frame_p"][0] < 0.05 < d["frame_p"][1]
+
+
+def test_purity_ploidy_solutions_are_tied():
+    d = defs("04"); m, psi = d["misfit"], d["PSI"]
+    wells = [m[:, (psi > c - 0.4) & (psi < c + 0.4)].min() for c in (2, 3, 4)]
+    assert max(wells) - min(wells) < 0.005
+
+
+@pytest.mark.parametrize("nb, name", [("01", "shrink_map"), ("03", "vaf_map"), ("06", "tpm_map"), ("12", "conv_map"), ("15", "turnover_map"), ("16", "pseq_map")])
+def test_formula_maps_compute(nb, name):
+    v = defs(nb)[name].value; assert not v["error"] and not v["output_errors"] and v["outputs"]
+    if name == "tpm_map": assert v["outputs"]["t1"] + v["outputs"]["t2"] == pytest.approx(1e6)
+    if name == "conv_map": assert v["outputs"]["hat"] == pytest.approx(v["values"]["beta"])
