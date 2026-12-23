@@ -116,7 +116,7 @@ if __name__ == "__main__":
     d = pd.DataFrame(ROWS, columns=COLS)
     assert not d.duplicated("analysis").any()
     d.to_csv(root / "src/seqlab/analyses.csv", index=False)
-    names = {p.name.split("_")[0]: p.name for p in (root / "notebooks").glob("[0-9A][0-9][0-9]*_*.py")}
+    names = {p.name.split("_")[0]: p.name for p in (root / "notebooks").glob("[0-9A][0-9]*_*.py")}
     out = [INTRO]
     for g, x in d.groupby("group", sort=False):
         out += [f"\n## {g}\n", "| Analysis | Best data | Notes | Limitations | Notebook | Depth |", "|---|---|---|---|---|---|"]

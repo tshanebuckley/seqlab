@@ -12,7 +12,7 @@ want = sys.argv[1:]
 out = root / "build/html"
 out.mkdir(parents=True, exist_ok=True)
 bad = 0
-for nb in sorted((root / "notebooks").glob("[0-9A][0-9][0-9]*_*.py")):
+for nb in sorted((root / "notebooks").glob("[0-9A][0-9]*_*.py")):
     if want and nb.name.split("_")[0] not in want:
         continue
     t = time.time()
