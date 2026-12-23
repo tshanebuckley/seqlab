@@ -157,7 +157,7 @@ def _(excess, genes, known_type, lognorm, mo, np, pd, stats, umap_chart, umi):
     else: _sel = known_type == "B cells"; _lab = "B cells (default, nothing selected yet)"
     mo.stop(_sel.sum() < 5, mo.callout("Select at least five cells.", kind="warn"))
     _pct = (umi[_sel] > 0).mean(0); _keep = np.flatnonzero((_pct > 0.2) & (excess > 0)); _r = stats.rankdata(lognorm[:, _keep], axis=0); _n1, _n2 = _sel.sum(), (~_sel).sum(); _U = _r[_sel].sum(0) - _n1 * (_n1 + 1) / 2; _auc = _U / (_n1 * _n2)
-    _mk = pd.DataFrame({"gene": genes[_keep], "AUC": _auc, "log2 FC": np.log2((np.expm1(lognorm[_sel][:, _keep]).mean(0) + 0.1) / (np.expm1(lognorm[~_sel][:, _keep]).mean(0) + 0.1)), "% in": _pct[_keep] * 100, "% out": (umi[~_sel][:, _keep] > 0).mean(0) * 100}).sort_values("AUC", ascending=False).head(30).round(2)
+    _mk = pd.DataFrame({"gene": genes[_keep], "AUC": _auc, "log2 FC": np.log2((np.expm1(lognorm[_sel][:, _keep]).mean(0) + 0.1) / (np.expm1(lognorm[~_sel][:, _keep]).mean(0) + 0.1)), "% in": _pct[_keep] * 100, "% out": (umi[~_sel][:, _keep] > 0).mean(0) * 100}).astype({"log2 FC": float}).sort_values("AUC", ascending=False).head(30).round(2).reset_index(drop=True)
     mo.vstack([mo.md(f"**Markers of {_lab}**"), mo.ui.table(_mk, selection=None, page_size=8, show_column_summaries=False)])
 
 

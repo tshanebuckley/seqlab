@@ -128,6 +128,7 @@ def _(analyses, group, mo, search):
     if search.value:
         _hit = _d.apply(lambda r: search.value.lower() in " ".join(map(str, r)).lower(), axis=1)
         _d = _d[_hit]
+    _d = _d[["analysis", "limitations", "best_data", "notes", "notebook", "depth"]]
     mo.ui.table(_d, selection=None, page_size=8, show_column_summaries=False,
                 wrapped_columns=["analysis", "best_data", "notes", "limitations", "depth"])
     return

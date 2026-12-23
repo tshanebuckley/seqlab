@@ -38,15 +38,15 @@ def _(mo):
     - **E step:** split each ambiguous class in proportion to the current guess: $\ \hat n_{ct}=n_c\dfrac{\theta_t/\tilde\ell_t}{\sum_{u\in c}\theta_u/\tilde\ell_u}$
     - **M step:** re-estimate the abundances: $\ \theta_t=\dfrac{\sum_c\hat n_{ct}}{\sum_c n_c}$
 
-    The effective length $\tilde\ell_t$ is the number of positions where a fragment could start. Edit the matrix: rows are read classes, columns are isoforms, 1 means compatible.
+    The effective length $\tilde\ell_t$ is the number of positions where a fragment could start, and $n_1\dots n_4$ are the reads in each class. Edit the matrix: rows are read classes, columns are isoforms, 1 means compatible.
     """)
 
 
 @app.cell
 def _(mo):
     compat = mo.ui.matrix([[1, 1, 1], [1, 1, 0], [0, 1, 1], [0, 1, 0]], min_value=0, max_value=1, step=1, row_labels=["Class 1", "Class 2", "Class 3", "Class 4"], column_labels=["Isoform A", "Isoform B", "Isoform C"], label="Compatibility")
-    class_n = mo.ui.array([mo.ui.number(0, 5000, value=v, label=f"Reads in class {i + 1}") for i, v in enumerate([600, 500, 250, 200])])
-    eff_len = mo.ui.array([mo.ui.number(100, 10000, value=v, label=f"Effective length {n}") for n, v in zip("ABC", [1000, 2000, 1500])])
+    class_n = mo.ui.array([mo.ui.number(0, 5000, value=v, label=f"n{i + 1}") for i, v in enumerate([600, 500, 250, 200])])
+    eff_len = mo.ui.array([mo.ui.number(100, 10000, value=v, label=f"Length {n}") for n, v in zip("ABC", [1000, 2000, 1500])])
     mo.hstack([compat, mo.vstack(list(class_n)), mo.vstack(list(eff_len))], justify="start", gap=3)
     return class_n, compat, eff_len
 
@@ -85,7 +85,7 @@ def _(eff_len, em_path, em_step, np, plt, ui):
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.callout(mo.md("Set every entry of two columns equal (say A and B). EM still returns numbers, but they never move from the starting split between those two. Isoforms with identical compatibility are **not identifiable**. Only junction reads or long reads can separate them. Salmon and kallisto report bootstrap uncertainty for this reason."), kind="warn")
+    mo.callout(mo.md("Make two columns identical (say A and B) **and** give them the same effective length. EM still returns numbers, but the split between those two never moves from its starting value. They are **not identifiable**. If their lengths differ, EM hands everything to the shorter one, which is no more trustworthy. Only junction reads or long reads can separate them. Salmon and kallisto report bootstrap uncertainty for this reason."), kind="warn")
 
 
 @app.cell(hide_code=True)
