@@ -12,8 +12,8 @@ want = sys.argv[1:]
 out = root / "build/html"
 out.mkdir(parents=True, exist_ok=True)
 bad = 0
-for nb in sorted((root / "notebooks").glob("[0-9][0-9]_*.py")):
-    if want and nb.name[:2] not in want:
+for nb in sorted((root / "notebooks").glob("[0-9A][0-9][0-9]*_*.py")):
+    if want and nb.name.split("_")[0] not in want:
         continue
     t = time.time()
     chk = subprocess.run([sys.executable, "-m", "marimo", "check", str(nb)], capture_output=True, text=True, encoding="utf-8")

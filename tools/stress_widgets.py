@@ -69,8 +69,8 @@ if len(sys.argv) == 4 and sys.argv[1] == "--one":
     runpy.run_path(sys.argv[2], run_name="__main__")
 else:
     bad = 0
-    for nb in sorted((root / "notebooks").glob("[0-9][0-9]_*.py")):
-        if sys.argv[1:] and nb.name[:2] not in sys.argv[1:]:
+    for nb in sorted((root / "notebooks").glob("[0-9A][0-9][0-9]*_*.py")):
+        if sys.argv[1:] and nb.name.split("_")[0] not in sys.argv[1:]:
             continue
         for mode in ("low", "high"):
             r = subprocess.run([sys.executable, "-W", "ignore", __file__, "--one", str(nb), mode], capture_output=True, text=True, encoding="utf-8")

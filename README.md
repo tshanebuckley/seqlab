@@ -1,6 +1,6 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Eighteen interactive [marimo](https://marimo.io) notebooks. Each one downloads a small dataset, preprocesses it, takes the
+Eighteen interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
 Every notebook ends with limitations, a quiz and exercises.
 
@@ -28,7 +28,7 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run start` | Open the start page |
 | `pixi run lab` | Browse and edit all notebooks |
 | `pixi run read` | Browse as read-only apps, code hidden |
-| `pixi run download` | Fetch all data in advance (about 510 MB) for offline use |
+| `pixi run download` | Fetch all data in advance (about 513 MB) for offline use |
 | `pixi run test` | Check the algorithms against brute force or known libraries |
 | `pixi run test-notebooks` | Run notebooks and save HTML copies in `build/html`; add numbers to pick some, e.g. `07 14` |
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
@@ -56,7 +56,35 @@ internet connection to draw; without one, open the text version below each.
 | 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
 | 17 | [Can you trust it?](notebooks/17_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 68 analyses with best data, notes, limitations, and how deeply each is covered
+## Algorithms: the textbook track
+
+Twelve more notebooks follow [Bioinformatics Algorithms](https://www.bioinformaticsalgorithms.org/) by Compeau and
+Pevzner, and carry a practice bench for all **124 problems** of its
+[Rosalind track](https://rosalind.info/problems/list-view/?location=bioinformatics-textbook-track): write a function,
+test it against a reference solution on random datasets, then run it on the real dataset and paste the answer back.
+
+| # | Notebook | Ideas | Worked on |
+|---|---|---|---|
+| A00 | [Algorithms](notebooks/A00_algorithms.py) | How the bench works; every problem in one table | — |
+| A01 | [Replication origins](notebooks/A01_replication_origins.py) | Skew, frequent words with mismatches, neighbourhoods | *H. influenzae*, *B. fragilis* |
+| A02 | [Motif search](notebooks/A02_motif_search.py) | Entropy, profiles, greedy, randomised, Gibbs | Yeast promoters |
+| A03 | [Genome assembly](notebooks/A03_genome_assembly.py) | de Bruijn graphs, Eulerian paths, repeats, contigs | *H. influenzae* |
+| A04 | [Antibiotic sequencing](notebooks/A04_peptide_sequencing.py) | Branch and bound, leaderboard, convolution | Tyrocidine spectra |
+| A05 | [Alignment](notebooks/A05_alignment.py) | One table, four alignments; affine gaps; linear space | Human globins |
+| A06 | [Rearrangements](notebooks/A06_rearrangements.py) | Breakpoints, 2-break distance, shared k-mers | Zika genomes |
+| A07 | [Trees](notebooks/A07_trees.py) | Limb lengths, UPGMA, neighbour joining, parsimony | 34 Zika genomes |
+| A08 | [Clustering](notebooks/A08_clustering.py) | k-means, soft k-means, hierarchical | PBMC 3k single cells |
+| A09 | [Suffix arrays and BWT](notebooks/A09_burrows_wheeler.py) | Tries, suffix arrays, BWT, backward search | Yeast chromosome I |
+| A10 | [Hidden Markov models](notebooks/A10_hidden_markov_models.py) | Viterbi, forward-backward, Baum-Welch, profile HMMs | *H. influenzae* GC |
+| A11 | [Mass spectra](notebooks/A11_mass_spectra.py) | Peptide vectors, spectral dictionaries, modifications | Simulated spectra |
+
+```bash
+pixi run problem BA1A                      # write solutions/BA1A.py and print the Rosalind link
+pixi run check BA1A                        # test it on ten random datasets
+pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
+```
+
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 79 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -85,8 +113,9 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the eighteen notebooks (plain Python files, so git diffs are readable)
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-17 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
+src/seqlab/algo/  124 reference solutions, the practice bench and its runner
 pipelines/   real-tool shell scripts
 docs/        the full table of analyses and limitations
 tests/       algorithm checks

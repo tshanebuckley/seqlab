@@ -17,7 +17,7 @@ def _(mo):
     mo.md(r"""
     # Seqlab: sequencing analysis and the mathematics behind it
 
-    Eighteen notebooks take you from raw reads to finished figures. Each one follows the same path:
+    Eighteen notebooks take you from raw reads to finished figures, and twelve more take the algorithms apart. Each one follows the same path:
 
     1. **Download** a small public dataset (or simulate one when knowing the truth teaches more).
     2. **Preprocess** it with short, readable code.
@@ -27,6 +27,9 @@ def _(mo):
 
     The algorithms are written out in the notebooks on purpose. They are for learning. For real projects use the
     established tools that each notebook names.
+
+    **[A00 Algorithms](A00_algorithms.py)** opens the second half: eleven chapters following *Bioinformatics
+    Algorithms* by Compeau and Pevzner, with a bench for all 124 problems of its Rosalind track.
     """)
     return
 

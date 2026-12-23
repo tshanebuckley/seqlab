@@ -132,7 +132,7 @@ def test_ctcf_motif_is_found():
 
 
 def test_reference_table_is_complete():
-    a = ui.analyses(); assert (a.limitations.str.len() > 40).all() and a.notebook.isin([p.name[:2] for p in NB.glob("*.py")]).all()
+    a = ui.analyses(); assert (a.limitations.str.len() > 40).all() and a.notebook.isin([p.name.split("_")[0] for p in NB.glob("*.py")]).all()
 
 
 def test_splicing_test_is_calibrated():
@@ -213,3 +213,69 @@ def test_idr_separates_signal_from_noise():
 
 def test_stress_genes_open():
     a = defs("11")["acc"].drop_duplicates("name").set_index("name"); assert (a.loc[["HSP12", "TPS2", "PGM2", "GLC3"], "log2 change"] > 1).all()
+
+
+# ---------------------------------------------------------------- the textbook track
+def test_every_problem_solves_its_own_random_datasets():
+    """Each reference solution must satisfy its own checker, on small and larger inputs."""
+    import random
+
+    from seqlab.algo import PROBLEMS, core
+    assert len(PROBLEMS) == 124
+    for pid, p in PROBLEMS.items():
+        for seed in (1, 2):
+            for size in (1, 3):
+                args = p.read(p.make(random.Random(seed * 7 + size), size))
+                answer = p.solve(*core.fresh(args))
+                assert p.correct(args, answer, answer), (pid, seed, size)
+                assert isinstance(p.text(answer, args), str)
+
+
+def test_known_answers_from_the_book():
+    from seqlab.algo import PROBLEMS
+    from seqlab.algo import ch01, ch03, ch04, ch05, ch07, ch09, ch10, ch11
+    assert ch01.frequent_words("ACGTTGCATGTCGCATGATGCATGAGAGCT", 4) == ["CATG", "GCAT"]
+    assert ch01.minimum_skew("TAAAGACTGCCGAGAGGCCAACACGAGTGCTAGAACGAGGGGCGTAAACGCGGGTCCGAT") == [11, 24]
+    assert ch03.spell_path(["ACCGA", "CCGAA", "CGAAG", "GAAGC", "AAGCT"]) == "ACCGAAGCT"
+    assert ch04.translate("AUGGCCAUGGCGCCCAGAACUGAGAUCAAUAGUACCCGUAUUAACGGGUGA") == "MAMAPRTEINSTRING"
+    assert ch04.cyclic_spectrum("LEQN") == [0, 113, 114, 128, 129, 227, 242, 242, 257, 355, 356, 370, 371, 484]
+    assert ch04.count_peptides(1024) == 14712706211
+    assert ch04.cyclic_score("NQEL", [0, 99, 113, 114, 128, 227, 257, 299, 355, 356, 370, 371, 484]) == 11
+    assert ch05.min_coins(40, [50, 25, 20, 10, 5, 1]) == 2
+    assert ch05.edit_distance("PLEASANTLY", "MEANLY") == 5
+    assert ch09.bwt("panamabananas$") == "smnpbnnaaaaa$a"
+    assert ch09.inverse_bwt("TTCCTAACG$A") == "TACATCACGT$"
+    assert ch10.viterbi("xyxzzxyxyy", list("xyz"), list("AB"), {"A": {"A": 0.641, "B": 0.359}, "B": {"A": 0.729, "B": 0.271}},
+                        {"A": {"x": 0.117, "y": 0.691, "z": 0.192}, "B": {"x": 0.097, "y": 0.42, "z": 0.483}}) == "AAABBAAAAA"
+    assert PROBLEMS["BA11B"].correct(([57, 71, 154, 185, 301, 332, 415, 429, 486],), "GPFNA", "")
+    _tree = {0: {4: 11}, 1: {4: 2}, 2: {5: 6}, 3: {5: 7}, 4: {0: 11, 1: 2, 5: 4}, 5: {4: 4, 3: 7, 2: 6}}
+    assert ch07.leaf_distances(4, _tree) == [[0, 13, 21, 22], [13, 0, 12, 13], [21, 12, 0, 13], [22, 13, 13, 0]]
+    assert ch07.small_parsimony(4, [(4, 0), (4, 1), (5, 2), (5, 3), (6, 4), (6, 5)], ["CAAATCCC", "ATTGCGAC", "CTGCGCTG", "ATGGACGA"])[0] == 16
+
+
+def test_the_bench_runs_a_solution_and_catches_its_mistakes(tmp_path, monkeypatch):
+    from seqlab.algo import run
+    monkeypatch.setattr(run, "SOLUTIONS", tmp_path)
+    run.save("BA1A", "def count_pattern(text, pattern):\n    return text.count(pattern)\n")          # misses overlaps
+    bad = run.check("BA1A"); assert not bad["ok"] and bad["passed"] < 10 and "BA1A" not in run.solved()
+    run.save("BA1A", "def count_pattern(text, pattern):\n    return sum(text.startswith(pattern, i) for i in range(len(text)))\n")
+    assert run.check("BA1A")["ok"] and "BA1A" in run.solved()
+    run.save("BA1C", "def reverse_complement(text)\n    pass")
+    assert "SyntaxError" in run.check("BA1C")["error"]
+    run.save("BA1G", "def hamming(a, b):\n    while True:\n        pass\n")
+    assert "Stopped after" in run.check("BA1G", timeout=5)["error"]
+    f = tmp_path / "d.txt"; f.write_text("GCGCG\nGCG\n")
+    assert run.launch("solve", "BA1A", f)["answer"] == "2"
+    run.save("BA5B", "def manhattan(n, m, down, right):\n    return 0\n")
+    assert "does not look like" in run.launch("solve", "BA5B", f)["error"]                        # the wrong dataset for the problem
+
+
+def test_reference_matrices_and_dataset_registration():
+    import pandas as pd
+
+    from seqlab import data
+    from seqlab.algo.ch05 import BLOSUM62, PAM250
+    assert BLOSUM62["W", "W"] == 11 and BLOSUM62["A", "R"] == -1 and PAM250["C", "C"] == 12 and PAM250["W", "W"] == 17
+    assert all(BLOSUM62[a, b] == BLOSUM62[b, a] for a, b in BLOSUM62)
+    reg = data.registry()
+    for name in ("hinf_genome", "bfragilis_genome", "zika_genomes", "zika_meta"): assert name in reg.index
