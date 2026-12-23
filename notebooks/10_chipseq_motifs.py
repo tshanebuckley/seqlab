@@ -24,11 +24,12 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("10 · ChIP-seq: from reads to peaks to motifs", 60, [
+    ui.header("10 · ChIP-seq: from reads to peaks to motifs", 80, [
         "estimate fragment length from the two strands",
         "derive a peak caller with a local Poisson background (the MACS idea)",
         "discover the CTCF motif from peak sequences with EM, and read a sequence logo",
-        "judge a ChIP-seq experiment, and know when a spike-in is needed",
+        "measure agreement between replicates (IDR)",
+        "compare binding between conditions, and know when a spike-in is needed",
     ], ["ctcf_chip", "ctcf_input", "hg19_chr20_21"])
 
 
@@ -358,11 +359,107 @@ def _(C, draw_logo, encode, mo, my_pwm, my_seq, np, plt):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## 6. Related assays and designs
+    ## 6. Do replicates agree? The idea of IDR
+
+    One peak list depends on an arbitrary cut-off. A second replicate offers a better question: *which peaks does the other replicate confirm?* Split the real CTCF reads into two halves (**pseudo-replicates**), rank all candidate sites in each, and compare. True sites rank high in both. Noise ranks high in one by accident.
+
+    The **irreproducible discovery rate** turns ranks into normal scores and fits a mixture of two bivariate normals: *noise* with no correlation, and *signal* shifted up with correlation $\rho$. For each peak it returns the probability of belonging to the noise. The transformation from ranks to scores is refined in every round, together with the mixture.
+    """)
+
+
+@app.cell
+def _(BIN, chip, frag, np, pd, stats, track):
+    _rng = np.random.default_rng(0); _half = {h: {} for h in (0, 1)}
+    for _k, _v in chip.items(): _u = _rng.random(len(_v)) < 0.5; _half[0][_k], _half[1][_k] = _v[_u], _v[~_u]
+    def count_at(tags, sites, w=100):
+        """Reads whose fragment centre lies within w of each site."""
+        out = np.zeros(len(sites), int)
+        for c in track:
+            x = np.sort(np.r_[tags[(c, "+")] + frag // 2, tags[(c, "-")] - frag // 2]); m = (sites.chrom == c).to_numpy(); s = sites.summit.to_numpy()[m]; out[m] = np.searchsorted(x, s + w) - np.searchsorted(x, s - w)
+        return out
+    _cand = []                                                     # a relaxed list: strong peaks and plenty of noise
+    for _c in track:
+        _t = track[_c]; _h = np.flatnonzero((_t >= 4) & (_t == np.maximum.reduce([np.roll(_t, k) for k in range(-10, 11)]))); _h = _h[np.r_[True, np.diff(_h) > 10]]; _cand.append(pd.DataFrame({"chrom": _c, "summit": _h * BIN + BIN // 2}))
+    idr_sites = pd.concat(_cand, ignore_index=True); idr_sites["rep1"], idr_sites["rep2"] = count_at(_half[0], idr_sites), count_at(_half[1], idr_sites)
+
+    def fit_idr(a, b, iters=300):
+        """Copula mixture (Li et al. 2011). Only ranks are used, so the scale of the scores does not matter."""
+        rng = np.random.default_rng(0); u = [(stats.rankdata(x + rng.random(len(x)) * 1e-3) - 0.5) / len(x) for x in (a, b)]
+        pi, mu, sd, rho = 0.5, 2.0, 1.0, 0.8; grid = np.linspace(-8, 20, 4000)
+        for _ in range(iters):
+            cdf = pi * stats.norm.cdf(grid, mu, sd) + (1 - pi) * stats.norm.cdf(grid)                                          # current shape of the scores ...
+            z = np.stack([np.interp(x, cdf, grid) for x in u], 1)                                                          # ... turns ranks into pseudo-values
+            s = pi * stats.multivariate_normal([mu, mu], sd**2 * np.array([[1, rho], [rho, 1]])).pdf(z); n = (1 - pi) * stats.multivariate_normal([0, 0], np.eye(2)).pdf(z); r = s / (s + n + 1e-300)
+            pi = np.clip(r.mean(), 0.01, 0.99); mu = max((r @ z.mean(1)) / r.sum(), 0.1); d = z - mu; sd = np.clip(np.sqrt((r @ (d**2).mean(1)) / r.sum()), 0.2, 5); rho = np.clip((r @ (d[:, 0] * d[:, 1])) / r.sum() / sd**2, 0, 0.99)
+        return 1 - r, rho, pi
+
+    idr_sites["local idr"], idr_rho, idr_pi = fit_idr(idr_sites.rep1.to_numpy(), idr_sites.rep2.to_numpy())
+    _o = idr_sites["local idr"].sort_values(); idr_sites.loc[_o.index, "IDR"] = np.cumsum(_o) / np.arange(1, len(_o) + 1)      # average noise probability among all better peaks
+    return count_at, idr_sites
+
+
+@app.cell
+def _(mo):
+    idr_cut = mo.ui.slider(0.01, 0.5, step=0.01, value=0.05, label="IDR cut-off", show_value=True)
+    idr_cut
+    return (idr_cut,)
+
+
+@app.cell(hide_code=True)
+def _(C, idr_cut, idr_sites, np, plt):
+    _k = (idr_sites.IDR <= idr_cut.value).to_numpy(); _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.7)); _j = np.random.default_rng(0).uniform(-0.3, 0.3, (2, len(idr_sites))); _ax[0].scatter(idr_sites.rep1 + 1 + _j[0], idr_sites.rep2 + 1 + _j[1], s=5, c=np.where(_k, C["blue"], C["light"]), rasterized=True); _ax[0].set(xscale="log", yscale="log", xlabel="Reads in half 1 (+1)", ylabel="Reads in half 2 (+1)", title=f"{_k.sum():,} of {len(_k):,} candidates pass (blue)")
+    _r1, _r2 = [np.argsort(-idr_sites[c].to_numpy(), kind="stable") for c in ("rep1", "rep2")]; _t = np.unique(np.linspace(50, len(_r1), 60).astype(int)); _ax[1].plot(_t, [len(np.intersect1d(_r1[:n], _r2[:n])) / n * 100 for n in _t], color=C["purple"], label="Observed"); _ax[1].plot(_t, _t / len(_r1) * 100, "k--", lw=0.8, label="If the ranks were random"); _ax[1].axvline(_k.sum(), color=C["blue"], ls=":", label="Passing IDR"); _ax[1].set(xlabel="Top n peaks of each half", ylabel="Shared (%)", ylim=(0, 103), title="Agreement at the top"); _ax[1].legend(fontsize=8, loc="lower right"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Pseudo-replicates come from one library, so they share its flaws and agree too well. They test depth, not biology. The real test needs independent experiments.
+
+    ## 7. Differential binding, and the global-loss trap
+
+    Count reads per peak in every sample and use the negative binomial model of notebook 07. The hard part is the **normalisation**. We take the strongest real CTCF peaks (up to 1,000) as the starting point and *simulate* three control and three treated samples. The treatment removes a chosen share of binding everywhere, and on top of that 10% of the peaks gain or lose four-fold.
+    """)
+
+
+@app.cell
+def _(mo):
+    dbu = mo.ui.dictionary({"loss": mo.ui.slider(0, 90, step=5, value=60, label="Global loss of binding (%)", show_value=True), "norm": mo.ui.radio(["Reads in peaks", "Background bins", "Spike-in"], value="Reads in peaks", label="Normalise by", inline=True)})
+    mo.hstack([dbu["loss"], dbu["norm"]], justify="start", gap=3)
+    return (dbu,)
+
+
+@app.cell
+def _(chip, count_at, dbu, np, peaks, stats, ui):
+    _rng = np.random.default_rng(3); _m = min(1000, len(peaks)); _base = np.maximum(count_at(chip, peaks.head(_m)), 5).astype(float); db_truth = np.where(_rng.random(_m) < 0.1, _rng.choice([-2.0, 2.0], _m), 0.0)
+    _shift = np.log2(1 - dbu["loss"].value / 100); _bg = 3 * _base.sum()                          # background reads: most of a ChIP library
+    _cols = []; _spike = []; _bgc = []
+    for _s in range(6):
+        _t = _s >= 3; _mu = _base * 2.0 ** ((db_truth + _shift) * _t); _sp = 0.05 * (_base.sum() + _bg); _dep = _rng.uniform(0.8, 1.25) * (_base.sum() + _bg) / (_mu.sum() + _bg + _sp)      # every library is sequenced to about the same total
+        _cols.append(_rng.negative_binomial(20, 20 / (20 + _mu * _dep))); _bgc.append(_rng.poisson(_bg * _dep)); _spike.append(_rng.poisson(_sp * _dep))
+    _K = np.array(_cols).T; _sf = {"Reads in peaks": _K.sum(0), "Background bins": np.array(_bgc), "Spike-in": np.array(_spike)}[dbu["norm"].value].astype(float); _sf /= np.exp(np.log(_sf).mean()); _L = np.log2(_K / _sf + 0.5)
+    db_lfc = _L[:, 3:].mean(1) - _L[:, :3].mean(1); _v = (_L[:, :3].var(1, ddof=1) + _L[:, 3:].var(1, ddof=1)) / 2; _vm = (4 * np.median(_v) + 4 * _v) / 8; db_q = ui.bh(2 * stats.t.sf(np.abs(db_lfc) / np.sqrt(_vm * 2 / 3), 8)); db_mean = _L.mean(1)
+    return db_lfc, db_mean, db_q
+
+
+@app.cell(hide_code=True)
+def _(C, db_lfc, db_mean, db_q, dbu, np, plt):
+    _s = db_q < 0.05; _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.6), width_ratios=[1.5, 1]); _ax[0].scatter(db_mean[~_s], db_lfc[~_s], s=7, color=C["light"], label="Not significant"); _ax[0].scatter(db_mean[_s], db_lfc[_s], s=8, color=C["orange"], label=f"Significant ({_s.sum()})"); _ax[0].axhline(0, color="k", lw=0.8); _t = np.log2(1 - dbu["loss"].value / 100); _ax[0].axhline(_t, color=C["blue"], ls="--", label="True global change"); _ax[0].set(xlabel="Mean log2 count", ylabel="log2 treated / control", title=dbu["norm"].value); _ax[0].legend(fontsize=8); _ax[1].bar(["Truth", "Estimated"], [_t, np.median(db_lfc)], color=[C["blue"], C["orange"]]); _ax[1].axhline(0, color="k", lw=0.8); _ax[1].set(ylabel="Median log2 change", ylim=(min(-0.5, _t - 0.4), 0.7)); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    - **Reads in peaks** assumes that total binding is constant. The loss vanishes, and peaks that barely changed in truth look like strong gains.
+    - **Background bins** (large windows outside peaks) work if the background really is unchanged, which is usual for a transcription factor.
+    - **Spike-in** chromatin works even when that is in doubt, but adds noise and depends on careful pipetting.
+
+    A **real** comparison between two conditions follows in notebook 11, with ATAC-seq.
+
+    ## 8. Related assays and designs
 
     - **Broad marks** (H3K27me3, H3K9me3) spread over many kb with low enrichment. Use broad peak calling or domain callers. FRiP and cross-correlation expectations for sharp factors do not apply.
     - **CUT&RUN and CUT&Tag** cut or tag DNA at the antibody instead of shearing everything. Background is so sparse that the Poisson $\lambda$ estimated from it is close to zero, and nearly any pile-up passes. SEACR ranks whole signal blocks instead.
-    - **Differential binding** is a count matrix (peaks × samples) analysed with the same negative binomial model as in notebook 07. Its assumption that most peaks do not change fails when you delete the enzyme that writes a mark. Then you need a **spike-in** of foreign chromatin, exactly as in notebook 06, section 4.
     - **Chromatin states** (ChromHMM) apply the hidden Markov model from notebook 04 to several marks at once.
     """)
 

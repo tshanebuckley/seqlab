@@ -17,7 +17,7 @@ def _(mo):
     mo.md(r"""
     # Seqlab: sequencing analysis and the mathematics behind it
 
-    Seventeen notebooks take you from raw reads to finished figures. Each one follows the same path:
+    Eighteen notebooks take you from raw reads to finished figures. Each one follows the same path:
 
     1. **Download** a small public dataset (or simulate one when knowing the truth teaches more).
     2. **Preprocess** it with short, readable code.
@@ -103,6 +103,7 @@ def _(mo):
       N10 --> N13[13 Hi-C]
       N05 --> N16[16 Screens, eQTL, multi-omics]
       N07 --> N16
+      N07 --> N17[17 Can you trust it?]
     """)
     return
 

@@ -19,17 +19,18 @@ def _():
     from seqlab.ui import C
 
     ui.set_style()
-    return C, data, io, mo, np, pd, plt, ui
+    return C, data, io, mo, np, pd, plt, stats, ui
 
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("11 · ATAC-seq: open chromatin, nucleosomes and footprints", 50, [
+    ui.header("11 · ATAC-seq: open chromatin, nucleosomes and footprints", 70, [
         "read nucleosomes out of a fragment-length histogram",
         "compute TSS enrichment, the main quality score",
         "draw a V-plot and find positioned nucleosomes",
         "correct a footprint for Tn5 sequence bias, and see why that matters",
-    ], ["yeast_atac", "yeast_genome", "yeast_gtf"])
+        "find promoters that open under stress, from raw reads to volcano plot",
+    ], ["yeast_atac", "yeast_genome", "yeast_gtf"] + [f"atac_{t}_r{r}" for t in ("t0_a", "t0_b", "t15_a", "t15_b") for r in (1, 2)])
 
 
 @app.cell(hide_code=True)
@@ -118,7 +119,16 @@ def _(files, frags, genome, io, mono, nfr_max, np):
     tss_profile = stack(starts, cuts, 1000)
     tss_nfr, tss_mono = stack(starts, centres(frags[frags.len <= nfr_max.value]), 1000), stack(starts, centres(frags[frags.len.between(*mono.value)]), 1000)
     tss_bg = np.r_[tss_profile[:100], tss_profile[-100:]].mean(); tss_score = np.convolve(tss_profile / tss_bg, np.ones(11) / 11, "same").max()
-    return cuts, starts, tss_bg, tss_mono, tss_nfr, tss_profile, tss_score
+    return (
+        cut_sites,
+        cuts,
+        starts,
+        tss_bg,
+        tss_mono,
+        tss_nfr,
+        tss_profile,
+        tss_score,
+    )
 
 
 @app.cell(hide_code=True)
@@ -249,7 +259,94 @@ def _(mo):
     mo.md(r"""
     Compare Reb1 with the control, a scrambled sequence that no abundant factor is known to prefer. Check how much of the raw dip is already present in the orange bias curve. Factors that stay only seconds on DNA (such as many nuclear receptors) leave no footprint at all, so absence of a footprint is not absence of binding.
 
-    ## 6. MNase-seq: occupancy depends on digestion
+    ## 6. Differential accessibility: a real experiment, from raw reads
+
+    Yeast cells were hit with salt (**osmotic stress**) and sampled before and after 15 minutes, two replicates each (Schep et al. 2015, 100,000 read pairs per sample). Which promoters open or close? We go all the way from FASTQ to result.
+
+    **Mapping.** `seqlab.align` writes each 24-base word of the genome as a number, sorts them, and finds reads by binary search. That is enough for a small genome and exact matches.
+    """)
+
+
+@app.cell
+def _(data, genome, np, pd):
+    from seqlab import align
+
+    STRESS = {"0 min, A": "t0_a", "0 min, B": "t0_b", "15 min, A": "t15_a", "15 min, B": "t15_b"}
+    _index = align.GenomeIndex(genome)
+    stress_frags = {}
+    for _name, _k in STRESS.items():
+        _p = align.map_pairs(_index, data.fetch(f"atac_{_k}_r1"), data.fetch(f"atac_{_k}_r2"))
+        _d = pd.DataFrame({"chrom": np.array(_index.names)[_p["chrom"]], "start": _p["start"], "end": _p["end"]}); stress_frags[_name] = _d[_d.chrom != "MT"].drop_duplicates(); print(f"{_name}: {len(_d):,} of {_p['total']:,} pairs map uniquely, {len(stress_frags[_name]):,} after removing duplicates and mitochondria")
+    return STRESS, stress_frags
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Counting.** Cut sites in the 400 bp upstream of every gene, then median-of-ratios size factors as in notebook 07.
+    """)
+
+
+@app.cell
+def _(STRESS, cut_sites, files, genome, io, np, stats, stress_frags, ui):
+    _g = io.read_gtf(files["yeast_gtf"], ("exon",)); _t = _g.groupby("gene_id").agg(name=("gene_name", "first"), chrom=("chrom", "first"), start=("start", "min"), end=("end", "max"), strand=("strand", "first")); _t = _t[_t.chrom.isin(set(genome) - {"MT"})]
+    _t["name"] = _t.name.fillna(_t.index.to_series()); _p0 = np.where(_t.strand == "+", _t.start - 400, _t.end); promoters = _t.assign(lo=np.maximum(_p0, 0), hi=_p0 + 400)
+    _cts = np.zeros((len(promoters), 4), int)
+    for _j, _d in enumerate(stress_frags.values()):
+        for _c, _x in cut_sites(_d).items():
+            _x = np.sort(_x); _m = (promoters.chrom == _c).to_numpy(); _cts[_m, _j] = np.searchsorted(_x, promoters.hi.to_numpy()[_m]) - np.searchsorted(_x, promoters.lo.to_numpy()[_m])
+    _keep = _cts.sum(1) >= 40; acc = promoters[_keep][["name", "chrom", "lo", "hi", "strand"]].copy(); acc_counts = _cts[_keep]
+    _lg = np.log(acc_counts + 0.5); _sf = np.exp(np.median(_lg - _lg.mean(1, keepdims=True), axis=0)); acc_log = np.log2(acc_counts / _sf + 0.5)
+    _v = (acc_log[:, :2].var(1, ddof=1) + acc_log[:, 2:].var(1, ddof=1)) / 2; _vm = (4 * np.median(_v) + 2 * _v) / 6                                # share variance across promoters
+    acc["log2 change"] = acc_log[:, 2:].mean(1) - acc_log[:, :2].mean(1); acc["p"] = 2 * stats.t.sf(np.abs(acc["log2 change"]) / np.sqrt(_vm), 6); acc["FDR"] = ui.bh(acc.p)
+    for _j, _n in enumerate(STRESS): acc[_n] = acc_counts[:, _j]
+    return acc, acc_log, promoters
+
+
+@app.cell
+def _(mo):
+    acc_fdr = mo.ui.slider(0.01, 0.3, step=0.01, value=0.1, label="FDR", show_value=True)
+    acc_fdr
+    return (acc_fdr,)
+
+
+@app.cell(hide_code=True)
+def _(C, STRESS, acc, acc_fdr, acc_log, mo, np, plt):
+    _s = (acc.FDR < acc_fdr.value).to_numpy(); _y = -np.log10(acc.p); _fig, _ax = plt.subplots(1, 2, figsize=(11, 4), width_ratios=[1.6, 1]); _ax[0].scatter(acc["log2 change"][~_s], _y[~_s], s=6, color=C["light"]); _ax[0].scatter(acc["log2 change"][_s], _y[_s], s=16, color=C["orange"]); _lab = acc[acc.name.isin(["HSP12", "TPS2", "PGM2", "GLC3", "PIG2"])].sort_values("p", ascending=False)
+    _yt = -np.inf
+    for _x, _yy, _n in zip(_lab["log2 change"], -np.log10(_lab.p), _lab.name): _yt = max(_yy, _yt + 0.3); _ax[0].annotate(_n, (_x, _yy), xytext=(4.7, _yt), fontsize=8, style="italic", va="center", arrowprops=dict(arrowstyle="-", color=C["grey"], lw=0.6))
+    _ax[0].axvline(0, color="k", lw=0.8); _ax[0].set(xlabel="log2 change in promoter accessibility, 15 min / 0 min", ylabel="-log10 p", title=f"{_s.sum()} of {len(acc):,} promoters at FDR {acc_fdr.value:.0%}"); _c = np.corrcoef(acc_log.T); _im = _ax[1].imshow(_c, cmap="Blues", vmin=0.2, vmax=1); _ax[1].set_xticks(range(4), list(STRESS), rotation=40, ha="right"); _ax[1].set_yticks(range(4), list(STRESS)); _ax[1].set_title("Correlation between samples")
+    for (_i, _j), _q in np.ndenumerate(_c): _ax[1].text(_j, _i, f"{_q:.2f}", ha="center", va="center", color="white" if _q > 0.65 else "black")
+    mo.vstack([_fig, mo.ui.table(acc.sort_values("p").drop(columns=["lo", "hi"]).round(4), selection=None, page_size=6, show_column_summaries=False)])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Look at the names near the top: *TPS2* makes trehalose, *PGM2*, *PIG2* and *GLC3* belong to sugar and glycogen metabolism. *HSP12*, a classic stress gene, opens strongly too but misses the cut-off here. Cells under osmotic stress build up protective sugars, so the biology makes sense, from only 100,000 read pairs per sample.
+
+    But count honestly. With **two replicates** and shallow depth only a handful of promoters pass, and the replicate correlations are modest. Many real changes are surely missed. Look at one promoter in all four samples:
+    """)
+
+
+@app.cell
+def _(acc, mo):
+    acc_gene = mo.ui.dropdown(acc.sort_values("p").name.drop_duplicates().tolist()[:60], value="HSP12" if "HSP12" in set(acc.sort_values("p").name[:60]) else None, label="Gene", searchable=True)
+    acc_gene
+    return (acc_gene,)
+
+
+@app.cell(hide_code=True)
+def _(C, acc_gene, cut_sites, mo, np, plt, promoters, stress_frags):
+    mo.stop(acc_gene.value is None, mo.md("Choose a gene.")); _r = promoters[promoters.name == acc_gene.value].iloc[0]; _fig, _ax = plt.subplots(4, 1, figsize=(9.5, 4.2), sharex=True, sharey=True); _b = np.arange(_r.lo - 600, _r.hi + 1001, 25)
+    for _a, (_n, _d) in zip(_ax, stress_frags.items()): _x = cut_sites(_d[(_d.chrom == _r.chrom) & (_d.end > _b[0]) & (_d.start < _b[-1])]).get(_r.chrom, np.array([])); _scale = len(_d) / np.mean([len(q) for q in stress_frags.values()]); _h, _ = np.histogram(_x, _b); _a.bar(_b[:-1] + 12, _h / _scale, width=25, color=C["blue"] if _n.startswith("0") else C["orange"]); _a.set_ylabel(_n, rotation=0, ha="right", va="center"); _a.axvspan(_r.lo, _r.hi, color=C["grey"], alpha=0.12)
+    _ax[0].set_title(f"{acc_gene.value}: cuts per 25 bp, scaled to equal depth. Shaded: promoter window. Gene on the {_r.strand} strand"); _ax[-1].set_xlabel(f"Chromosome {_r.chrom} position (bp)"); _ax[-1].ticklabel_format(style="plain", useOffset=False, axis="x"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 7. MNase-seq: occupancy depends on digestion
 
     MNase chews DNA between nucleosomes. Fragile nucleosomes are lost if you digest too long, and linkers survive if you digest too little. The model: linker DNA survives as $e^{-r t}$, and nucleosomal DNA as $e^{-r t/f}$, where $f$ is how strongly the nucleosome protects it.
     """)

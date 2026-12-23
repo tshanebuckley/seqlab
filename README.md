@@ -1,6 +1,6 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Seventeen interactive [marimo](https://marimo.io) notebooks. Each one downloads a small dataset, preprocesses it, takes the
+Eighteen interactive [marimo](https://marimo.io) notebooks. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
 Every notebook ends with limitations, a quiz and exercises.
 
@@ -28,7 +28,7 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run start` | Open the start page |
 | `pixi run lab` | Browse and edit all notebooks |
 | `pixi run read` | Browse as read-only apps, code hidden |
-| `pixi run download` | Fetch all data in advance (about 465 MB) for offline use |
+| `pixi run download` | Fetch all data in advance (about 510 MB) for offline use |
 | `pixi run test` | Check the algorithms against brute force or known libraries |
 | `pixi run test-notebooks` | Run notebooks and save HTML copies in `build/html`; add numbers to pick some, e.g. `07 14` |
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
@@ -47,15 +47,16 @@ internet connection to draw; without one, open the text version below each.
 | 07 | [Differential expression](notebooks/07_differential_expression.py) | Size factors, NB regression, shrinkage, GSEA, NNLS | Airway RNA-seq, GEUVADIS, PBMC |
 | 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, splice graph you edit, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
 | 09 | [Single cell and spatial](notebooks/09_single_cell_spatial.py) | Graph clustering, pseudobulk, velocity ODEs, Moran's I | PBMC 3k, mouse pancreas |
-| 10 | [ChIP-seq and motifs](notebooks/10_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM | CTCF ChIP-seq |
-| 11 | [ATAC-seq](notebooks/11_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias | Yeast ATAC-seq |
+| 10 | [ChIP-seq and motifs](notebooks/10_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM, IDR, normalisation traps | CTCF ChIP-seq |
+| 11 | [ATAC-seq](notebooks/11_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias, differential accessibility from raw reads | Yeast ATAC-seq, osmotic stress |
 | 12 | [Methylation](notebooks/12_methylation.py) | Beta-binomial, smoothing | RRBS |
 | 13 | [Hi-C](notebooks/13_hic.py) | ICE, contact decay, eigenvectors, insulation | Neurons; ES cells with and without CTCF |
 | 14 | [APEX-seq, CLIP, structure](notebooks/14_apexseq_clip_structure.py) | Reaction-diffusion, moderated t, partition function | Simulated APEX-seq, PCBP1 eCLIP |
 | 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
 | 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
+| 17 | [Can you trust it?](notebooks/17_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 61 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 68 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -84,8 +85,8 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the seventeen notebooks (plain Python files, so git diffs are readable)
-src/seqlab/  downloads (data.py), file readers (io.py), quiz widget and plot style (ui.py)
+notebooks/   the eighteen notebooks (plain Python files, so git diffs are readable)
+src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 pipelines/   real-tool shell scripts
 docs/        the full table of analyses and limitations
 tests/       algorithm checks

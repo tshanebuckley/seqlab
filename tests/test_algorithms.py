@@ -162,3 +162,54 @@ def test_formula_maps_compute(nb, name):
     v = defs(nb)[name].value; assert not v["error"] and not v["output_errors"] and v["outputs"]
     if name == "tpm_map": assert v["outputs"]["t1"] + v["outputs"]["t2"] == pytest.approx(1e6)
     if name == "conv_map": assert v["outputs"]["hat"] == pytest.approx(v["values"]["beta"])
+
+
+def test_read_mapper_finds_simulated_pairs(tmp_path):
+    import gzip
+    from seqlab import align
+    rng = np.random.default_rng(0); g = {c: "".join(rng.choice(list("ACGT"), 30_000)) for c in ("a", "b")}
+    truth, r1, r2 = [], [], []
+    for i in range(300):
+        c = rng.choice(["a", "b"]); s = int(rng.integers(0, 29_000)); e = s + int(rng.integers(120, 500)); flip = rng.random() < 0.5
+        left, right = g[c][s:s + 50], io.revcomp(g[c][e - 50:e]); truth.append((c, s, e, flip)); r1.append(right if flip else left); r2.append(left if flip else right)
+    for name, reads in (("1", r1), ("2", r2)):
+        with gzip.open(tmp_path / f"{name}.fq.gz", "wt") as f: f.writelines(f"@{i}\n{s}\n+\n{'I' * 50}\n" for i, s in enumerate(reads))
+    ix = align.GenomeIndex(g); p = align.map_pairs(ix, tmp_path / "1.fq.gz", tmp_path / "2.fq.gz")
+    got = [(ix.names[c], int(s), int(e), bool(f)) for c, s, e, f in zip(p["chrom"], p["start"], p["end"], p["read1_reverse"])]
+    assert got == truth
+
+
+def test_strand_settings():
+    r = defs("17")["strand_res"]; assert r["reverse"][1] > 0.9 > r["unstranded"][1] > r["forward"][1]
+
+
+def test_strand_scores_behave_as_described():
+    f = defs("17")["strand_scores"]; big, small = f([[500, 500], [500, 250]]), f([[5, 5], [5, 0]])
+    assert big[0] > 60 and big[1] < 3 and small[0] < 20 and small[1] > 3
+
+
+def test_batch_model_is_calibrated_and_refuses_confounded_designs():
+    f = defs("17")["batch_experiment"]; null = [f(1, 1.0, 0.0, seed=s)[3]["Batch in the model"] for s in range(5)]
+    assert abs(np.mean(np.concatenate(null) < 0.05) - 0.05) < 0.01
+    assert f(3, 1.0, 1.0)[3]["Batch in the model"] is None
+
+
+def test_swaps_are_found_and_donor_sex_is_flagged():
+    d = defs("17"); m, s = d["margin"], d["is_swapped"]; assert (m[s] >= 8).mean() > 0.8 and (m[~s] >= 8).mean() < 0.05
+    assert set(d["air_sex"].query("XIST > 10").donor) == {"N061011"}
+
+
+def test_contamination_estimate():
+    f = defs("17")["contamination_fit"]; rng = np.random.default_rng(0); q = rng.uniform(0.05, 0.95, 2000); n = np.full(2000, 30)
+    for a in (0.0, 0.05): g, ll = f(rng.binomial(n, a * rng.binomial(2, q) / 2 + (1 - a) * 0.002), n, q); assert abs(g[ll.argmax()] - a) < 0.006
+
+
+def test_idr_separates_signal_from_noise():
+    rng = np.random.default_rng(0); t = np.r_[rng.normal(4, 1, 400), np.zeros(800)]; a, b = t + rng.normal(0, 0.5, 1200), t + rng.normal(0, 0.5, 1200)
+    p = defs("10")["fit_idr"](a, b)[0]; o = np.argsort(p); idr = np.cumsum(p[o]) / np.arange(1, 1201); passed = o[idr <= 0.05]
+    assert (passed < 400).sum() > 360 and (passed >= 400).mean() < 0.08
+    p = np.sort(defs("10")["fit_idr"](rng.random(1000), rng.random(1000))[0]); assert p[0] > 0.05                    # nothing passes when there is no signal
+
+
+def test_stress_genes_open():
+    a = defs("11")["acc"].drop_duplicates("name").set_index("name"); assert (a.loc[["HSP12", "TPS2", "PGM2", "GLC3"], "log2 change"] > 1).all()
