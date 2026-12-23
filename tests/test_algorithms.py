@@ -133,3 +133,19 @@ def test_ctcf_motif_is_found():
 
 def test_reference_table_is_complete():
     a = ui.analyses(); assert (a.limitations.str.len() > 40).all() and a.notebook.isin([p.name[:2] for p in NB.glob("*.py")]).all()
+
+
+def test_splicing_test_is_calibrated():
+    d = defs("08"); k, n, g, changed = d["simulate_splicing"](3, 40, 0.05, 0.3, events=4000, frac=0.0, seed=7); rho = d["shared_rho"](k, n, g)
+    assert abs(rho - 0.05) < 0.015
+    assert (d["splicing_test"](k, n, g, rho) < 0.05).mean() < 0.08          # close to the promised 5%
+    assert (d["splicing_test"](k, n, g, 1e-4) < 0.05).mean() > 0.15         # ignoring replicate spread is not
+
+
+def test_dirichlet_multinomial_reduces_to_beta_binomial():
+    d = defs("08"); g = np.array([0, 0, 0, 1, 1, 1]); k = np.array([10, 14, 9, 25, 22, 28]); n = np.full(6, 40)
+    assert d["cluster_test"](np.column_stack([k, n - k]), g, 0.05) == pytest.approx(d["splicing_test"](k[None], n[None], g, 0.05)[0], rel=0.02)
+
+
+def test_no_stop_codon_readthrough_after_removing_stacks():
+    d = defs("15"); assert d["frame_p"][0] < 0.05 < d["frame_p"][1]

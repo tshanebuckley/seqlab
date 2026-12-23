@@ -24,11 +24,12 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("15 · RNA dynamics: transcription, decay and translation", 60, [
+    ui.header("15 · RNA dynamics: transcription, decay and translation", 80, [
         "read polymerase pausing and speed out of PRO-seq profiles",
         "estimate new-RNA fractions with a binomial mixture and turn them into half-lives",
         "map ribosome footprints yourself and see the three-nucleotide rhythm",
         "compute translation efficiency and know what it does not mean",
+        "tell real read-through, of polymerase or ribosome, from its many mimics",
     ], ["slamseq", "riboseq_reads", "riboseq_rna", "chr20_hg38", "chr20_gtf"])
 
 
@@ -60,6 +61,53 @@ def _(C, np, plt, pol):
 def _(mo):
     mo.md(r"""
     **CAGE** marks the other end of the story: capped 5' ends. Promoters come in two shapes, sharp (TATA) and broad (CpG island). A simple summary is the width that holds 80% of the tags.
+
+    ### Past the end of the gene: transcriptional read-through
+
+    After the poly(A) site the RNA is cut, but polymerase keeps going until the exonuclease XRN2 catches it. If polymerase is dislodged at rate $k_t$ per minute and moves at speed $v$, the number still going falls exponentially with distance $x$:
+
+    $$D(x)=D_{body}\,e^{-x/\Lambda},\qquad\Lambda=v/k_t$$
+
+    Heat shock, osmotic stress and some viral infections weaken termination, so $\Lambda$ grows and transcripts run on for tens of kb ("downstream-of-gene" RNA), sometimes into the next gene. The usual summary is a **read-through index**: density downstream divided by density in the gene body.
+
+    All data below are simulated. Switch the assay and the neighbour and watch the index.
+    """)
+
+
+@app.cell
+def _(mo):
+    rth = mo.ui.dictionary({"kt": mo.ui.slider(0.1, 3, step=0.1, value=1.0, label="Termination rate (per min)", show_value=True), "assay": mo.ui.radio(["Nascent RNA (PRO-seq)", "rRNA-depleted, stranded", "rRNA-depleted, unstranded", "Poly(A)-selected"], value="Nascent RNA (PRO-seq)", label="Assay"), "nb": mo.ui.radio(["None", "Same strand", "Opposite strand"], value="None", label="Active gene 6 kb downstream")})
+    mo.hstack([rth["kt"], rth["assay"], rth["nb"]], justify="start", gap=3)
+    return (rth,)
+
+
+@app.cell
+def _(np, rth):
+    _rng = np.random.default_rng(4); rt_bins = np.arange(-10_000, 15_000, 100); _x = rt_bins + 50; _Lam = 2000 / rth["kt"].value                   # 2 kb/min
+    _down = np.where(_x > 0, np.exp(-_x / _Lam), 0.0); _body = (_x <= 0).astype(float)
+    _mature, _tail = {"Nascent RNA (PRO-seq)": (0, 1.0), "rRNA-depleted, stranded": (20, 0.6), "rRNA-depleted, unstranded": (20, 0.6), "Poly(A)-selected": (20, 0.02)}[rth["assay"].value]
+    _mean = _body * (1 + _mature) + _down * _tail                                      # stable mRNA piles up in the body only
+    if rth["nb"].value == "Same strand" or (rth["nb"].value == "Opposite strand" and rth["assay"].value.endswith("unstranded")): _mean = _mean + (_x > 6000) * (0.6 + 0.6 * _mature)
+    rt_counts = _rng.poisson(_mean * 40 / (1 + _mature) + 0.05); _w = (_x > 1000) & (_x < 11_000); rt_index = rt_counts[_w].mean() / rt_counts[_x < 0].mean(); rt_truth = _down[_w].mean()
+    return rt_bins, rt_counts, rt_index, rt_truth
+
+
+@app.cell(hide_code=True)
+def _(C, plt, rt_bins, rt_counts, rt_index, rt_truth):
+    _fig, _ax = plt.subplots(figsize=(9.5, 3)); _cx = rt_bins + 50; _ax.bar(_cx[_cx < 0] / 1e3, rt_counts[_cx < 0], width=0.1, color=C["blue"], label="Gene body"); _ax.bar(_cx[_cx > 0] / 1e3, rt_counts[_cx > 0], width=0.1, color=C["orange"], label="Downstream"); _ax.axvspan(1, 11, color=C["grey"], alpha=0.12, label="Window for the index"); _ax.axvline(0, color="k", lw=1); _ax.set(xlabel="Distance from the poly(A) site (kb)", ylabel="Reads per 100 bp", title=f"Read-through index {rt_index:.3f}; true polymerase ratio in this window {rt_truth:.3f}", ylim=(0, max(rt_counts.max() * 1.25, 1))); _ax.legend(fontsize=8, ncols=3, loc="upper right"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Things to try:
+
+    - **Poly(A)-selected.** The signal all but vanishes. Uncut read-through RNA has no tail yet, so this prep cannot be used to say that termination is normal.
+    - **rRNA-depleted.** The index drops well below the polymerase ratio, because stable mRNA inflates the denominator. A change in mRNA *stability* then looks like a change in termination. Compare conditions within one assay, never across assays.
+    - **An active neighbour on the same strand.** The index rises with perfectly normal termination. Require a gene-free window, and check that the signal *declines steadily* from the gene end instead of starting at the neighbour's promoter.
+    - **Opposite strand.** Harmless in a stranded library, and a false read-through in an unstranded one.
+
+    In RNA-seq, read-through into the next gene can also be spliced into a chimeric transcript. That is why fusion callers must filter pairs of adjacent genes on the same strand (notebook 08).
 
     ## 2. SLAM-seq: which RNA is new?
 
@@ -248,11 +296,106 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### Past the stop codon: translational read-through
+
+    Occasionally a tRNA pairs with the stop codon and the ribosome continues, in the same frame, to the next stop. This extends the protein. If the rate is $r$, footprint density in the extension is $r$ times that in the coding region, on top of a background $b$ from fragments that are not ribosomes. We measure $b$ beyond the second stop:
+
+    $$\hat r=\frac{d_{ext}-d_{beyond}}{d_{CDS}-d_{beyond}}$$
+
+    Real read-through must pass three tests: signal **between** the two stops, **in frame**, and **spread over many codons**.
+    """)
+
+
+@app.cell
+def _(mo, np, pd, ribo, tx):
+    ribo["P"] = ribo.pos + 12                                              # P site, from the 12 nt offset found above
+    _use = ribo[ribo.len.between(26, 31)]; _by = {g: d.P.to_numpy() for g, d in _use.groupby("gene")}; _rows = []
+    for _g, (_s, _a, _b) in tx.items():
+        _e = next((i for i in range(_b, len(_s) - 2, 3) if _s[i:i + 3] in ("TAA", "TAG", "TGA")), None)
+        if _e is None or _e - _b < 30: continue                             # need room for at least 10 codons
+        _p = _by.get(_g, np.empty(0, int)); _x = _p[(_p >= _b + 3) & (_p < _e)] - _b
+        _rows.append((_g, _s[_b - 3:_b + 1], _e - _b, int(((_p >= _a) & (_p < _b - 3)).sum()), _b - _a, len(_x), int((_x % 3 == 0).sum()), len(set(_x)), int((_p >= _e + 3).sum()), len(_s) - _e, _x))
+    stops = pd.DataFrame(_rows, columns=["gene", "stop context", "extension nt", "CDS reads", "CDS nt", "ext reads", "in frame", "distinct positions", "beyond reads", "beyond nt", "where"])
+    stops = stops.sort_values("ext reads", ascending=False).reset_index(drop=True)
+    stop_gene = mo.ui.dropdown(stops.gene[:12].tolist(), value=stops.gene[0], label="Gene")
+    stop_gene
+    return stop_gene, stops
+
+
+@app.cell(hide_code=True)
+def _(C, np, plt, ribo, stop_gene, stops, tx):
+    _t = stops.set_index("gene").loc[stop_gene.value]; _S, _A, _B = tx[stop_gene.value]; _p = ribo[(ribo.gene == stop_gene.value) & ribo.len.between(26, 31)].P.to_numpy() - _B; _x = np.arange(-90, min(_t["extension nt"] + 60, 260)); _h = np.array([(_p == i).sum() for i in _x])
+    _fig, _ax = plt.subplots(1, 2, figsize=(11.5, 3.5), width_ratios=[1.7, 1]); _ax[0].bar(_x, _h, width=1.6, color=[[C["blue"], C["orange"], C["green"]][i % 3] for i in _x]); _ax[0].axvline(-3, color="k", lw=1); _ax[0].axvline(_t["extension nt"], color="k", ls="--", lw=1); _ax[0].axvspan(0, _t["extension nt"], color=C["grey"], alpha=0.12); _ax[0].set(xlabel="P site relative to the end of the stop codon (nt)", ylabel="Footprints", title=f"{stop_gene.value}: {_t['ext reads']} reads between the stops, on {_t['distinct positions']} positions")
+    _m = stops["ext reads"] > 0; _ax[1].scatter(stops["ext reads"][_m], stops["distinct positions"][_m], s=14, color=C["purple"]); _l = stops["ext reads"].max(); _ax[1].plot([1, _l], [1, _l], color="k", lw=0.8, ls="--", label="Every read on its own position")
+    for _r, _o in zip(stops.head(3).itertuples(), [(-6, 5), (6, -9), (-6, 5)]): _ax[1].annotate(_r.gene, (_r[6], _r[8]), xytext=_o, textcoords="offset points", ha="right" if _o[0] < 0 else "left", fontsize=8, style="italic")
+    _ax[1].set(xlabel="Reads in the extension", ylabel="Distinct positions", title="Stacks fall below the line"); _ax[1].legend(fontsize=8); _fig
+
+
+@app.cell
+def _(stats, stops):
+    _z = stops; _dc, _dx, _db = _z["CDS reads"].sum() / _z["CDS nt"].sum(), _z["ext reads"].sum() / _z["extension nt"].sum(), _z["beyond reads"].sum() / _z["beyond nt"].sum()
+    rt_rate = (_dx - _db) / (_dc - _db)
+    _u = [x for w in _z["where"] for x in set(w)]                            # each position once per gene: removes stacks
+    frame_all = (int(_z["in frame"].sum()), int(_z["ext reads"].sum())); frame_unique = (int(sum(x % 3 == 0 for x in _u)), len(_u))
+    frame_p = [stats.binomtest(k, n, 1 / 3, alternative="greater").pvalue for k, n in (frame_all, frame_unique)]
+    return frame_all, frame_p, frame_unique, rt_rate
+
+
+@app.cell(hide_code=True)
+def _(frame_all, frame_p, frame_unique, mo, rt_rate, stops):
+    mo.vstack([mo.hstack([mo.stat(f"{rt_rate:.1%}", label="Naive read-through rate", caption="all genes pooled"), mo.stat(f"{frame_all[0]} of {frame_all[1]}", label="In frame, all reads", caption=f"p = {frame_p[0]:.2g} against 1/3"), mo.stat(f"{frame_unique[0]} of {frame_unique[1]}", label="In frame, each position once", caption=f"p = {frame_p[1]:.2g} against 1/3")], justify="start", gap=2), mo.ui.table(stops.drop(columns="where"), selection=None, page_size=5, show_column_summaries=False)])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **This is a trap, and the data set it for us.** The naive rate looks impressive, and the frame test on all reads looks significant. But half of the reads come from three genes, where they pile up on a few positions. In *RPS21* most of them share *one* position. A ribosome moving through the extension would leave footprints on many codons. Stacks point to PCR copies or to stable RNA fragments that are not ribosomes. Count each position once and the frame signal is gone. **This library gives no evidence for stop-codon read-through.** It is also far too small to rule it out.
+
+    Other mimics to exclude:
+
+    - **another isoform** whose coding sequence covers the "extension" (check every transcript, not just the longest);
+    - **a new start** after the stop, in any frame;
+    - **drugs and variants**: aminoglycosides raise true read-through, and a variant can remove the stop altogether.
+
+    ### How many reads would you need?
+
+    Read-through at normal stops is mostly well below 1%; a few genes with leaky contexts, such as `UGA CUA`, reach several percent or more. Simulate one gene.
+    """)
+
+
+@app.cell
+def _(mo):
+    srt = mo.ui.dictionary({"rate": mo.ui.slider(0, 10, step=0.25, value=2, label="True read-through (%)", show_value=True), "cds": mo.ui.slider(2, 5, step=0.25, value=3.5, label="log10 footprints in the coding region", show_value=True), "ext": mo.ui.slider(30, 600, step=30, value=150, label="Extension length (nt)", show_value=True), "bg": mo.ui.slider(0, 2, step=0.1, value=0.2, label="Background (% of coding density)", show_value=True)})
+    mo.hstack([mo.vstack([srt["rate"], srt["cds"]]), mo.vstack([srt["ext"], srt["bg"]])], justify="start", gap=3)
+    return (srt,)
+
+
+@app.cell(hide_code=True)
+def _(C, np, plt, srt, stats):
+    _v = srt.value; _cdslen = 1500; _grid = np.logspace(2, 5, 80); _pwr = []
+    for _N in _grid:
+        _d = _N / _cdslen * _v["ext"]; _b = _d * _v["bg"] / 100; _s = _d * _v["rate"] / 100; _crit = stats.poisson.isf(0.001, max(_b, 1e-9)); _pwr.append(stats.poisson.sf(_crit, _b + _s))
+    _N = 10 ** _v["cds"]; _rng = np.random.default_rng(6); _d = _N / _cdslen * _v["ext"]; _s, _b = _rng.poisson(_d * _v["rate"] / 100), _rng.poisson(_d * _v["bg"] / 100); _fr = np.bincount(np.r_[_rng.choice(3, _s, p=[0.62, 0.19, 0.19]), _rng.integers(0, 3, _b)].astype(int), minlength=3)
+    _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.1)); _ax[0].semilogx(_grid, _pwr, color=C["purple"]); _ax[0].plot(_N, np.interp(np.log(_N), np.log(_grid), _pwr), "o", ms=8, color=C["orange"]); _ax[0].set(xlabel="Footprints in the coding region", ylabel="Power at p < 0.001", ylim=(-0.02, 1.05), title="Assumes the background is known"); _ax[1].bar(["Frame 0", "Frame 1", "Frame 2"], _fr, color=[C["blue"], C["light"], C["light"]]); _ax[1].set(ylabel="Footprints in the extension", title=f"One simulated gene: {_fr.sum()} reads, {_fr[0] / max(_fr.sum(), 1):.0%} in frame"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    At 2% read-through even a gene with thousands of footprints leaves only a handful in the extension. This is why studies pool replicates and genes, or raise read-through with a drug and look for the *change*.
+    """)
+
+
+@app.cell(hide_code=True)
 def _(mo, ui):
     mo.vstack([
         ui.quiz("After a drug, PRO-seq gene-body signal falls but the promoter peak grows. The most likely step affected is", ["Initiation", "Pause release", "Termination", "Splicing"], 1, "Polymerase still arrives but does not leave the pause site. CDK9 inhibitors do this."),
         ui.quiz("NTR is 0.5 after 2 h of labelling at steady state. What is the half-life?", ["1 h", "2 h", "4 h", "It cannot be determined"], 1, "Half of the RNA has been replaced in 2 h."),
         ui.quiz("In a time course, RNA level rises 2-fold but the decay rate is unchanged. The synthesis rate must have", ["Stayed constant", "Risen, eventually 2-fold", "Fallen", "Risen 4-fold"], 1, "At steady state the level is synthesis / decay."),
+        ui.quiz("Footprints appear after a stop codon, all in frame, but 9 of 12 start at the same base. The best explanation is", ["Strong read-through", "A stack of copies or a stable fragment, not moving ribosomes", "Frameshifting", "A short poly(A) tail"], 1, "Translating ribosomes would cover many codons. One stack always falls in a single frame, so the frame test alone is fooled."),
+        ui.quiz("Poly(A) RNA-seq shows no signal downstream of genes after heat shock. You conclude", ["Termination is normal", "Nothing yet: this prep loses uncut read-through RNA", "XRN2 is overactive", "The genes are off"], 1, "Uncut RNA has no poly(A) tail. Use nascent or rRNA-depleted RNA."),
         mo.md("## Limits"), ui.limitations("15"),
         mo.accordion({"Exercises": mo.md(r"""
     1. For `slam_tab`, compute the synthesis rate as level × decay rate, using read counts normalised by gene length. Which changes more on infection?

@@ -41,17 +41,17 @@ The first run installs the environment (about 1 GB). Then your browser opens the
 | 05 | [Populations, assembly, metagenomics](notebooks/05_populations_assembly_metagenomics.py) | Hardy-Weinberg, PCA, LD, GWAS, de Bruijn graphs | GEUVADIS genotypes |
 | 06 | [RNA library prep](notebooks/06_library_prep.py) | Coverage bias, CPM and TPM, spike-ins, strandedness | Simulated, small RNA reads |
 | 07 | [Differential expression](notebooks/07_differential_expression.py) | Size factors, NB regression, shrinkage, GSEA, NNLS | Airway RNA-seq, GEUVADIS, PBMC |
-| 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, PSI posterior | Human chrX RNA-seq |
+| 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
 | 09 | [Single cell and spatial](notebooks/09_single_cell_spatial.py) | Graph clustering, pseudobulk, velocity ODEs, Moran's I | PBMC 3k, mouse pancreas |
 | 10 | [ChIP-seq and motifs](notebooks/10_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM | CTCF ChIP-seq |
 | 11 | [ATAC-seq](notebooks/11_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias | Yeast ATAC-seq |
 | 12 | [Methylation](notebooks/12_methylation.py) | Beta-binomial, smoothing | RRBS |
 | 13 | [Hi-C](notebooks/13_hic.py) | ICE, contact decay, eigenvectors, insulation | Neurons; ES cells with and without CTCF |
 | 14 | [APEX-seq, CLIP, structure](notebooks/14_apexseq_clip_structure.py) | Reaction-diffusion, moderated t, partition function | Simulated APEX-seq, PCBP1 eCLIP |
-| 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
+| 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
 | 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 58 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 61 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
