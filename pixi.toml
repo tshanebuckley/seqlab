@@ -1,0 +1,66 @@
+[workspace]
+name = "seqlab"
+description = "Learn sequencing analysis and its mathematics with interactive marimo notebooks"
+version = "0.1.0"
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
+
+# ---------------------------------------------------------------------------
+# Default environment: everything the notebooks need.
+# No Linux-only tools, so it also works on native Windows.
+# ---------------------------------------------------------------------------
+[dependencies]
+python = "3.12.*"
+marimo = ">=0.23,<1"
+numpy = ">=2"
+pandas = ">=2.2,<3"
+scipy = ">=1.13"
+matplotlib-base = ">=3.9"
+statsmodels = ">=0.14"
+scikit-learn = ">=1.5"
+h5py = "*"
+python-igraph = "*"
+leidenalg = "*"
+anndata = "*"
+altair = ">=5.4"
+anywidget = "*"
+requests = "*"
+pytest = "*"
+
+[pypi-dependencies]
+pydeseq2 = ">=0.5"
+seqlab = { path = ".", editable = true }
+
+[tasks]
+start = { cmd = "marimo edit notebooks/00_start_here.py", description = "Open the start page (editable)" }
+lab = { cmd = "marimo edit notebooks", description = "Browse and edit all notebooks" }
+read = { cmd = "marimo run notebooks", description = "Browse as read-only apps, with the code hidden" }
+download = { cmd = "python -m seqlab.data", description = "Fetch all data in advance; add names to fetch only some" }
+tables = { cmd = "python tools/build_analyses.py", description = "Rebuild the reference tables" }
+test-notebooks = { cmd = "python tools/check_notebooks.py", description = "Run notebooks top to bottom and save HTML copies" }
+stress = { cmd = "python tools/stress_widgets.py", description = "Run notebooks with all widgets at their extremes" }
+test = { cmd = "pytest -q tests", description = "Check the algorithms against brute force or known libraries" }
+
+# ---------------------------------------------------------------------------
+# Optional: the real command-line tools. Linux and macOS; on Windows use WSL2.
+# ---------------------------------------------------------------------------
+[feature.cli]
+platforms = ["linux-64", "osx-arm64", "osx-64"]
+
+[feature.cli.dependencies]
+fastp = "*"
+salmon = ">=1.10"
+bowtie2 = "*"
+bwa = "*"
+samtools = ">=1.19"
+bcftools = ">=1.19"
+macs3 = "*"
+
+[feature.cli.tasks]
+rnaseq = { cmd = "bash pipelines/rnaseq.sh", description = "fastp and Salmon on yeast RNA-seq" }
+chipseq = { cmd = "bash pipelines/chipseq.sh", description = "bowtie2 and MACS3 on yeast ChIP-seq" }
+variants = { cmd = "bash pipelines/variants.sh", description = "bwa and bcftools, scored against Genome in a Bottle" }
+
+[environments]
+default = []
+cli = ["cli"]

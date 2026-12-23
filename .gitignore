@@ -1,0 +1,9 @@
+.pixi/
+data/*
+!data/.gitkeep
+build/
+__pycache__/
+*.egg-info/
+__marimo__/
+.pytest_cache/
+.ipynb_checkpoints/
