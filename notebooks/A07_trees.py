@@ -204,7 +204,7 @@ def _(C, D, complete, names, np, plt, usable):
 def _(complete, mo):
     mo.callout(mo.md(f"""**The longest branches belong to the least complete genomes.** A genome with 3,500 ambiguous bases shares fewer exact 14-mers with everything, so the distance to every other genome grows, and neighbour joining answers with a long branch.
 
-    It is not a quirk of k-mers. Any distance computed over positions that are missing in one sequence has the same problem, and the fix is the usual one: use only sites present in both, or drop sequences below a completeness threshold. Nextstrain's Zika build requires about 70% coverage before a genome enters the tree.
+    It is not a quirk of k-mers. Any distance computed over positions that are missing in one sequence has the same problem, and the fix is the usual one: use only sites present in both, or drop sequences below a completeness threshold.
 
     Here are the **{int(complete.sum())} genomes with more than 10 kb of real sequence**, rebuilt."""), kind="warn")
 

@@ -132,11 +132,11 @@ def _(mo):
     mo.md(r"""
     ## 4. An honest result
 
-    In *Vibrio cholerae*, the textbook's example, this returns `ATGATCAAG` and its reverse complement, nine copies in a
-    500 bp window: the real DnaA box, clustered exactly where the skew says. It is a beautiful result.
+    In *Vibrio cholerae*, the textbook's example, this returns `ATGATCAAG` and its reverse complement `CTTGATCAT`,
+    repeated within a 500 bp window: the DnaA box, clustered where replication starts. It is a beautiful result.
 
     The two genomes here do not do that. What comes back is AT-rich and looks like a composition artefact rather than a
-    binding site. Let us test that directly: take the known DnaA box consensus `TTATCCACA`, allow one mismatch and both
+    binding site. Let us test that directly: take the DnaA box consensus known from *E. coli*, `TTATCCACA`, allow one mismatch and both
     strands, and ask where in the genome those boxes actually sit.
     """)
 
@@ -161,7 +161,8 @@ def _(mo):
     mo.md(r"""
     Three lessons, and the third is the one that matters:
 
-    - **The skew is robust.** It uses the whole genome, so single positions cannot mislead it.
+    - **The skew is robust.** It uses the whole genome, so single positions cannot mislead it. (We have not confirmed the
+      predicted origin against an annotation here: that would be the next check.)
     - **Word counting is fragile.** In a 1 kb window, nine copies of a word is a striking signal and three copies is
       noise. Whether a genome gives you the first depends on the organism.
     - **A clean textbook example is not evidence that a method works in general.** *Vibrio cholerae* was chosen because

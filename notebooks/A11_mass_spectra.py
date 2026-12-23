@@ -48,19 +48,19 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    from seqlab.algo.ch11 import MASS, align_modified, identify_peptide, peptide_vector, score, search_spectra, sequence_peptide, spectral_dictionary_probability, spectral_dictionary_size, vector_to_peptide
+    from seqlab.algo.ch11 import MASS, align_modified, identify_peptide, peptide_vector, score, search_spectra, sequence_peptide, spectral_dictionary_probability, spectral_dictionary_size, vector_to_peptide, exact_dictionary_probability
 
     pep = mo.ui.text("GAS", label="A short peptide")
     pep
     return (
         MASS,
         align_modified,
+        exact_dictionary_probability,
         identify_peptide,
         pep,
         peptide_vector,
         score,
         sequence_peptide,
-        spectral_dictionary_probability,
         spectral_dictionary_size,
         vector_to_peptide,
     )
@@ -195,8 +195,13 @@ def _(mo):
     The chapter computes this exactly rather than by shuffling. The **spectral dictionary** of a spectrum is the set of
     all peptides of the right mass scoring at least some threshold (BA11H), and its **probability** is the chance that a
     random peptide falls inside it (BA11I). Both come from one table: the number of ways, or the probability, of
-    reaching mass i with score t. Multiply that probability by the number of peptides you searched and you have the
-    number of hits chance alone would give.
+    reaching mass i with score t. The probability is for a random string of amino acids starting at one position, and already
+    includes the chance that some prefix has the right mass. So multiply it by the number of positions searched and you
+    have the number of hits chance alone would give. The first box below compares that prediction with what this
+    simulated proteome actually contains: move the threshold to 10 or 20 and they should roughly agree.
+
+    One detail: the book's table, which Rosalind follows, keeps only scores from 0 to a maximum, and so leaves out peptides
+    whose running score dips below zero. The counts below use that table; the probabilities use an exact version.
     """)
 
 
@@ -210,39 +215,41 @@ def _(mo):
 @app.cell
 def _(
     PROTEOME,
+    all_scores,
+    exact_dictionary_probability,
     mo,
     proteome_spectrum,
-    spectral_dictionary_probability,
     spectral_dictionary_size,
     thr,
+    true_score,
 ):
     dict_size = spectral_dictionary_size(proteome_spectrum, thr.value, 90)
-    dict_prob = spectral_dictionary_probability(proteome_spectrum, thr.value, 90)
+    dict_prob = exact_dictionary_probability(proteome_spectrum, thr.value)             # includes the chance of having the right mass at all
     mo.hstack([mo.stat(f"{dict_size:,}", label="Peptides scoring ≥ threshold", caption="of the right total mass"),
                mo.stat(f"{dict_prob:.1e}", label="Probability for a random peptide"),
-               mo.stat(f"{dict_prob * len(PROTEOME):.2g}", label="Expected hits here", caption=f"{len(PROTEOME):,} residues"),
+               mo.stat(f"{dict_prob * len(PROTEOME):.2g}", label="Expected chance hits here", caption=f"observed: {int((all_scores >= thr.value).sum()) - int(true_score >= thr.value)}, not counting the planted one"),
                mo.stat(f"{dict_prob * 2e7:.2g}", label="Expected in a whole proteome", caption="about 2 × 10⁷ residues")], justify="start", gap=1.5)
 
 
 @app.cell(hide_code=True)
 def _(
     C,
+    exact_dictionary_probability,
     mo,
     pd,
     plt,
     proteome_spectrum,
-    spectral_dictionary_probability,
     true_score,
 ):
     _ts = list(range(10, int(true_score) + 8, 5))
-    dictionary_curve = pd.DataFrame([{"threshold": _t, "expected in 2e7 residues": spectral_dictionary_probability(proteome_spectrum, _t, 90) * 2e7} for _t in _ts])
+    dictionary_curve = pd.DataFrame([{"threshold": _t, "expected in 2e7 residues": exact_dictionary_probability(proteome_spectrum, _t) * 2e7} for _t in _ts])
     _fig, _ax = plt.subplots(figsize=(7.5, 3))
     _ax.semilogy(dictionary_curve.threshold, dictionary_curve["expected in 2e7 residues"].clip(lower=1e-12), "o-", color=C["blue"])
     _ax.axhline(1, color=C["orange"], ls="--"); _ax.axvline(true_score, color=C["green"], ls=":", label=f"Score of the real match ({true_score})")
     _ax.set(xlabel="Score threshold", ylabel="Expected chance hits in a proteome", title="Below the dashed line, a hit is worth reporting"); _ax.legend(fontsize=8)
     _cross = next((int(r.threshold) for r in dictionary_curve.itertuples() if getattr(r, "_2") < 1), None)
     mo.vstack([_fig, mo.md(f"A proteome of 2 × 10⁷ residues throws up a chance match at score {_cross} about once. The real match scores **{true_score}**, which chance would produce "
-                           f"**{spectral_dictionary_probability(proteome_spectrum, int(true_score), 90) * 2e7:.2g}** times. That gap is what makes an identification believable, "
+                           f"**{exact_dictionary_probability(proteome_spectrum, int(true_score)) * 2e7:.2g}** times. That gap is what makes an identification believable, "
                            "and it is the same reasoning as the p-value of notebook 01 and the FDR of notebook 07: a score, a null distribution, and a count of how many hits chance alone would give.")])
 
 

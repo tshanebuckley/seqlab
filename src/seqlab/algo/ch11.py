@@ -97,24 +97,32 @@ def search_spectra(vectors, proteome, threshold):
     return sorted(found)
 
 
-def _dictionary(vector, threshold, max_score, weight):
-    """table[i][t]: total weight of peptides with mass i and score t."""
+def _dictionary(vector, threshold, max_score, weight, exact=False):
+    """table[i][t]: total weight of peptides with mass i and score t.
+
+    The book's table only has columns 0 … max_score, so a peptide whose running score leaves that range on the way is
+    dropped. Rosalind expects that. `exact=True` keeps every peptide, which is what a probability needs."""
     table = [{0: 1}]
     for i, v in enumerate(vector, 1):
         row = {}
         for m in MASS.values():                                                      # all 20 letters: I and L count separately
             if i >= m:
                 for t, w in table[i - m].items():
-                    if 0 <= t + v <= max_score: row[t + v] = row.get(t + v, 0) + w * weight
+                    if exact or 0 <= t + v <= max_score: row[t + v] = row.get(t + v, 0) + w * weight
         table.append(row)
     return sum(w for t, w in table[-1].items() if t >= threshold)
+
+
+def exact_dictionary_probability(vector, threshold):
+    """Chance that a random peptide of the right mass scores at least `threshold`, with no peptide left out."""
+    return _dictionary(vector, threshold, None, 1 / 20, exact=True)
 
 
 def _dict_set(r, n): v = [r.randint(-6, 8) for _ in range(r.randint(130, 180 + 60 * n))]; return f"{words(v)}\n{r.randint(1, 6)}\n40"
 
 
-@problem("BA11H", "I i i", num, _dict_set, "Count all peptides of the right mass that score between `threshold` and `max_score` against `vector`.",
-         "Knapsack counting: add the score as a second dimension. Scores outside 0 … max_score may be dropped on the way.", "O(20 · mass · max_score)")
+@problem("BA11H", "I i i", num, _dict_set, "Count the peptides of the right mass that score at least `threshold`, using the book's table with score columns 0 … `max_score`: a peptide whose running score leaves that range is not counted.",
+         "Knapsack counting: add the score as a second dimension. Rosalind follows the table, so drop any partial score outside 0 … max_score. The true dictionary is a little larger.", "O(20 · mass · max_score)")
 def spectral_dictionary_size(vector, threshold, max_score):
     return _dictionary(vector, threshold, max_score, 1)
 

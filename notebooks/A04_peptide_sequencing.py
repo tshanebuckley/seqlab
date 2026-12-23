@@ -209,8 +209,8 @@ def _(C, MASS, MASSES, convolution, mo, noisy_spectrum, pd, plt, truth_masses):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    `convolution_sequencing` (BA4I) takes the top M differences as its alphabet and runs the leaderboard with them. On the
-    real spectrum of a cyclic peptide from *Bacillus brevis*, that is how the non-standard residues were found.
+    `convolution_sequencing` (BA4I) takes the top M differences as its alphabet and runs the leaderboard with them, so it
+    can propose residues outside the standard twenty. Tyrocidines do contain one, ornithine. The spectra here are simulated.
 
     ## 5. The bench
     """)
