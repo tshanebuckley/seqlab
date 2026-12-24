@@ -1,0 +1,211 @@
+{
+"air": [
+"array",
+[
+18870,
+8
+],
+150960,
+1161.457995,
+7180.40374
+],
+"air_disp": [
+"array",
+[
+18870
+],
+18870,
+0.07491637999,
+0.1684398988
+],
+"air_meta": [
+"table",
+[
+8,
+3
+],
+0.0,
+[
+"dex",
+"celltype",
+"geo_id"
+]
+],
+"air_norm": [
+"array",
+[
+18870,
+8
+],
+150960,
+1133.167923,
+6858.268915
+],
+"airway": [
+"table",
+[
+64102,
+8
+],
+175516423.0,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"alpha_real": [
+"number",
+0.01413544501
+],
+"diff": [
+"array",
+[
+12607,
+4
+],
+50428,
+0.3307341148,
+0.4948395464
+],
+"expressed": [
+"array",
+[
+18870
+],
+18870,
+0.6680975093,
+0.470896196
+],
+"logcpm": [
+"array",
+[
+12607,
+8
+],
+100856,
+4.701674435,
+1.859629588
+],
+"order_c": [
+"array",
+[
+4
+],
+4,
+3.0,
+2.236067977
+],
+"order_t": [
+"array",
+[
+4
+],
+4,
+4.0,
+2.236067977
+],
+"p_paired": [
+"array",
+[
+12607
+],
+12607,
+0.2280981821,
+0.2765408762
+],
+"p_unpaired": [
+"array",
+[
+12607
+],
+12607,
+0.3119254714,
+0.3075945013
+],
+"sd_between": [
+"array",
+[
+12607
+],
+12607,
+0.2424726245,
+0.2044887696
+],
+"sd_within": [
+"array",
+[
+12607
+],
+12607,
+0.1377834012,
+0.09424757281
+],
+"text: At low power the significant studies ove": [
+"numbers in text",
+[
+"7.",
+"3",
+"22",
+"5",
+"6",
+"1",
+"6",
+"2",
+"4",
+"5"
+]
+],
+"text: Median dispersion of the 12,607 well-exp": [
+"numbers in text",
+[
+"12,607",
+"0.014",
+"12%"
+]
+],
+"text: Technical replicates are worth it when m": [
+"numbers in text",
+[
+"22",
+"4."
+]
+],
+"text: The convenient layout confounds batch wi": [
+"numbers in text",
+[
+"24",
+"6."
+]
+],
+"text: The same eight samples, and the paired a": [
+"numbers in text",
+[
+"07",
+"3",
+"6",
+"5."
+]
+],
+"text: With 3 per group , the usual minimum, th": [
+"numbers in text",
+[
+"3",
+"16%"
+]
+],
+"treated": [
+"array",
+[
+8
+],
+8,
+0.5,
+0.5
+]
+}

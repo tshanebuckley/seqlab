@@ -1,0 +1,150 @@
+{
+"E": [
+"array",
+[
+3696,
+30
+],
+110880,
+2.269828964,
+3.551802299
+],
+"counts": [
+"array",
+[
+3696,
+27998
+],
+103480608,
+0.2384105725,
+2.276996692
+],
+"ductal": [
+"array",
+[
+3696
+],
+3696,
+0.2478354978,
+0.4317557919
+],
+"logn": [
+"array",
+[
+3696,
+27998
+],
+103480608,
+0.11516932,
+0.4114917884
+],
+"pt": [
+"array",
+[
+3696
+],
+3696,
+90.20120819,
+39.19584862
+],
+"reachable": [
+"array",
+[
+3696
+],
+3696,
+1.0,
+0.0
+],
+"rho": [
+"number",
+0.852867526
+],
+"rho_cycle": [
+"number",
+-0.6200740493
+],
+"rho_pc1": [
+"number",
+0.9138435271
+],
+"rho_straight": [
+"number",
+0.7249246728
+],
+"root": [
+"number",
+3261.0
+],
+"s_score": [
+"array",
+[
+3696
+],
+3696,
+0.2018162286,
+0.2269025185
+],
+"stage_rank": [
+"array",
+[
+3696
+],
+3696,
+2.288419913,
+1.590228581
+],
+"text: 3,696 cells × 27,998 genes, reduced to 3": [
+"numbers in text",
+[
+"3,696",
+"27,998",
+"30",
+"916,",
+"262,",
+"642,",
+"592,",
+"1284."
+]
+],
+"text: A tissue that is developing contains cel": [
+"numbers in text",
+[
+"3,696",
+"15.5",
+"2019",
+"09"
+]
+],
+"text: Among ductal cells, which are all the sa": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: The order is the textbook one: the ducta": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: The published \"Endocrine\" stage is four ": [
+"numbers in text",
+[
+"5.",
+"80",
+"40"
+]
+],
+"text: With a ductal root and 15 neighbours the": [
+"numbers in text",
+[
+"15",
+"09",
+"3.",
+"50",
+"1",
+"2."
+]
+]
+}

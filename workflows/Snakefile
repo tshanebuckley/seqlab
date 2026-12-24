@@ -1,0 +1,45 @@
+# The RNA-seq steps of pipelines/rnaseq.sh as a Snakemake workflow.
+#   pixi run -e cli workflow           run what is missing or out of date
+#   pixi run -e cli workflow -n        dry run: only say what would be done
+#   pixi run -e cli workflow --dag     print the graph of jobs (pipe into `dot -Tpng` if Graphviz is installed)
+#
+# Each rule names its inputs and outputs. Snakemake works backwards from the target in `rule all`,
+# builds the graph of jobs, and runs only the jobs whose outputs are missing or older than their inputs.
+from seqlab import data
+
+OUT = "build/workflow/rnaseq"
+R1, R2, TX = (str(data.fetch(n)) for n in ("yeast_rnaseq_r1", "yeast_rnaseq_r2", "yeast_transcripts"))
+
+rule all:
+    input: f"{OUT}/summary.txt"
+
+rule trim:                                   # adapter and quality trimming (notebook 02)
+    input: r1=R1, r2=R2
+    output: r1=f"{OUT}/r1.fq.gz", r2=f"{OUT}/r2.fq.gz", json=f"{OUT}/fastp.json", html=f"{OUT}/fastp.html"
+    log: f"{OUT}/fastp.log"
+    shell: "fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} --detect_adapter_for_pe --html {output.html} --json {output.json} 2> {log}"
+
+rule index:                                  # k-mer index of the transcripts (notebook 02)
+    input: TX
+    output: directory(f"{OUT}/index")
+    params: k=25
+    log: f"{OUT}/index.log"
+    shell: "salmon index -t {input} -i {output} -k {params.k} > {log} 2>&1"
+
+rule quant:                                  # EM quantification (notebook 08); -l A detects the strandedness
+    input: index=f"{OUT}/index", r1=f"{OUT}/r1.fq.gz", r2=f"{OUT}/r2.fq.gz"
+    output: sf=f"{OUT}/quant/quant.sf", meta=f"{OUT}/quant/aux_info/meta_info.json"
+    threads: 2
+    log: f"{OUT}/quant.log"
+    shell: "salmon quant -i {input.index} -l A -1 {input.r1} -2 {input.r2} -o {OUT}/quant -p {threads} > {log} 2>&1"
+
+rule summary:
+    input: sf=f"{OUT}/quant/quant.sf", meta=f"{OUT}/quant/aux_info/meta_info.json", fastp=f"{OUT}/fastp.json"
+    output: f"{OUT}/summary.txt"
+    run:
+        import json
+        import pandas as pd
+        f = json.load(open(input.fastp))["summary"]; meta = json.load(open(input.meta)); top = pd.read_csv(input.sf, sep="\t").sort_values("TPM", ascending=False).head(8)
+        with open(output[0], "w") as out:
+            out.write(f"reads before/after trimming: {f['before_filtering']['total_reads']:,} / {f['after_filtering']['total_reads']:,}\n")
+            out.write(f"mapping rate to chr I transcripts: {meta['percent_mapped']:.1f}%\n{top.to_string(index=False)}\n")

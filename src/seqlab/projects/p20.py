@@ -134,3 +134,49 @@ def _removal(fn):
         "np.outer(totals * rho, soup) is the expected soup in every cell and gene. np.maximum(…, 0) keeps the result valid.", _removal)
 def remove_ambient(counts, soup, rho):
     return np.maximum(counts - np.outer(counts.sum(1) * rho, soup), 0)
+
+
+# ------------------------------------------------------------------ which droplets hold a cell?
+def simulate_droplets(seed=0, n_empty=6000, n_small=300):
+    """Real cells mixed with simulated empty droplets (soup only) and simulated small cells (real cells thinned to 100-300 molecules).
+    Returns (counts, kind, soup profile, cell type), with kind 'cell', 'small cell' or 'empty'."""
+    counts, genes, label = load_pbmc(); r = np.random.default_rng(seed); soup = counts.sum(0) / counts.sum()
+    totals = np.clip(r.lognormal(np.log(40), 0.7, n_empty), 5, 400).astype(int)
+    empty = np.array([r.multinomial(n, soup) for n in totals])
+    pick = r.choice(len(counts), n_small, replace=False); keep = r.uniform(100, 300, n_small) / counts[pick].sum(1)
+    small = r.binomial(counts[pick].astype(int), np.clip(keep, 0, 1)[:, None]) + np.array([r.multinomial(15, soup) for _ in range(n_small)])
+    kind = np.r_[np.full(len(counts), "cell"), np.full(n_small, "small cell"), np.full(n_empty, "empty")]
+    return np.vstack([counts, small, empty]).astype(float), kind, soup, np.r_[label, label[pick], np.full(n_empty, "")]
+
+
+def split_threshold(totals):
+    """The total that best splits the droplets into two groups on a log scale (Otsu's method): the cut that makes the two groups' means differ most, weighted by their sizes."""
+    y = np.sort(np.log10(np.asarray(totals, float)[np.asarray(totals) > 0])); n = len(y); c = np.cumsum(y); k = np.arange(1, n)
+    left, right = c[:-1] / k, (c[-1] - c[:-1]) / (n - k); best = int(np.argmax(k * (n - k) * (left - right) ** 2))
+    return float(10 ** ((y[best] + y[best + 1]) / 2))
+
+
+def _calls(fn):
+    counts, kind, soup, _ = simulate_droplets(3); got = np.asarray(fn(counts.sum(1))).astype(bool)
+    if got.shape != kind.shape: return 0.0, f"Expected one True or False per droplet ({len(kind)}), got shape {got.shape}."
+    found, false = got[kind == "cell"].mean(), got[kind == "empty"].mean()
+    return (1.0 if found >= 0.97 and false <= 0.01 else 0.5 if found >= 0.9 and false <= 0.05 else 0.0), (f"Real cells mixed with simulated empty droplets: you call {found:.1%} of the {int((kind == 'cell').sum())} ordinary cells and {false:.1%} of the "
+                                                                                              f"{int((kind == 'empty').sum())} empty droplets (full marks: at least 97% and at most 1%). You also call {got[kind == 'small cell'].mean():.0%} of the small cells, which no threshold on totals can separate from empty droplets.")
+
+
+@P.task(3, "Given the total number of molecules in every droplet of a run, return a boolean array: True for droplets that hold a cell. Most droplets are empty and contain only ambient RNA.",
+        "On a log scale the totals have two humps: empty droplets and cells. Put the threshold where it separates the two groups best (seqlab.projects.p20.split_threshold does this), or at the knee of the barcode-rank plot.", _calls)
+def call_cells(totals):
+    return np.asarray(totals) > split_threshold(totals)
+
+
+def ambient_test(counts, soup, n_genes=300, draws=400, seed=0):
+    """For each droplet: is its profile unlike the soup? A likelihood-ratio statistic G on the 300 commonest soup genes plus 'all others'.
+    Its distribution for droplets of pure soup depends on their size, so it is simulated at a grid of sizes, summarised by a gamma distribution
+    with the same mean and variance, and interpolated. Returns p-values (the idea of EmptyDrops)."""
+    from scipy import stats
+    r = np.random.default_rng(seed); top = np.argsort(-soup)[:n_genes]; p = np.r_[soup[top], 1 - soup[top].sum()]; O = np.c_[counts[:, top], counts.sum(1) - counts[:, top].sum(1)]; n = O.sum(1)
+    def g(obs, size): e = np.asarray(size, float)[..., None] * p; return 2 * np.where(obs > 0, obs * np.log(np.maximum(obs, 1e-12) / e), 0).sum(-1)
+    grid = np.unique(np.round(np.logspace(np.log10(max(n.min(), 2)), np.log10(max(n.max(), 3)), 16)).astype(int)); null = np.array([[x.mean(), x.std()] for x in (g(r.multinomial(k, p, draws), k) for k in grid)])
+    mean = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 0]); sd = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 1])
+    return stats.gamma.sf(g(O, n), (mean / sd) ** 2, scale=sd ** 2 / mean)

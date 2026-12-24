@@ -1,16 +1,15 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Twenty-four interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Thirty-two interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 23 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 31 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
 ## Quick start
 
 1. Install [pixi](https://pixi.sh) (one command, no admin rights needed).
-   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm -useb https://pixi.sh/install.ps1 | iex"`
-   - macOS or Linux: `curl -fsSL https://pixi.sh/install.sh | sh`
+   - Linux (or WSL2 on Windows): `curl -fsSL https://pixi.sh/install.sh | sh`
 2. In this folder, run:
 
 ```
@@ -61,6 +60,14 @@ internet connection to draw; without one, open the text version below each.
 | 21 | [Proteomics](notebooks/21_proteomics.py) | Masses, digestion, b and y ions, target-decoy FDR, moderated t | BSA LC-MS/MS run, CPTAC spike-in |
 | 22 | [Metabolomics](notebooks/22_metabolomics.py) | Formulas from mass, adducts, QC RSD, PQN, batch correction, pseudoreplication | LC-MS run, MTBLS79 (cow and sheep heart) |
 | 23 | [Multi-omics](notebooks/23_multi_omics.py) | RV coefficient, MFA, confounded correlation, leakage, interaction | Breast tumours (TCGA subset), nutrimouse |
+| 24 | [Design and power](notebooks/24_design_and_power.py) | Non-central t, depth against replicates, variance components, pairing, randomised blocks, winner's curse | Airway RNA-seq, simulation |
+| 25 | [Fine-mapping and colocalisation](notebooks/25_finemapping_colocalisation.py) | Approximate Bayes factors, credible sets and their coverage, conditional analysis, coloc | GEUVADIS eQTLs; second trait simulated |
+| 26 | [Structural variants](notebooks/26_structural_variants.py) | Read-pair signatures, reciprocal overlap, gene and enhancer content, reading-frame rule | ClinVar SVs at the β-globin cluster |
+| 27 | [Pseudotime](notebooks/27_pseudotime.py) | Neighbour graphs, shortest paths, root choice, cell-cycle confounding, branches | Mouse pancreas development |
+| 28 | [Long-read isoforms](notebooks/28_long_read_isoforms.py) | N50, intron chains, known / fragment / novel, truncation, EM | Nanopore direct RNA and cDNA, chromosome 22 |
+| 29 | [Proteomics II](notebooks/29_proteomics_ptm_tmt_dia.py) | Search-space growth, site-determining ions, ratio compression, precursor purity, co-elution | A real MS1 scan; simulated spectra |
+| 30 | [LC-MS features](notebooks/30_lcms_features.py) | Mass traces, peak width and area, comparison with OpenMS, RANSAC alignment | Two LC-MS runs with OpenMS feature lists |
+| 31 | [Reproducible workflows](notebooks/31_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
 
 ## Algorithms: the textbook track
 
@@ -92,7 +99,7 @@ pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
 
 ## Graded projects
 
-Notebooks 01 to 23 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
+Notebooks 01 to 31 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
 against a reference on several inputs. The larger tasks are graded on real data or against a known truth (ClinVar's own
 annotations, published cell types, planted doublets, spiked-in proteins, simulated effects) rather than against one "right"
 implementation, so a different but sound method earns full marks.
@@ -122,6 +129,14 @@ implementation, so a different but sound method earns full marks.
 | P21 Identify and quantify proteins | Peptide mass, digestion, fragments, matching, FDR threshold, spike-in analysis | Real spectra; spiked proteins found and yeast proteins wrongly called |
 | P22 Quality control in metabolomics | ppm, adducts, carbon count, RSD, PQN, batch correction, per-animal test | QC precision reached on 172 real runs |
 | P23 Integrate omics layers | Block scaling, RV, joint factors, leak-free cross-validation, two-way ANOVA | Subtype separation; chance accuracy on shuffled labels |
+| P24 Design and power | Power, sample size, variance of a mean, RNA-seq power, randomised blocks | statsmodels; balance and randomness of your layout |
+| P25 Fine-mapping and colocalisation | Marginal effects, Bayes factors, posterior probabilities, credible sets, coloc | Coverage of your credible sets in simulations on real genotypes |
+| P26 Structural variants | Read-pair signature, reciprocal overlap, genes hit, exon-deletion frame, fusion frame | Real ClinVar variants and a real gene model |
+| P27 Pseudotime | Neighbour graph, graph distance, pseudotime, gene trends | Agreement with the known stages of pancreas development |
+| P28 Long-read isoforms | Introns from CIGAR, N50, chain classification, compatible transcripts, snapping | Real nanopore alignments |
+| P29 Modifications, labels, mixed spectra | Modified forms, site-determining ions, localisation score, precursor purity, ratio compression, isotope correction | A real MS1 scan; reference |
+| P30 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
+| P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
 
 Work in the panel at the end of the notebook, or in your own editor:
 
@@ -132,13 +147,13 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 96 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 109 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
 
 The notebooks need no command-line tools. To see what a real workflow looks like, these three scripts use the standard ones.
-They need Linux or macOS. On Windows, use [WSL2](https://learn.microsoft.com/windows/wsl/install).
+A fourth command, `pixi run -e cli workflow`, runs the RNA-seq steps as a Snakemake workflow (`workflows/Snakefile`); add `-n` for a dry run.
 
 ```
 pixi run -e cli rnaseq      # fastp, Salmon
@@ -151,7 +166,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 - **APEX-seq uses simulated data by default.** Notebook 14 can also download the counts of Fazal et al. 2019 (GSE116008) from
   NCBI GEO, and you then pick the sample columns. That download path is **untested**, because GEO was not reachable when this
   repository was built.
-- **Results are pinned.** `pixi run snapshot` runs every notebook and compares about 760 computed values, and the numbers in
+- **Results are pinned.** `pixi run snapshot` runs every notebook and compares the values each one computes, and the numbers in
   the sentences built from them, with those recorded in `tests/snapshots/`. A difference means data or code changed what a
   notebook says. After an intended change, record again with `pixi run snapshot --update`. Recorded on Linux.
 - Open items are listed in [TODO.md](TODO.md).
@@ -166,19 +181,20 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.
 - Many datasets are subsets made for software testing. They are right for learning, not for new biological conclusions.
-- Tested on Linux. The environment also resolves for macOS and Windows with prebuilt packages only, but has not been run there.
+- **Linux only.** The environment is defined for linux-64. On Windows use [WSL2](https://learn.microsoft.com/windows/wsl/install); on a Mac use a Linux container or virtual machine.
 - About 8 GB of memory is comfortable. Most notebooks start within 20 seconds; 07 and 16 take about a minute.
 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-23 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-31 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 23 graded projects (p01.py to p23.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 31 graded projects (p01.py to p31.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts
+workflows/   the RNA-seq steps as a Snakemake workflow
 docs/        the full table of analyses and limitations
 tests/       algorithm checks, project graders, readers and the offline cache
 tools/       notebook runner, widget stress test, snapshot check, live service check, table builder

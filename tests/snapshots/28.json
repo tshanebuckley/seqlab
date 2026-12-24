@@ -1,0 +1,131 @@
+{
+"classes": [
+"table",
+[
+5,
+4
+],
+2131.0,
+[
+"K562 direct RNA",
+"MCF7 direct RNA",
+"K562 direct cDNA",
+"MCF7 direct cDNA"
+]
+],
+"known_ends": [
+"array",
+[
+263
+],
+263,
+15840662.74,
+1729172.829
+],
+"known_starts": [
+"array",
+[
+256
+],
+256,
+15826233.66,
+1773674.584
+],
+"lib_table": [
+"table",
+[
+4,
+6
+],
+44404.0,
+[
+"library",
+"reads",
+"median length",
+"N50",
+"longest",
+"reads with introns"
+]
+],
+"novel_len": [
+"array",
+[
+525
+],
+525,
+27277.97714,
+48903.9691
+],
+"novel_support": [
+"array",
+[
+525
+],
+525,
+1.733333333,
+3.33028432
+],
+"text: 1. Read lengths and the N50 Read lengths": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 2. From an alignment to an intron chain ": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. Known, fragment, or new? Compare each": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: Direct RNA agrees with the annotation al": [
+"numbers in text",
+[
+"5.",
+"08."
+]
+],
+"text: Notebook 08 had to infer isoforms from s": [
+"numbers in text",
+[
+"08",
+"17.5",
+"22.",
+"3",
+"50",
+"150"
+]
+],
+"text: Read the middle and right panels before ": [
+"numbers in text",
+[
+"70",
+"22",
+"3",
+"4.",
+"5"
+]
+],
+"text: The 3′ end is reached more often than th": [
+"numbers in text",
+[
+"3",
+"5",
+"5",
+"5"
+]
+],
+"text: The read is 3,265 bases long with 12 int": [
+"numbers in text",
+[
+"3,265",
+"12",
+"0"
+]
+]
+}

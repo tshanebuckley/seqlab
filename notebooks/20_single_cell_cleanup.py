@@ -26,6 +26,7 @@ def _(ui):
         "find doublets by simulating them from your own data",
         "understand ambient RNA as a mixture, and estimate its share from genes a cell cannot make",
         "remove the soup, and know what the correction cannot restore",
+        "say how cells are told from empty droplets, and which cells that step loses",
         "order the cleaning steps and see what each one changes downstream",
     ], ["pbmc3k"])
 
@@ -306,7 +307,68 @@ def _(mo):
     mo.md(r"""
     Even in the data as published, about half of the T cells show at least one LYZ molecule: LYZ is so abundant in monocytes that the real soup of this experiment is full of it. With 10% soup added it is four T cells in five. A marker list computed on such data reports LYZ in every cluster, and a careless reader finds a "myeloid-like T cell".
 
-    ## 4. An order of operations
+    ## 4. Before all of this: which droplets hold a cell?
+
+    Everything above started from a matrix of cells. The instrument delivers something else: counts for every barcode it saw, several hundred thousand of them, and most belong to **empty droplets** that contain only soup. Someone, usually a default setting, decided which barcodes are cells.
+
+    **What is simulated here.** The public file holds only the barcodes that were called cells. So this section builds a raw matrix: the 2,638 real cells, plus 6,000 simulated empty droplets drawn from the soup profile, plus 300 simulated **small cells** (real cells thinned to 100 to 300 molecules, like platelets or damaged cells).
+    """)
+
+
+@app.cell
+def _(p20, ui):
+    drops, drop_kind, drop_soup, drop_type = p20.simulate_droplets(0)
+    drop_total = drops.sum(1)
+    cut = p20.split_threshold(drop_total)
+    below = drop_total <= cut
+    p_ambient = p20.ambient_test(drops[below], drop_soup)
+    q_ambient = ui.bh(p_ambient); rescued = q_ambient < 0.01; kind_below = drop_kind[below]
+    return (
+        below,
+        cut,
+        drop_kind,
+        drop_total,
+        drop_type,
+        kind_below,
+        p_ambient,
+        rescued,
+    )
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    below,
+    cut,
+    drop_kind,
+    drop_total,
+    drop_type,
+    kind_below,
+    mo,
+    np,
+    p_ambient,
+    plt,
+    rescued,
+    types,
+):
+    _fig, _ax = plt.subplots(1, 3, figsize=(14, 3.6)); _o = np.argsort(-drop_total); _cc = {"cell": C["blue"], "small cell": C["orange"], "empty": C["light"]}
+    _ax[0].scatter(np.arange(1, len(_o) + 1), drop_total[_o], s=3, c=[_cc[k] for k in drop_kind[_o]]); _ax[0].axhline(cut, color="k", ls="--", lw=0.8); _ax[0].set(xscale="log", yscale="log", xlabel="Droplets, ranked by total", ylabel="Molecules", title=f"Barcode-rank plot: threshold {cut:.0f}")
+    _ax[0].legend(handles=[plt.Line2D([], [], marker="o", ls="", color=c, label=k) for k, c in _cc.items()], fontsize=8)
+    _b = np.linspace(0, 1, 21); _ax[1].hist([p_ambient[kind_below == "empty"], p_ambient[kind_below == "small cell"]], bins=_b, density=True, color=[C["light"], C["orange"]], label=["Empty (should be flat)", "Small cells"]); _ax[1].set(xlabel="p-value: is this profile unlike the soup?", ylabel="Density", yscale="log", title="Below the threshold"); _ax[1].legend(fontsize=8)
+    _types = [t for t in types.index if ((kind_below == "small cell") & (drop_type[below] == t)).sum() >= 5]; _rec = [rescued[(kind_below == "small cell") & (drop_type[below] == t)].mean() for t in _types]
+    _ax[2].barh(_types[::-1], np.array(_rec[::-1]) * 100, color=C["orange"]); _ax[2].set(xlabel="Small cells recovered at 1% FDR (%)", xlim=(0, 100), title="Which small cells can be told from soup")
+    mo.vstack([_fig, mo.md(f"A threshold on the total calls **{(drop_total[drop_kind == 'cell'] > cut).mean():.0%}** of the ordinary cells and {(drop_total[drop_kind == 'empty'] > cut).mean():.1%} of the empty droplets, but only {(drop_total[drop_kind == 'small cell'] > cut).mean():.0%} of the small cells: "
+                     f"they have no more molecules than a well-filled empty droplet. Testing each low-count droplet's **profile** against the soup recovers **{rescued[kind_below == 'small cell'].mean():.0%}** of them at a false discovery rate of 1%, with {rescued[kind_below == 'empty'].sum()} empty droplets called by mistake.")])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Two lessons. The total alone cannot separate small cells from empty droplets, so a threshold silently removes whole cell types that are small: platelets, some immune cells, damaged nuclei. A test on the profile (the idea of EmptyDrops) asks a better question, "does this droplet look like the soup?", and the right panel shows its limit: a cell is recovered only if it looks **different** from the soup. Monocytes often do: nearly half of the small monocytes are recovered. T cells, which make up most of the soup in this sample, almost never do, and stay invisible. With 100 to 300 molecules per droplet there is simply little evidence to test.
+
+    The test also assumes that the soup profile is known. It is estimated from the smallest droplets, which works unless those include small cells.
+
+    ## 5. An order of operations
 
     | Step | Why here |
     |---|---|

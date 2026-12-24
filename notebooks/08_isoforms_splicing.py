@@ -477,7 +477,7 @@ def _(cluster_res, clusters, mo, real_rho, swapped_p):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Read this as a demonstration of the method, not as biology. These files hold 8,000 reads per sample. Two against two is the smallest possible design, and only two other groupings exist to check against. "Nothing significant" here means **too little data to tell**, not "no difference". Use the simulator above to see what a study would need.
+    Read this as a demonstration of the method, not as biology. These files hold about 8,100 reads per sample. Two against two is the smallest possible design, and only two other groupings exist to check against. "Nothing significant" here means **too little data to tell**, not "no difference". Use the simulator above to see what a study would need.
 
     In practice, report the change in PSI together with the FDR. With great depth, a shift of 2 points becomes significant without mattering.
 

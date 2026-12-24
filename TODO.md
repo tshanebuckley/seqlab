@@ -6,22 +6,32 @@ Tracked, not started. Roughly in order of value.
 
 - **Mirror for the data.** Every dataset is downloaded from someone else's public GitHub repository, pinned by commit and
   checksum. If a repository is deleted, that download fails. A release archive or a Zenodo deposit of `data/` would fix it
-  (about 540 MB; check each licence in `src/seqlab/datasets.csv` first).
-- **Other platforms.** Only Linux has been run. The environment resolves for macOS and Windows; run `pixi run test` and
-  `pixi run snapshot` there. Snapshot values that depend on linear algebra may differ in the last digits or in sign.
+  (about 560 MB; check each licence in `src/seqlab/datasets.csv` first).
 - **Live web services.** `pixi run test-live` has passed here for ENA, NCBI, GEO, UniProt, GTEx, PDB and AlphaFold DB.
   Still to run on a normal network: UCSC `list/chromosomes`, PRIDE, MetaboLights, Ensembl, ENCODE, gnomAD, GDC; and the
   CELLxGENE example, which needs its own package.
-- **Static prose.** Snapshots pin computed values and the numbers in sentences built from them. Numbers typed directly into
-  the text of notebooks 01 to 17 and A01 to A11 were checked by hand in earlier audits but are not tested. Notebooks 18 to 23
-  have such tests (`tests/test_notebook_claims.py`).
 - **Projects for the algorithm track.** A01 to A11 have the Rosalind practice bench instead of graded projects.
+- **Typed prose in the algorithm notebooks.** Two statements about interactive simulations (A02, A03) depend on slider
+  positions and are not tested; see the list at the top of `tests/test_prose_older.py`.
 
-## Topics not covered
+## Simulated where real data would be better
 
-- Proteomics: data-independent acquisition, isobaric labels (TMT), post-translational modifications.
-- Metabolomics: LC-MS peak picking and retention-time alignment.
-- Genetics: fine-mapping and colocalisation; interpretation of structural variants.
-- Transcriptomics: pseudotime; long-read isoforms.
-- Single cell: calling cells from empty droplets on a raw matrix; ambient RNA on real (not simulated) contamination.
-- Practice: experimental design and power as its own notebook; reproducible workflows (Nextflow or Snakemake, containers).
+- Notebook 20: ambient RNA and empty droplets are simulated around real cells, because no small public raw droplet matrix
+  was found.
+- Notebook 25: the second trait for colocalisation is simulated on real genotypes.
+- Notebook 29: modification sites and data-independent acquisition use simulated spectra; no small public TMT, phospho or
+  DIA file was found.
+- Notebook 26: read-pair signatures are illustrated, not called from real alignments.
+
+## Topics still not covered
+
+- Proteomics: protein inference across shared peptides; top-down and native mass spectrometry; cross-linking.
+- Metabolomics: annotation from fragment spectra and libraries; isotope tracing and flux.
+- Genetics: polygenic scores; Mendelian randomisation; fine-mapping with several causal variants (SuSiE) worked through.
+- Single cell: trajectory inference with branches; integration across batches; multi-modal assays (CITE-seq, multiome).
+- Long reads: base modifications from raw signal; de novo assembly; phasing.
+- Spatial: cell segmentation and deconvolution of spots.
+
+## Dropped
+
+- macOS and Windows. The environment is defined for linux-64 only (use WSL2 on Windows, a Linux container on a Mac).

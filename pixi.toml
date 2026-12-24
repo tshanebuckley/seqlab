@@ -3,11 +3,11 @@ name = "seqlab"
 description = "Learn sequencing analysis and its mathematics with interactive marimo notebooks"
 version = "0.1.0"
 channels = ["conda-forge", "bioconda"]
-platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
+platforms = ["linux-64"]
 
 # ---------------------------------------------------------------------------
 # Default environment: everything the notebooks need.
-# No Linux-only tools, so it also works on native Windows.
+# Linux only (linux-64). On Windows use WSL2; on a Mac use a Linux container or virtual machine.
 # ---------------------------------------------------------------------------
 [dependencies]
 python = "3.12.*"
@@ -51,10 +51,10 @@ grade = { cmd = "python -m seqlab.projects grade", description = "Grade your pro
 solve = { cmd = "python -m seqlab.algo.run solve", description = "Run your solution on a downloaded dataset: pixi run solve BA1A file.txt" }
 
 # ---------------------------------------------------------------------------
-# Optional: the real command-line tools. Linux and macOS; on Windows use WSL2.
+# Optional: the real command-line tools.
 # ---------------------------------------------------------------------------
 [feature.cli]
-platforms = ["linux-64", "osx-arm64", "osx-64"]
+platforms = ["linux-64"]
 
 [feature.cli.dependencies]
 fastp = "*"
@@ -64,10 +64,12 @@ bwa = "*"
 samtools = ">=1.19"
 bcftools = ">=1.19"
 macs3 = "*"
+snakemake-minimal = ">=9.27.2,<10"
 
 [feature.cli.tasks]
 rnaseq = { cmd = "bash pipelines/rnaseq.sh", description = "fastp and Salmon on yeast RNA-seq" }
 chipseq = { cmd = "bash pipelines/chipseq.sh", description = "bowtie2 and MACS3 on yeast ChIP-seq" }
+workflow = { cmd = "snakemake -s workflows/Snakefile --cores 2", description = "The RNA-seq steps as a Snakemake workflow; add -n for a dry run" }
 variants = { cmd = "bash pipelines/variants.sh", description = "bwa and bcftools, scored against Genome in a Bottle" }
 
 [environments]

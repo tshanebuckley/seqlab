@@ -1,0 +1,83 @@
+{
+"dia_corr": [
+"array",
+[
+10,
+10
+],
+100,
+0.9141664036,
+0.1292651885
+],
+"dia_t": [
+"array",
+[
+60
+],
+60,
+29.5,
+17.31810228
+],
+"dia_target": [
+"array",
+[
+10
+],
+10,
+582.32,
+164.9457929
+],
+"dia_x": [
+"array",
+[
+10,
+60
+],
+600,
+0.1176367313,
+0.226948135
+],
+"ms1_int": [
+"array",
+[
+2003
+],
+2003,
+1470355.243,
+4383066.794
+],
+"ms1_mz": [
+"array",
+[
+2003
+],
+2003,
+556.4579653,
+153.4249918
+],
+"text: A larger search space has three costs. R": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: In one scan, purity runs from complete t": [
+"numbers in text",
+[
+"4.",
+"21",
+"25"
+]
+],
+"text: Notebook 21 identified unmodified peptid": [
+"numbers in text",
+[
+"21",
+"21",
+"1.",
+"79.96633",
+"42.01057",
+"15.99491"
+]
+]
+}

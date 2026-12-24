@@ -327,7 +327,7 @@ def _(C, HALF, clip_sites, kmer_enr, np, plt):
 def _(mo):
     mo.md(r"""
     With rRNA removed and the flank background, C-rich $k$-mers such as `UCCC`, `CCCU` and `CCCC` lead. PCBP stands for *poly(C)-binding protein*, so the data recover the name. Now try the uniform background: `UUUU` appears near the top, because introns are U-rich. Keep the rRNA and `GGGG` or purine-rich $k$-mers climb instead. Note that these misleading scores are *higher* (z above 100, against about 20). A big z-score only says that the background was wrong for some reason.
-    Look at the crosslink itself too: U is enriched exactly at position 0. That is UV chemistry, not binding preference. The effect sizes are modest (about 1.2-1.3 fold), which is normal for one chromosome of unfiltered sites.
+    Look at the crosslink itself too: U is enriched exactly at position 0. That is UV chemistry, not binding preference. The effect is moderate: U makes up about 39% of the bases at position 0 against 25% on average, a 1.6-fold rise, which is normal for one chromosome of unfiltered sites.
 
     ## 4. RNA structure: from sequence to pairing probabilities
 

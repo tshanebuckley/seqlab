@@ -40,7 +40,7 @@ def _(mo):
 
     Tn5 transposase cuts open DNA and inserts adapters. Each fragment has **two** cut sites, and between them lies whatever was there: naked DNA, a transcription factor, or one or more nucleosomes.
     Tn5 binds as a dimer and duplicates 9 bp, so cut positions are shifted by +4 (left end) and -5 (right end) to mark the centre of the event.
-    The data: 500,000 read pairs from yeast.
+    The data: about 470,000 aligned read pairs from yeast.
     """)
 
 

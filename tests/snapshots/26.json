@@ -1,0 +1,96 @@
+{
+"exon_len": [
+"array",
+[
+13
+],
+13,
+199.8461538,
+381.2822185
+],
+"gene_name": [
+"text",
+"IL17RA"
+],
+"genes": [
+"table",
+[
+7,
+8
+],
+146935524.0,
+[
+"name",
+"start",
+"end",
+"strand",
+"cds_start",
+"cds_end",
+"exon_starts",
+"exon_ends"
+]
+],
+"svs": [
+"table",
+[
+42,
+9
+],
+482931258.0,
+[
+"start",
+"end",
+"size",
+"type",
+"class",
+"condition",
+"name",
+"hit",
+"content"
+]
+],
+"text: An equivalent way to see it: a deletion ": [
+"numbers in text",
+[
+"19",
+"4.",
+"2019",
+"0.99",
+"0.90",
+"0.98",
+"2"
+]
+],
+"text: Notebook 04 detected copy-number changes": [
+"numbers in text",
+[
+"04",
+"19",
+"50",
+"42",
+"11",
+"75",
+"18",
+"1.",
+"04",
+"1"
+]
+],
+"text: One odd pair proves nothing: chimeric mo": [
+"numbers in text",
+[
+"28",
+"2."
+]
+],
+"text: The small one lies directly upstream of ": [
+"numbers in text",
+[
+"13",
+"10",
+"3.",
+"22",
+"28"
+]
+]
+}
