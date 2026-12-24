@@ -61,7 +61,7 @@ CHECKS = {
 }
 
 if __name__ == "__main__":
-    want = sys.argv[1:]; bad = 0
+    want = sys.argv[1:]; bad = 0; lines = []
     unknown = [w for w in want if not any(k == w or k.startswith(w + "-") for k in CHECKS)]
     if unknown: sys.exit(f"Unknown: {unknown}. Choose from: {' '.join(CHECKS)}")
     for name, (in_notebook, call, test, shows) in CHECKS.items():
@@ -72,7 +72,10 @@ if __name__ == "__main__":
         except Exception as e:
             ok, note = False, f"{type(e).__name__}: {str(e)[:110]}"
         bad += not ok
-        print(f"{'ok  ' if ok else 'FAIL'} {name:15s} {'notebook' if in_notebook else 'example '}  {time.time() - t:5.1f} s  {note}", flush=True)
+        line = f"{'ok  ' if ok else 'FAIL'} {name:15s} {'notebook' if in_notebook else 'example '}  {time.time() - t:5.1f} s  {note}"; lines.append(line); print(line, flush=True)
         time.sleep(1)
     print("\nThe CELLxGENE example needs its own package (pip install cellxgene-census) and is not checked here.")
+    from pathlib import Path
+    Path("live_check.txt").write_text(time.strftime("%Y-%m-%d %H:%M") + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
+    print("The lines above are also in live_check.txt, in case you want to keep or share them.")
     sys.exit(bool(bad))

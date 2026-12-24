@@ -228,5 +228,33 @@ def _(mo, ui):
     """)})])
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Project A01
+
+    A graded project on real data. It is larger than the practice problems above: the inputs are too big for the slowest correct solution. The same file can be edited in your own editor at `solutions/A01.py` and marked with `pixi run grade A01`.
+    """)
+
+
+@app.cell
+def _():
+    from seqlab.projects import panel
+
+    return (panel,)
+
+
+@app.cell(hide_code=True)
+def _(panel):
+    formA01, viewA01 = panel.editor("A01")
+    viewA01
+    return (formA01,)
+
+
+@app.cell(hide_code=True)
+def _(formA01, panel):
+    panel.result("A01", formA01)
+
+
 if __name__ == "__main__":
     app.run()

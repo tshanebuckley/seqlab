@@ -63,8 +63,27 @@ def fetch(name: str) -> Path:
     path = DATA_DIR / row.file
     if not path.exists():
         print(f"downloading {name} ({row.mb:.1f} MB) from {row.source}")
-        download(row.url, path, row.sha256)
+        try: download(row.url, path, row.sha256)
+        except (OSError, requests.RequestException) as first:
+            if not mirror(): raise
+            print(f"  the source failed ({type(first).__name__}); trying the mirror {mirror()}")
+            _from_mirror(row.file, path, row.sha256)
     return path
+
+
+def mirror() -> str:
+    """A second place to look for the files: a folder or a web address, set in the environment variable SEQLAB_MIRROR. Empty if none."""
+    return os.environ.get("SEQLAB_MIRROR", "").rstrip("/")
+
+
+def _from_mirror(file: str, path: Path, sha256: str) -> Path:
+    """Fetch one file from the mirror. The checksum is the same one the source has to pass, so a mirror cannot change the data."""
+    if mirror().startswith(("http://", "https://")): return download(f"{mirror()}/{file}", path, sha256)
+    source = Path(mirror()).expanduser() / file
+    if not source.exists(): raise OSError(f"{file} is not in the mirror folder {mirror()}")
+    if _sha256(source) != sha256: raise OSError(f"Checksum mismatch for {source}; the mirror's copy was not used.")
+    import shutil
+    path.parent.mkdir(parents=True, exist_ok=True); tmp = path.with_name(path.name + ".part"); shutil.copyfile(source, tmp); tmp.replace(path); return path
 
 
 def fetch_many(*names: str) -> dict[str, Path]:

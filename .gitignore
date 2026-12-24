@@ -9,3 +9,4 @@ __marimo__/
 .ipynb_checkpoints/
 solutions/
 .snakemake/
+live_check.txt

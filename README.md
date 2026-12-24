@@ -2,7 +2,7 @@
 
 Thirty-two interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 31 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 31 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -137,6 +137,17 @@ implementation, so a different but sound method earns full marks.
 | P29 Modifications, labels, mixed spectra | Modified forms, site-determining ions, localisation score, precursor purity, ratio compression, isotope correction | A real MS1 scan; reference |
 | P30 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
 | P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
+| A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
+| A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
+| A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
+| A04 Sequence a cyclic peptide | Cyclic spectrum, score, leaderboard sequencing | Noisy spectrum of tyrocidine B1 |
+| A05 Align two sequences three ways | Global score, local alignment with traceback, affine gaps | Two Zika genomes; any optimal alignment accepted |
+| A06 How far have two genomes been shuffled | Breakpoints, 2-break distance, shared words | Two Zika genomes |
+| A07 Trees from distances and from sequences | Limb length, neighbour joining, parsimony score | Trees up to 80 leaves, rebuilt exactly |
+| A08 Cluster real cells three ways | Farthest-first centres, Lloyd's k-means, soft assignments | 2,638 blood cells; numerical stability |
+| A09 The index behind every read mapper | Suffix array, inverse transform, backward search | 10,000 letters of yeast chromosome I |
+| A10 Decode a hidden Markov model | Viterbi, likelihood, posterior | 20,000 letters of a genome: plain probabilities underflow |
+| A11 Match a spectrum to a protein | Peptide vector, best piece of a protein, chance of a score | Bovine serum albumin |
 
 Work in the panel at the end of the notebook, or in your own editor:
 
@@ -178,7 +189,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
 - **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
 - Data come from public GitHub repositories, pinned to exact commits and checked by checksum. They are cached in `data/`,
-  which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. The data belong to their authors: see
+  which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. `pixi run mirror build DIR` makes a second copy with checksums; set `SEQLAB_MIRROR` to that folder (or to a web address serving it) and it is used whenever a source fails. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.
 - Many datasets are subsets made for software testing. They are right for learning, not for new biological conclusions.
 - **Linux only.** The environment is defined for linux-64. On Windows use [WSL2](https://learn.microsoft.com/windows/wsl/install); on a Mac use a Linux container or virtual machine.
@@ -190,7 +201,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-31 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 31 graded projects (p01.py to p31.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 42 graded projects (p01.py to p31.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

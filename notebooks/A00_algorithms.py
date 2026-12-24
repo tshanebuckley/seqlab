@@ -65,7 +65,7 @@ def _(mo):
     mo.md(r"""
     ## How the bench works
 
-    Every chapter notebook ends with a practice bench. It has four parts:
+    Every chapter notebook ends with a practice bench and, below it, a graded project on real data (A01 to A11: `pixi run project A05`, `pixi run grade A05`). It has four parts:
 
     1. **Pick a problem.** The identifiers (BA1A, BA5J, …) are Rosalind's own.
     2. **Write a function** with the given name and arguments. It is saved in `solutions/`, so you can also edit it in your

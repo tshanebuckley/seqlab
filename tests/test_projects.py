@@ -123,3 +123,18 @@ def test_reference_pasted_into_the_starter_file_earns_full_marks(pid, tmp_path, 
     (tmp_path / f"{pid}.py").write_text(stub[:stub.index("\ndef ")] + "\n\n" + body + "\n", encoding="utf-8")
     result = core.grade(pid)
     assert result.get("earned") == project.total, result.get("error") or [(t["task"], t["message"]) for t in result["tasks"] if t["earned"] < t["points"]]
+
+
+def test_mirror_is_used_when_the_source_fails_and_must_pass_the_checksum(tmp_path, monkeypatch):
+    import shutil
+    name = "na12878_bed"; row = data.registry().loc[name]; good = tmp_path / "mirror"; (good / row.file).parent.mkdir(parents=True); shutil.copyfile(data.fetch(name), good / row.file)
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path / "data"); calls = []
+
+    def broken(url, path, sha256=None, timeout=60): calls.append(url); raise OSError("the source is gone")
+    monkeypatch.setattr(data, "download", broken)
+    with pytest.raises(OSError, match="gone"): data.fetch(name)                         # no mirror: the error is passed on
+    monkeypatch.setenv("SEQLAB_MIRROR", str(good))
+    assert data.fetch(name).read_bytes() == (good / row.file).read_bytes() and len(calls) == 2
+    (tmp_path / "data" / row.file).unlink(); (good / row.file).write_bytes(b"tampered")
+    with pytest.raises(OSError, match="Checksum"): data.fetch(name)
+    assert not (tmp_path / "data" / row.file).exists()
