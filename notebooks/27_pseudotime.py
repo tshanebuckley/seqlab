@@ -284,7 +284,7 @@ def _(
     _fig, _ax = plt.subplots(1, 3, figsize=(13.5, 3.8)); _cc = [C["blue"], C["orange"], C["green"], C["purple"]]; _late = np.isin(stage, ["Pre-endocrine", "Endocrine"])
     _ax[0].scatter(E[_late, 1], E[_late, 2], s=4, c=np.array(_cc)[fate_prob[_late].argmax(1)], alpha=np.clip(0.25 + 0.75 * (1 - fate_entropy[_late]), 0, 1)); _ax[0].scatter(E[fate_end, 1], E[fate_end, 2], s=18, marker="*", color="k")
     _ax[0].set(xlabel="PC 2", ylabel="PC 3", title="Most probable fate (pale: undecided; stars: the ends)")
-    _ax[1].bar(fate_names, [fate_right[f] for f in fate_names], color=_cc); _ax[1].set(ylim=(0, 1), ylabel="Share of cells whose most probable fate is their own type", title="Checked against the published types")
+    _ax[1].bar(fate_names, [fate_right[f] for f in fate_names], color=_cc); _ax[1].set(ylim=(0, 1), ylabel="Share sent to their own type", title="Checked against the published types")
     _ax[2].boxplot([fate_entropy[stage == s] for s in p27.STAGES], tick_labels=[s.replace(" ", "\n") for s in p27.STAGES], patch_artist=True, boxprops=dict(facecolor=C["sky"]), medianprops=dict(color="k"), showfliers=False); _ax[2].set(ylabel="Indecision (entropy, 0 to 1)", title="When is the fate settled?"); _ax[2].tick_params(axis="x", labelsize=7)
     mo.vstack([_fig, mo.md(f"With **{fate_ui.value['time'].lower()}** and k = {fate_ui.value['k']}: " + ", ".join(f"{f} {fate_right[f]:.0%}" for f in fate_names) + " of cells are sent to their own type."), mo.ui.table(fate_grid, selection=None, page_size=8)])
 
