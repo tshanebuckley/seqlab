@@ -4,7 +4,7 @@ import pandas as pd
 from scipy import stats
 
 from seqlab import ui
-from seqlab.projects import p20, p24, p25, p26, p27, p28, p29, p30, p31
+from seqlab.projects import p20, p24, p25, p26, p27, p28, p29, p30, p31, p32
 
 
 def test_p24_against_statsmodels_and_simulation():
@@ -117,3 +117,46 @@ def test_breakpoint_evidence_formulas_match_a_simulation():
         pairs += ((s + L <= b) & (b <= s + mu - L)).sum()
         split += sum((((r + m <= b) & (b <= r + L - m)).sum() for r in (s, s + mu - L)))
     assert abs(pairs / len(bp) - c * (mu - 2 * L) / (2 * L)) < 0.4 and abs(split / len(bp) - c * (L - 2 * m) / L) < 1.2
+
+
+def test_real_gene_pairs_colocalise_as_the_notebook_says():
+    """Notebook 25, section 6: three shared pairs, two distinct, one undecided, and one that breaks the single-variant assumption."""
+    got = {}
+    for name, (a, b) in p25.REAL_PAIRS.items():
+        X, ya, yb, pos, ids = p25.load_pair(a, b); ba, sa = p25.marginal_effects(X, ya); bb, sb = p25.marginal_effects(X, yb)
+        post = p25.coloc_posteriors(p25.log_bayes_factor(ba, sa), p25.log_bayes_factor(bb, sb)); la, lb = np.abs(ba / sa).argmax(), np.abs(bb / sb).argmax()
+        got[name] = (post[3], post[4], np.corrcoef(X[:, la], X[:, lb])[0, 1] ** 2, abs((ba / sa)[lb]), abs((ba / sa)[la]))
+    assert all(got[n][1] > 0.95 for n in ("PPP4R1 and RAB31", "SEH1L and CEP192", "DSC3 and DSC2")) and all(got[n][0] > 0.95 for n in ("TUBB6 and SLMO1", "ROCK1P1 and USP14"))
+    assert 0.3 < got["USP14 and THOC1"][1] < 0.7 and 0.3 < got["ROCK1P1 and USP14"][2] < 0.7
+    assert got["SS18 and TAF4B"][1] > 0.9 and got["SS18 and TAF4B"][2] < 0.1
+    assert 7.5 < got["SS18 and TAF4B"][3] < got["SS18 and TAF4B"][4] < 9                       # SS18 is almost as strong at TAF4B's lead as at its own
+
+
+def test_notebook_32_claims_on_real_data():
+    """Two signals per gene with one in common; SS18's own signal does not move TAF4B; scores lose accuracy out of sample and in the Yoruba."""
+    X, ys, pos, ids = p32.standardised(p32.SS18); yt = p25.load_pair(p32.SS18, p32.TAF4B)[2]; yt = (yt - yt.mean()) / yt.std()
+    ss, st = p32.credible_sets(p32.susie(X, ys), X), p32.credible_sets(p32.susie(X, yt), X)
+    assert len(ss) == 2 and len(st) == 2 and sorted(len(set(a) & set(b)) for a in ss for b in st)[-2:] == [0, 12]
+    assert len(p32.credible_sets(p32.susie(X, ys, 1), X)) == 0 and len(p32.credible_sets(p32.susie(X, ys, 8), X)) == 2      # one effect: an impure mix of both signals
+    own = next(s for s in ss if not any(set(s) & set(t) for t in st)); j = int(own[np.abs(X[:, own].T @ ys).argmax()])
+    bs, ses = (float(v[0]) for v in p25.marginal_effects(X[:, [j]], ys)); bt, set_ = (float(v[0]) for v in p25.marginal_effects(X[:, [j]], yt))
+    est, err = p32.wald_ratio(bs, ses, bt, set_); assert abs(bs / ses) > 8 and abs(est) < err < 0.2
+    ids_, yor = p32.people(); assert yor.sum() == 87 and len(ids_) == 445
+    eur = np.random.default_rng(0).permutation(np.flatnonzero(~yor)); train, test = eur[:240], eur[240:]; lower = 0
+    for g in p25.GENES:
+        Xg, yg, _, _ = p32.standardised(g); b, se = p25.marginal_effects(Xg[train] - Xg[train].mean(0), yg[train] - yg[train].mean()); k = p32.clump(b / se, Xg[train], 0.1, 5.0); s = Xg[:, k] @ b[k]
+        r2 = lambda who: np.corrcoef(s[who], yg[who])[0, 1] ** 2; lower += r2(np.flatnonzero(yor)) < r2(test)
+        w = p32.ridge_weights(Xg[train], yg[train], 10.0); fit = Xg @ w
+        assert np.corrcoef(fit[train], yg[train])[0, 1] ** 2 > 0.95 and np.corrcoef(fit[test], yg[test])[0, 1] ** 2 < 0.6          # more variants than people: a perfect fit that does not carry over
+    assert lower >= 4
+
+
+def test_susie_against_exhaustive_search_on_a_small_region():
+    """With few variants every pair can be tried: the pair with the highest likelihood should lie in SuSiE's two sets."""
+    import itertools
+    r = np.random.default_rng(1); X = p32.standardised(p32.SS18)[0][:, ::60]; hits = 0
+    for seed in range(8):
+        causal = r.choice(X.shape[1], 2, replace=False); y = X[:, causal] @ np.array([0.6, -0.6]) + r.normal(0, 1, len(X)); y = (y - y.mean()) / y.std()
+        best = min(itertools.combinations(range(X.shape[1]), 2), key=lambda p: np.linalg.lstsq(X[:, p], y, rcond=None)[1][0] if np.linalg.matrix_rank(X[:, p]) == 2 else np.inf)
+        sets = p32.credible_sets(p32.susie(X, y), X); hits += all(any(b in s for s in sets) for b in best)
+    assert hits >= 7

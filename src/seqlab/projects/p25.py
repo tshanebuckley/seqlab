@@ -101,3 +101,36 @@ def coloc_posteriors(log_bf1, log_bf2, p1=1e-4, p2=1e-4, p12=1e-5):
     diff = special.logsumexp([s1 + s2, s12], b=[1, -1]) if s1 + s2 > s12 else -np.inf
     h = np.array([0.0, np.log(p1) + s1, np.log(p2) + s2, np.log(p1) + np.log(p2) + diff, np.log(p12) + s12])
     return np.exp(h - special.logsumexp(h))
+
+
+# Pairs of neighbouring genes that both have a strong eQTL in these data, found with neighbouring_eqtl_pairs() (a scan of several minutes).
+REAL_PAIRS = {"PPP4R1 and RAB31": ("ENSG00000154845", "ENSG00000168461"), "SEH1L and CEP192": ("ENSG00000085415", "ENSG00000101639"), "DSC3 and DSC2": ("ENSG00000134762", "ENSG00000134755"),
+              "TUBB6 and SLMO1": ("ENSG00000176014", "ENSG00000141391"), "ROCK1P1 and USP14": ("ENSG00000263006", "ENSG00000101557"), "USP14 and THOC1": ("ENSG00000101557", "ENSG00000079134"),
+              "SS18 and TAF4B": ("ENSG00000141380", "ENSG00000141384")}
+
+
+def load_pair(gene_a, gene_b, window=250_000, max_variants=5000):
+    """Two genes measured in the same people: the variants within `window` of gene_a, and the expression of both genes, covariates removed. For colocalisation of two real traits."""
+    people = pd.read_csv(data.fetch("geuvadis_psam"), sep="\t")["#IID"].tolist(); cov = pd.read_csv(data.fetch("geuvadis_cov"), sep="\t", index_col=0)[people].to_numpy(float).T
+    expr = pd.read_csv(data.fetch("geuvadis_expr"), sep="\t"); expr = expr[expr["#chr"] == "chr18"]; expr = expr.set_index(expr.gene_id.str.split(".").str[0])
+    X, y_a, pos, ids, tss = load_region(gene_a, window, max_variants)
+    return X, y_a, residualise(expr.loc[gene_b, people].to_numpy(float)[:, None], cov)[:, 0], pos, ids
+
+
+def neighbouring_eqtl_pairs(max_distance=200_000, min_z=6.0):
+    """Pairs of chromosome 18 genes that lie close together and both have a strong eQTL in the first gene's window, with coloc's five posteriors for each pair."""
+    people = pd.read_csv(data.fetch("geuvadis_psam"), sep="\t")["#IID"].tolist(); cov = pd.read_csv(data.fetch("geuvadis_cov"), sep="\t", index_col=0)[people].to_numpy(float).T
+    expr = pd.read_csv(data.fetch("geuvadis_expr"), sep="\t"); expr = expr[expr["#chr"] == "chr18"].sort_values("end"); ids = expr.gene_id.str.split(".").str[0].to_numpy(); ends = expr.end.to_numpy()
+    Y = residualise(expr[people].to_numpy(float).T, cov); rows = []
+    for i in range(len(ids)):
+        near = [j for j in range(i + 1, len(ids)) if ends[j] - ends[i] <= max_distance]
+        if not near: continue
+        X, _, pos, _, _ = load_region(ids[i]); stats_ = {}
+        for j in [i] + near: b, se = marginal_effects(X, Y[:, j]); stats_[j] = (b / se, log_bayes_factor(b, se))
+        if np.abs(stats_[i][0]).max() < min_z: continue
+        for j in near:
+            if np.abs(stats_[j][0]).max() < min_z: continue
+            post = coloc_posteriors(stats_[i][1], stats_[j][1]); la, lb = int(np.abs(stats_[i][0]).argmax()), int(np.abs(stats_[j][0]).argmax())
+            rows.append(dict(gene_a=ids[i], gene_b=ids[j], distance=int(ends[j] - ends[i]), z_a=float(np.abs(stats_[i][0]).max()), z_b=float(np.abs(stats_[j][0]).max()),
+                             lead_r2=float(np.corrcoef(X[:, la], X[:, lb])[0, 1] ** 2), distinct=float(post[3]), shared=float(post[4])))
+    return pd.DataFrame(rows)

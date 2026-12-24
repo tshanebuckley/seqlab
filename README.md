@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Thirty-two interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Thirty-three interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 31 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 32 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -68,6 +68,7 @@ internet connection to draw; without one, open the text version below each.
 | 29 | [Proteomics II](notebooks/29_proteomics_ptm_tmt_dia.py) | Search-space growth, site-determining ions, ratio compression, precursor purity, co-elution | A real MS1 scan; simulated spectra |
 | 30 | [LC-MS features](notebooks/30_lcms_features.py) | Mass traces, peak width and area, comparison with OpenMS, RANSAC alignment | Two LC-MS runs with OpenMS feature lists |
 | 31 | [Reproducible workflows](notebooks/31_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
+| 32 | [Several causal variants, polygenic scores, Mendelian randomisation](notebooks/32_susie_scores_mr.py) | Sum of single effects, credible sets with purity, clumping and ridge scores out of sample and across populations, Wald ratio | GEUVADIS genotypes and expression |
 
 ## Algorithms: the textbook track
 
@@ -137,6 +138,7 @@ implementation, so a different but sound method earns full marks.
 | P29 Modifications, labels, mixed spectra | Modified forms, site-determining ions, localisation score, precursor purity, ratio compression, isotope correction | A real MS1 scan; reference |
 | P30 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
 | P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
+| P32 Beyond one causal variant | Single-effect regression, sum of single effects, clumping, ridge, Wald ratio, inverse-variance weighting | Planted causal variants on real genotypes |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -201,7 +203,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-31 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 42 graded projects (p01.py to p31.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 43 graded projects (p01.py to p32.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

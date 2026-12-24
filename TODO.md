@@ -49,3 +49,18 @@ Tracked, not started. Roughly in order of value.
 
 - Notebooks 26, 28, 29 and 31 now have worked maths: expected evidence at a breakpoint (tested against a simulation), the N50 by hand, the localisation score term by term, and the chance of a checksum clash.
 - "Save and grade" clicked in a browser for P03, P27 and P31 (pasted references, full marks) and P28 (untouched starter, 0 with messages).
+
+## Seventh round (done)
+
+- **Projects for the algorithm track:** A01 to A11, three graded tasks each, on real data where the chapter has any (bacterial genome, Zika genomes, blood cells, yeast, albumin). References are checked against the textbook track's own solutions and against brute force; plain-Python answers pass within the time limit.
+- **Data mirror:** `pixi run mirror build DIR` and `check DIR`; `SEQLAB_MIRROR` (a folder or a web address) is used when a source fails, with the same checksums. A public mirror is not set up: that needs a host of yours, and the sources' licences read first.
+- **Live service check:** `pixi run test-live` now also writes `live_check.txt`. It still has to be run on your network.
+- **Notebook 25, real second trait:** section 6 colocalises seven real pairs of neighbouring genes.
+- **Notebook 32 (new) with project P32:** fine-mapping with several causal variants (SuSiE), polygenic scores, Mendelian randomisation, all on GEUVADIS.
+
+## Still open after the seventh round
+
+- **Simulated sections that need data this workspace cannot reach.** Notebook 20 (ambient RNA, empty droplets) needs a raw, unfiltered 10x matrix; the public ones are on cf.10xgenomics.com, which is blocked here. Notebook 29 (phosphosite spectra, DIA) and notebook 26 (read pairs over a real deletion) are likewise still simulated.
+- **Read-backed phasing:** the NA12878 truth calls in the repository are mostly unphased, so there is nothing to check a phasing against.
+- **Topics not covered:** protein inference, branched trajectories, integration of batches, CITE-seq and multiome, base modifications, spatial segmentation and deconvolution.
+- SuSiE here uses a fixed prior and a simple noise estimate; its 95% sets held the planted variant 92% of the time in the notebook's check.

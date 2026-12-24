@@ -38,7 +38,7 @@ def _(mo):
     mo.md(r"""
     Notebooks 05 and 16 found associations: a variant whose genotype goes with a trait or with a gene's expression. But neighbouring variants are inherited together (linkage disequilibrium, LD), so a causal variant drags its neighbours along. The strongest variant is often not the causal one. **Fine-mapping** asks, for each variant in the region, how probable it is that this one is causal. **Colocalisation** asks whether the signals of two traits in one region come from the same variant.
 
-    The data are the 445 people of GEUVADIS again: genotypes on chromosome 18, and expression of nearby genes in their cell lines, with covariates removed as in notebook 16. The eQTLs are real. For colocalisation we need a second trait, and we **simulate** it on the same genotypes, so that the truth is known.
+    The data are the 445 people of GEUVADIS again: genotypes on chromosome 18, and expression of nearby genes in their cell lines, with covariates removed as in notebook 16. The eQTLs are real. For colocalisation we need a second trait. We first **simulate** one on the same genotypes, so that the truth is known, and then use pairs of real genes.
     """)
 
 
@@ -275,6 +275,66 @@ def _(mo):
     - **The prior $p_{12}$**: move it. Between the usual values $10^{-5}$ and $10^{-6}$ a borderline result can flip. Report the sensitivity, not one number.
 
     Even a clear H4 says only that the same variant is associated with both traits. The variant might change expression which changes disease (mediation), or change both independently (pleiotropy), and with many genes and tissues tested some colocalisations arise by chance. And like fine-mapping, coloc assumes one causal variant per trait: section 4 shows how often that fails.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 6. Two real traits
+
+    The simulation shows what coloc does when the truth is known. Here are real pairs: two neighbouring genes, both with a strong eQTL, measured in the same 445 people. Do the two genes share one causal variant?
+    """)
+
+
+@app.cell
+def _(mo, p25):
+    pair_pick = mo.ui.dropdown(list(p25.REAL_PAIRS), value="PPP4R1 and RAB31", label="Gene pair")
+    pair_pick
+    return (pair_pick,)
+
+
+@app.cell
+def _(np, p25, pair_pick):
+    Xp, ya, yb, pos_p, ids_p = p25.load_pair(*p25.REAL_PAIRS[pair_pick.value])
+    ba, sea = p25.marginal_effects(Xp, ya); bb, seb = p25.marginal_effects(Xp, yb); za, zb = ba / sea, bb / seb
+    post_pair = p25.coloc_posteriors(p25.log_bayes_factor(ba, sea), p25.log_bayes_factor(bb, seb))
+    lead_a, lead_b = int(np.abs(za).argmax()), int(np.abs(zb).argmax()); r2_leads = float(np.corrcoef(Xp[:, lead_a], Xp[:, lead_b])[0, 1] ** 2)
+    return lead_a, lead_b, pos_p, post_pair, r2_leads, za, zb
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    lead_a,
+    lead_b,
+    mo,
+    np,
+    pair_pick,
+    plt,
+    pos_p,
+    post_pair,
+    r2_leads,
+    za,
+    zb,
+):
+    _na, _nb = pair_pick.value.split(" and "); _fig, _ax = plt.subplots(1, 3, figsize=(14, 3.5))
+    _ax[0].scatter(pos_p / 1e6, np.abs(za), s=5, color=C["blue"], label=_na); _ax[0].scatter(pos_p / 1e6, -np.abs(zb), s=5, color=C["orange"], label=f"{_nb}, mirrored"); _ax[0].set(xlabel="Position on chromosome 18 (Mb)", ylabel="|z|", title="Two real eQTLs"); _ax[0].legend(fontsize=7)
+    _ax[1].scatter(za, zb, s=5, color=C["grey"]); _ax[1].set(xlabel=f"z, {_na}", ylabel=f"z, {_nb}", title="One variant: points on a line")
+    _ax[2].bar(["H0\nnone", "H1\nonly 1", "H2\nonly 2", "H3\ndistinct", "H4\nshared"], post_pair, color=[C["light"], C["light"], C["light"], C["orange"], C["blue"]]); _ax[2].set(ylabel="Posterior probability", ylim=(0, 1), title=f"P(shared) = {post_pair[4]:.2f}, P(distinct) = {post_pair[3]:.2f}")
+    plt.tight_layout()
+    mo.vstack([_fig, mo.md(f"**{pair_pick.value}:** the strongest variants of the two genes have z = {abs(za[lead_a]):.1f} and {abs(zb[lead_b]):.1f}, and their genotypes correlate with r² = {r2_leads:.2f}. "
+                           f"Coloc gives a probability of {post_pair[4]:.2f} for one shared variant and {post_pair[3]:.2f} for two distinct ones.")])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Go through the list. Three pairs share a signal, two clearly do not, and *USP14 and THOC1* is undecided: the data cannot tell. *ROCK1P1 and USP14* is the instructive one: the two lead variants are in moderate LD, and yet coloc is sure the causes differ, because each gene's best variants are poor for the other gene.
+
+    *SS18 and TAF4B* is a warning about lead variants. The two leads are nearly uncorrelated, yet coloc reports a shared variant. Look closer: at TAF4B's lead variant, SS18 has a z-score of about 8, almost as high as at its own lead. SS18 appears to have two separate signals of similar strength, and one of them is TAF4B's. Comparing lead variants would have missed that. It also means the assumption of one causal variant per trait is broken here, so treat the number with care and condition on each signal in turn (section 4).
+
+    A shared variant does not prove that one gene acts through the other. Two genes can share a regulatory element, and with one variant there is no way to tell the direction.
     """)
 
 
