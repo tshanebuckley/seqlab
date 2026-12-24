@@ -94,3 +94,7 @@ Tracked, not started. Roughly in order of value.
 - **Read-backed phasing:** no phased truth in the repository.
 - **Base modifications:** data found (nanoporetech/modkit test files, under Oxford Nanopore's own licence); not built.
 - **A public mirror** needs a host of yours.
+
+## Live service check (done, 24 December 2026)
+
+Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, including the services that could not be tried from the cloud workspace (UCSC, PRIDE, MetaboLights, Ensembl, ENCODE, gnomAD, GDC). The CELLxGENE example is not part of the check.
