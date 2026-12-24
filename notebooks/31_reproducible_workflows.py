@@ -16,7 +16,7 @@ def _():
     from seqlab.ui import C
 
     ui.set_style()
-    return C, data, mo, plt, ui
+    return C, data, mo, np, plt, ui
 
 
 @app.cell(hide_code=True)
@@ -100,6 +100,15 @@ def _(mo):
 def _(check_ui, hashlib, mo):
     _a = hashlib.sha256(check_ui.value.encode()).hexdigest(); _b = hashlib.sha256((check_ui.value[:-1] + ("A" if check_ui.value[-1:] != "A" else "C")).encode()).hexdigest()
     mo.md(f"SHA-256 of what you typed:\n\n`{_a}`\n\nwith the last letter changed:\n\n`{_b}`\n\n{sum(x != y for x, y in zip(_a, _b))} of 64 characters differ. A checksum says nothing about *what* changed, only whether anything did, and that is exactly what a cache needs.")
+
+
+@app.cell(hide_code=True)
+def _(mo, np, ui):
+    hash_map, _view = ui.formula_map({
+        "pairs": dict(tex=r"\text{pairs of files}=\frac{n(n-1)}{2},\qquad n=10^{\tangle{e}}", symbol=r"\log_{10}\text{pairs}", fn=lambda e: float(2 * e - np.log10(2)), label="log10 of the number of pairs"),
+        "clash": dict(tex=r"\log_{10}P(\text{any two share a checksum})\approx \use{pairs}-\tangle{b}\cdot\log_{10}2", symbol=r"\log_{10}P", fn=lambda pairs, b: float(min(pairs - b * np.log10(2), 0)), label="0 means certain, −9 one in a billion"),
+    }, dict(e=ui.num(6, 1, 18, 1, "e", "files, as a power of ten"), b=ui.num(256, 16, 256, 8, "b", "bits in the checksum")))
+    mo.vstack([mo.md("**Can two different files share a checksum?** With b bits there are 2ᵇ possible values, and each pair of files matches by accident with probability 2⁻ᵇ. Set b to 32, the size of a CRC: among a million files a clash is all but certain. At 256 bits it never happens by accident. This counts accidents only: MD5 has 128 bits and is safe against chance, yet clashes can be built on purpose."), _view])
 
 
 @app.cell(hide_code=True)

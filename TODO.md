@@ -44,4 +44,8 @@ Tracked, not started. Roughly in order of value.
 ## Still open from that round
 
 - Starter files already created in `solutions/` keep their old header. Delete one and run `pixi run project PNN` to get the new imports.
-- Notebooks 26, 28, 29 and 31 still have few step-through derivations.
+
+## Sixth round (done)
+
+- Notebooks 26, 28, 29 and 31 now have worked maths: expected evidence at a breakpoint (tested against a simulation), the N50 by hand, the localisation score term by term, and the chance of a checksum clash.
+- "Save and grade" clicked in a browser for P03, P27 and P31 (pasted references, full marks) and P28 (untouched starter, 0 with messages).

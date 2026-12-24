@@ -81,6 +81,19 @@ def _(mo):
     """)
 
 
+@app.cell(hide_code=True)
+def _(np, p28, ui):
+    toy_lengths = [8, 5, 3, 2, 2]; assert p28.n50(toy_lengths) == 5 and np.median(toy_lengths) == 3
+    ui.derivation("The N50 by hand, for five reads of 8, 5, 3, 2 and 2 kb", [
+        (r"\ell_{(1)}\ge\ell_{(2)}\ge\dots:\quad 8,\ 5,\ 3,\ 2,\ 2", "Sort the reads, longest first."),
+        (r"\text{total}=20,\qquad \text{half}=10", "Add up all bases and take half."),
+        (r"\text{running sum}:\quad 8,\ 13,\ 16,\ 18,\ 20", "Add the lengths one read at a time."),
+        (r"\text{N50}=\ell_{(k)},\quad k=\min\Big\{j:\ \sum_{i\le j}\ell_{(i)}\ \ge\ \tfrac12\sum_i \ell_i\Big\}", "Stop at the first read where the running sum reaches half."),
+        (r"8<10\le 13\quad\Rightarrow\quad \text{N50}=5", "That is the second read. A random base lies in a read of at least 5 kb with probability one half."),
+        (r"\text{median}=3", "The plain median asks about a random read, not a random base. Short reads are many but hold few bases, so the N50 is the larger number."),
+    ])
+
+
 @app.cell
 def _(libs, mo):
     lib_pick = mo.ui.dropdown(list(libs), value="K562 direct cDNA", label="Library")

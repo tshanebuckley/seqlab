@@ -106,3 +106,14 @@ def test_diffusion_pseudotime_orders_a_noisy_line_and_is_zero_at_the_root():
     d = p27.diffusion_pseudotime(E, 0, k=10, components=5)
     from scipy.stats import spearmanr
     assert d[0] == 0 and spearmanr(d, t).statistic > 0.98
+
+
+def test_breakpoint_evidence_formulas_match_a_simulation():
+    """Notebook 26: expected odd pairs f·c(μ−2L)/2L and split reads f·c(L−2m)/L at one breakpoint."""
+    rng = np.random.default_rng(0); G, c, mu, L, m = 2_000_000, 30, 350, 150, 20; n = int(c * G / (2 * L)); bp = rng.integers(10_000, G - 10_000, 300)
+    start = np.sort(rng.integers(0, G - mu, n)); lo = np.searchsorted(start, bp - mu, "right"); pairs = split = 0
+    for b, a in zip(bp, lo):
+        s = start[a:np.searchsorted(start, b, "right")]
+        pairs += ((s + L <= b) & (b <= s + mu - L)).sum()
+        split += sum((((r + m <= b) & (b <= r + L - m)).sum() for r in (s, s + mu - L)))
+    assert abs(pairs / len(bp) - c * (mu - 2 * L) / (2 * L)) < 0.4 and abs(split / len(bp) - c * (L - 2 * m) / L) < 1.2

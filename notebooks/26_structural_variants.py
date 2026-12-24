@@ -72,7 +72,21 @@ def _(C, mo, p26, pair_ui, plt):
 def _(mo):
     mo.md(r"""
     One odd pair proves nothing: chimeric molecules, mapping errors in repeats and the tails of the insert-size distribution all produce them. Callers ask for several pairs and split reads that agree on the same breakpoints. Most SV breakpoints lie in repeats, where short reads map worst, which is why short-read callers miss many SVs (insertions above all) and why long reads (notebook 28) find far more.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    sv_map, _view = ui.formula_map({
+        "pairs": dict(tex=r"\text{odd pairs}=\tangle{f}\cdot\frac{\tangle{c}\,(\tangle{mu}-2\cdot\tangle{L})}{2\cdot\tangle{L}}", symbol="D", fn=lambda f, c, mu, L: f * c * max(mu - 2 * L, 0) / (2 * L), label="breakpoint in the unread middle"),
+        "split": dict(tex=r"\text{split reads}=\tangle{f}\cdot\frac{\tangle{c}\,(\tangle{L}-2\cdot\tangle{m})}{\tangle{L}}", symbol="S", fn=lambda f, c, L, m: f * c * max(L - 2 * m, 0) / L, label="breakpoint inside a read"),
+    }, dict(c=ui.num(30, 1, 100, 1, "c", "depth"), mu=ui.num(350, 150, 1000, 10, r"\mu", "insert size"), L=ui.num(150, 50, 250, 10, "L", "read length"), m=ui.num(20, 5, 60, 5, "m", "shortest piece that still maps"), f=ui.num(0.5, 0.05, 1, 0.05, "f", "share of chromosomes with the variant", 2)))
+    mo.vstack([mo.md("**How much evidence should one breakpoint leave?** Reads start at a rate of c/L per base and molecules at half that rate, so the counts follow from the lengths. Set the depth to 5: a heterozygous variant is then expected to leave about two split reads and less than one odd pair, so many are missed by chance. Set the insert size to 300 with reads of 150: the two reads meet in the middle and no pair can straddle the breakpoint."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     **Comparing calls.** Two callers, or a call and a database entry, rarely agree to the base. The usual test is **reciprocal overlap**: the overlap must cover at least half of *both* intervals.
 
     ## 2. Real variants at one locus

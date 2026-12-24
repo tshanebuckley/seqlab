@@ -16,7 +16,7 @@ def _():
     from seqlab.ui import C
 
     ui.set_style()
-    return C, mo, np, pd, plt, ui
+    return C, mo, np, pd, plt, stats, ui
 
 
 @app.cell(hide_code=True)
@@ -92,6 +92,15 @@ def _(C, mo, np, p21, p29, plt, site_ui):
     _ax.set(xlabel="m/z", yticks=[], ylim=(-0.55, 1.5), title=f"{_pep}: the {len(_det)} site-determining ions. Blue (above): if the phosphate is on {_pep[_a]}{_a + 1}. Orange (below): if on {_pep[_b]}{_b + 1}"); _ax.spines[["left"]].set_visible(False)
     mo.vstack([_fig, mo.hstack([mo.stat(f"{_ka} of {len(_det)}", label=f"Matched, site {_pep[_a]}{_a + 1}", caption=f"score {_sa:.0f}"), mo.stat(f"{_kb} of {len(_det)}", label=f"Matched, site {_pep[_b]}{_b + 1}", caption=f"score {_sb:.0f}"), mo.stat(f"{_sa - _sb:+.0f}", label="Difference", caption="about 20 or more is usually taken as localised")], justify="start", gap=2),
                mo.md(f"Grey: a simulated spectrum in which the phosphate is truly on {_pep[_a]}{_a + 1}. The score is −10·log10 of the chance of that many matches among {len(_det)} ions when a random peak hits with probability {_p:.3f}.")])
+
+
+@app.cell(hide_code=True)
+def _(mo, np, stats, ui):
+    loc_map, _view = ui.formula_map({
+        "tail": dict(tex=r"P=\sum_{i=\tangle{k}}^{\tangle{n}}\binom{\tangle{n}}{i}\,\tangle{p}^{\,i}\,(1-\tangle{p})^{\tangle{n}-i}", symbol="P", fn=lambda n, k, p: float(stats.binom.sf(min(k, n) - 1, n, p)), label="chance of k or more random matches"),
+        "score": dict(tex=r"\text{score}=-10\log_{10}\use{tail}", symbol="s", fn=lambda tail: float(-10 * np.log10(max(tail, 1e-300))), label="localisation score"),
+    }, dict(n=ui.num(8, 1, 30, 1, "n", "site-determining ions"), k=ui.num(6, 0, 30, 1, "k", "of them matched"), p=ui.num(0.05, 0.005, 0.5, 0.005, "p", "chance that a random peak matches", 3)))
+    mo.vstack([mo.md("**The score, term by term.** It is a binomial tail on a log scale: every 10 points is a factor of ten in the chance of doing that well by accident. Try n = 2 and k = 2, the case of neighbouring sites: the best possible score is 26, and one missed ion drops it to 10."), _view])
 
 
 @app.cell(hide_code=True)
