@@ -111,7 +111,7 @@ def main():
     if mode == "start":
         if not path.exists(): save(pid, PROBLEMS[pid].stub())
         print(f"{path}\n{PROBLEMS[pid].url}")
-    elif not path.exists(): sys.exit(f"Nothing to run yet. First: pixi run start-problem {pid}")
+    elif not path.exists(): sys.exit(f"Nothing to run yet. First: pixi run problem {pid}")
     elif mode == "check":
         r = check(pid); print(f"{pid}: {r.get('passed', 0)} of {len(SIZES)} tests passed")
         for k, name in (("printed", "Printed"), ("error", "Error"), ("data", "Dataset"), ("got", "Your answer"), ("want", "Reference answer")):

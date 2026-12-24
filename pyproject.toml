@@ -4,6 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "seqlab"
+license = { text = "MIT" }
 version = "0.1.0"
 description = "Helper code for the seqlab teaching notebooks"
 requires-python = ">=3.11"

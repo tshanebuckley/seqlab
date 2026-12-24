@@ -107,7 +107,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Still open after the tenth round
 
-- **Notebook 20's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run check 20`-style checks and `pixi run snapshot --update 20` on a machine that can download the file.
+- **Notebook 20's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run test-notebooks 20` and `pixi run snapshot --update 20` on a machine that can download the file.
 - (Done in the eleventh round: saved API answers are no longer in the repository.)
 
 ## Eleventh round (done)
@@ -129,4 +129,4 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Still open after the twelfth round
 
-- The repository has no licence file. Without one, others may read the code but have no stated permission to reuse it.
+- (Done: MIT licence added.)

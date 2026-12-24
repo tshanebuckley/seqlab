@@ -116,3 +116,21 @@ def test_each_web_request_of_the_course_still_answers(request_):
     r = api.reachable(request_["url"], request_["params"] or None, request_.get("headers"))
     if r["state"] == "unreachable": pytest.skip(f"no answer from this machine ({r['reason']})")
     assert r["state"] == "ok", f"{api.full_url(request_['url'], request_['params'] or None)}: {r['reason']}"
+
+
+def test_the_documentation_names_only_commands_and_files_that_exist():
+    """Every `pixi run X` written anywhere is a real task; the README links every notebook and lists every project; its count of analyses is the table's."""
+    import re
+    import sys
+    import tomllib
+    cfg = tomllib.loads((REPO / "pixi.toml").read_text()); tasks = set(cfg["tasks"]) | {t for f in cfg.get("feature", {}).values() for t in f.get("tasks", {})}
+    texts = [REPO / "README.md", REPO / "TODO.md", *REPO.glob("notebooks/*.py"), *REPO.glob("src/seqlab/**/*.py"), *REPO.glob("tools/*.py"), *REPO.glob("workflows/*"), *REPO.glob("pipelines/*")]
+    unknown = {(m.group(1), f.name) for f in texts for m in re.finditer(r"pixi run (?:-e \w+ )?([A-Za-z][\w-]*)", f.read_text(encoding="utf-8")) if m.group(1) not in tasks | {"python", "pytest", "marimo"}}
+    assert not unknown, unknown
+    readme = (REPO / "README.md").read_text(encoding="utf-8"); links = re.findall(r"\]\(((?:notebooks|docs|src|tools|tests|workflows|pipelines)/[^)#]+|LICENSE|TODO\.md)\)", readme)
+    assert all((REPO / l).exists() for l in links) and {p.name for p in REPO.glob("notebooks/*.py")} <= {Path(l).name for l in links}
+    from seqlab.projects import PROJECTS
+    assert all(f"| {p} " in readme for p in PROJECTS) and f"the {len(PROJECTS)} graded projects" in readme
+    sys.path.insert(0, str(REPO / "tools")); import build_analyses
+    assert f"lists all {len(build_analyses.ROWS)} analyses" in readme
+    assert (REPO / "LICENSE").read_text().startswith("MIT License")

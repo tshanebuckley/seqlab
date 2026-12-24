@@ -31,6 +31,11 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run test` | Check the algorithms against brute force or known libraries |
 | `pixi run test-notebooks` | Run notebooks and save HTML copies in `build/html`; add numbers to pick some, e.g. `07 14` |
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
+| `pixi run snapshot` | Run every notebook and compare its numbers with the recorded ones |
+| `pixi run test-data` | Ask every data source and web service whether it still answers |
+| `pixi run test-live` | Make one small real request to each web service of notebook 18 |
+| `pixi run project P05` / `pixi run grade P05` | Start a graded project / mark it |
+| `pixi run problem BA1A` / `pixi run check BA1A` | Start a Rosalind problem / test your solution |
 
 ## Notebooks
 
@@ -166,7 +171,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 109 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 116 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -194,8 +199,8 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   Every service answered as expected from an ordinary network in December 2026; the CELLxGENE example is the only one not checked.
   `pixi run test-live` asks every one of these services for real from your machine, one small request each, and prints which
   calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
-- **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
-- Data come from public GitHub repositories, pinned to exact commits and checked by checksum. They are cached in `data/`,
+- **Notebook 20 uses both simulated and real droplets.** Ambient RNA and empty droplets are first simulated on top of real cells, where the truth is known, and then examined in a real raw 10x matrix (a 130 MB download).
+- Data come from public sources (mostly GitHub repositories pinned to exact commits, and 10x Genomics for one raw matrix) and are checked by checksum. They are cached in `data/`,
   which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. Nothing in `data/` is committed: git keeps only the placeholder `data/.gitkeep`. A file that is already there is never fetched again. `pixi run test-data` asks every source for the first kilobyte of its file and reports each as ok, gone, changed or unreachable; the test suite does the same and fails when a source reports a file gone or changed. `pixi run mirror build DIR` makes a second copy with checksums; set `SEQLAB_MIRROR` to that folder (or to a web address serving it) and it is used whenever a source fails. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.
 - Many datasets are subsets made for software testing. They are right for learning, not for new biological conclusions.
@@ -214,8 +219,8 @@ src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics ta
 pipelines/   real-tool shell scripts
 workflows/   the RNA-seq steps as a Snakemake workflow
 docs/        the full table of analyses and limitations
-tests/       algorithm checks, project graders, readers and the offline cache
-tools/       notebook runner, widget stress test, snapshot check, live service check, table builder
+tests/       algorithm checks, project graders, readers, the numbers quoted in the notebooks, where data lives and whether its sources answer
+tools/       notebook runner, widget stress test, snapshot check, live service check, data source check, mirror builder, table builder
 ```
 
 ## Credits
@@ -231,3 +236,7 @@ tools/       notebook runner, widget stress test, snapshot check, live service c
   `src/seqlab/datasets.csv` names the source of each file.
 - **Methods are credited where they are taught.** Each notebook names the papers and tools its method comes from, and its
   last exercise lists the real tools to use in practice.
+
+## Licence
+
+The code and text of this repository are under the [MIT licence](LICENSE). The datasets are not part of the repository and keep the licences of their sources.
