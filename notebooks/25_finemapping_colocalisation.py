@@ -96,6 +96,19 @@ def _(mo, np, ui):
 
 
 @app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Where the Bayes factor comes from", [
+        (r"\hat b\mid b\sim N(b,\ s^2)", "The estimate scatters around the true effect with the standard error s."),
+        (r"H_0:\ b=0\quad\Rightarrow\quad \hat b\sim N(0,\ s^2)", "With no effect, the estimate is pure noise."),
+        (r"H_1:\ b\sim N(0,\ w^2)\quad\Rightarrow\quad \hat b\sim N(0,\ s^2+w^2)", "With an effect drawn from the prior, the two variances add."),
+        (r"\text{ABF}=\frac{N(\hat b;\,0,\,s^2+w^2)}{N(\hat b;\,0,\,s^2)}", "The Bayes factor is the ratio of the two densities at the estimate we saw."),
+        (r"=\sqrt{\frac{s^2}{s^2+w^2}}\,\exp\!\left(\frac{\hat b^2}{2}\left[\frac{1}{s^2}-\frac{1}{s^2+w^2}\right]\right)", "Write out the two normal densities."),
+        (r"=\sqrt{1-r}\ \exp\!\left(\frac{z^2}{2}\,r\right),\qquad r=\frac{w^2}{s^2+w^2}", "In terms of z. The first factor is a penalty for the wider alternative; the second rewards a large z."),
+        (r"\text{PIP}_i=\frac{\pi_i\,\text{ABF}_i}{\sum_j \pi_j\,\text{ABF}_j}", "With one causal variant and prior weights π, Bayes' rule gives each variant's share."),
+    ])
+
+
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ## 2. Posterior probabilities and the credible set

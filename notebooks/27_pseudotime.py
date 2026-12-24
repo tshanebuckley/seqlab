@@ -136,7 +136,37 @@ def _(mo):
     - **Move the root to the endocrine cells.** The correlation flips sign. Nothing in the data says which end is the start: that knowledge comes from biology (or from RNA velocity, notebook 09).
     - **Lower k to 3.** The graph falls apart and some cells become unreachable. **Raise it to 50** and shortcuts appear between parts of the path that should be far apart, which compresses the ordering.
     - **Look at PC 1 alone.** On this dataset it orders the stages at least as well as the graph. When one process dominates the variation, a principal component *is* a pseudotime, and the elaborate method adds little. It earns its keep when the path bends or branches.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("From shortest paths to diffusion pseudotime", [
+        (r"W_{ij}=\exp\!\left(-\frac{\lVert x_i-x_j\rVert^2}{\sigma_i\sigma_j}\right)\ \text{for neighbours}", "Give each edge a weight: close neighbours near 1, distant ones near 0. Each cell has its own width σ, the distance to its k-th neighbour."),
+        (r"T=D^{-1}W,\qquad D_{ii}=\sum_j W_{ij}", "Normalise the rows: T is the transition matrix of a random walk from cell to cell."),
+        (r"T^{t}", "t steps of the walk. Two cells are close if walks from them end up in the same places."),
+        (r"\sum_{t=1}^{\infty}T^{t}\ \ \longrightarrow\ \ \sum_{t=1}^{\infty}\lambda_l^{t}=\frac{\lambda_l}{1-\lambda_l}", "Add up walks of every length. In the eigenvectors of T each term is a geometric series (the first, constant eigenvector is left out)."),
+        (r"\text{dpt}(i,j)=\Big\lVert\sum_{l\ge2}\frac{\lambda_l}{1-\lambda_l}\left(\psi_l(i)-\psi_l(j)\right)\Big\rVert", "Diffusion pseudotime: a distance that uses all paths between two cells, not only the shortest."),
+        (r"\text{pseudotime}(c)=\text{dpt}(\text{root},c)", "One noisy edge can create a shortcut for the shortest path. It hardly changes an average over all paths."),
+    ])
+
+
+@app.cell
+def _(E, mo, p27, rho, root, spearmanr, stage_rank):
+    pt_diffusion = p27.diffusion_pseudotime(E, root)
+    rho_diffusion = spearmanr(pt_diffusion, stage_rank).statistic
+    mo.hstack([mo.stat(f"{rho:+.2f}", label="Shortest path", caption="rank correlation with the stages"), mo.stat(f"{rho_diffusion:+.2f}", label="Diffusion pseudotime", caption="same root, 20 neighbours")], justify="start", gap=2)
+    return (rho_diffusion,)
+
+
+@app.cell(hide_code=True)
+def _(mo, rho, rho_diffusion):
+    mo.md(f"On these cells the average over all paths follows the known stages {'more' if rho_diffusion > rho else 'less'} closely than the single shortest path ({rho_diffusion:.2f} against {rho:.2f}). That is one data set and one root, not a general ranking of the two methods. The project below grades either.")
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 2. Genes along pseudotime
 
     The use of a pseudotime is to see genes switch on and off in order. Average each gene over groups of cells of equal size along the axis:

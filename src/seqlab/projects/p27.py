@@ -83,3 +83,17 @@ def _trend_cases():
         "Sort the cells by pseudotime, then np.array_split the sorted values into `bins` parts and take each part's mean.", cases(lambda *a: trend(*a), _trend_cases, label=lambda a: f"{len(a[0])} cells, {a[2]} bins"))
 def trend(pseudotime_values, values, bins):
     return np.array([part.mean() for part in np.array_split(np.asarray(values)[np.argsort(pseudotime_values, kind="stable")], bins)])
+
+
+def diffusion_pseudotime(E, root, k=20, components=10):
+    """Diffusion pseudotime (Haghverdi and colleagues, 2016): a Gaussian kernel on the neighbour graph with a bandwidth per cell, the leading
+    eigenvectors of its symmetric normalisation, each weighted by λ/(1 − λ) (the sum over random walks of all lengths), and the distance to the root in that space."""
+    from scipy.sparse.linalg import eigsh
+    from sklearn.neighbors import NearestNeighbors
+    dist, idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E); n = len(E); sigma = dist[:, -1]
+    w = np.exp(-dist[:, 1:] ** 2 / (sigma[:, None] * sigma[idx[:, 1:]]))
+    W = sparse.csr_matrix((w.ravel(), (np.repeat(np.arange(n), k), idx[:, 1:].ravel())), shape=(n, n)); W = W.maximum(W.T)
+    deg = np.asarray(W.sum(1)).ravel(); S = sparse.diags(1 / np.sqrt(deg)) @ W @ sparse.diags(1 / np.sqrt(deg))
+    val, vec = eigsh(S, k=components + 1, which="LA", v0=np.ones(n) / np.sqrt(n)); order = np.argsort(-val); val, vec = val[order], vec[:, order]
+    M = (vec / np.sqrt(deg)[:, None])[:, 1:] * (val[1:] / (1 - val[1:]))
+    return np.linalg.norm(M - M[root], axis=1)

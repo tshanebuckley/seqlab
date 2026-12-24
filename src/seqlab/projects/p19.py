@@ -83,7 +83,7 @@ def coding_position(pos, exons, cds_start, cds_end, strand):
     return before + 1
 
 
-def _region(pos, exons, cds_start, cds_end, strand):
+def region_of(pos, exons, cds_start, cds_end, strand):
     """Where a non-coding base lies, in ClinVar's words."""
     exons = sorted(exons)
     if pos < exons[0][0] or pos >= exons[-1][1]: return "outside"
@@ -112,7 +112,7 @@ TERMS = ["missense variant", "synonymous variant", "nonsense", "initiator codon 
         threshold(lambda fn: _agreement(fn, "snv"), 0.97, 0.85, "{:.1%} agreement with ClinVar"))
 def snv_consequence(pos, ref, alt, genome, offset, exons, cds_start, cds_end, strand):
     c = coding_position(pos, exons, cds_start, cds_end, strand)
-    if c is None: return _region(pos, exons, cds_start, cds_end, strand)
+    if c is None: return region_of(pos, exons, cds_start, cds_end, strand)
     cds = coding_sequence(genome, offset, exons, cds_start, cds_end, strand)
     alt = revcomp(alt) if strand == "-" else alt
     start = (c - 1) // 3 * 3; old = cds[start:start + 3]; new = old[:(c - 1) % 3] + alt + old[(c - 1) % 3 + 1:]

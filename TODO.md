@@ -35,3 +35,13 @@ Tracked, not started. Roughly in order of value.
 ## Dropped
 
 - macOS and Windows. The environment is defined for linux-64 only (use WSL2 on Windows, a Linux container on a Mac).
+
+## Found in the fifth audit round (fixed)
+
+- Pasting a reference solution into a starter file failed with a NameError in 26 of 31 projects. Starter files now import what the references use, and a test pastes every reference and grades it.
+- Notebooks 25, 27 and 30 had little worked mathematics. Added: the Bayes factor derivation, diffusion pseudotime (derivation and a real comparison), and the number of RANSAC draws.
+
+## Still open from that round
+
+- Starter files already created in `solutions/` keep their old header. Delete one and run `pixi run project PNN` to get the new imports.
+- Notebooks 26, 28, 29 and 31 still have few step-through derivations.

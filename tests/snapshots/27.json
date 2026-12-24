@@ -47,6 +47,15 @@
 90.20120819,
 39.19584862
 ],
+"pt_diffusion": [
+"array",
+[
+3696
+],
+3696,
+4.459491844,
+2.991287414
+],
 "reachable": [
 "array",
 [
@@ -63,6 +72,10 @@
 "rho_cycle": [
 "number",
 -0.6200740493
+],
+"rho_diffusion": [
+"number",
+0.9507821635
 ],
 "rho_pc1": [
 "number",
@@ -94,6 +107,12 @@
 2.288419913,
 1.590228581
 ],
+"text: 2. Genes along pseudotime The use of a p": [
+"numbers in text",
+[
+"2."
+]
+],
 "text: 3,696 cells × 27,998 genes, reduced to 3": [
 "numbers in text",
 [
@@ -122,6 +141,13 @@
 "4."
 ]
 ],
+"text: On these cells the average over all path": [
+"numbers in text",
+[
+"0.95",
+"0.85"
+]
+],
 "text: The order is the textbook one: the ducta": [
 "numbers in text",
 [
@@ -143,8 +169,7 @@
 "09",
 "3.",
 "50",
-"1",
-"2."
+"1"
 ]
 ]
 }

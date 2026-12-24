@@ -205,7 +205,22 @@ def _(C, mo, np, ols, pairs, plt, robust, rt, warp):
 def _(mo):
     mo.md(r"""
     Pairs matched by mass alone include wrong ones: different compounds with nearly the same mass, far apart in time. They scatter widely, and least squares bends towards them. Here the mismatches are not a few stray points: around 300 to 350 seconds, where many compounds leave the column together, wrong pairs outnumber right ones. A fit that only down-weights outliers fails too. The fit used here (RANSAC) looks for the line that the largest number of pairs agree on within 3 seconds, and ignores the rest. Real drift is not a straight line, so real tools fit a smooth curve (LOESS, or a warping function) the same way, and they iterate: align, re-match with a narrower window, align again.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, np, ui):
+    ransac_map, _view = ui.formula_map({
+        "one": dict(tex=r"P(\text{both pairs right})=\tangle{w}^2", symbol="P_1", fn=lambda w: w * w, label="one draw of two pairs is all correct"),
+        "any": dict(tex=r"P(\text{success})=1-(1-\use{one})^{\tangle{k}}", symbol="P", fn=lambda one, k: 1 - (1 - one) ** k, label="at least one of k draws is"),
+        "need": dict(tex=r"k_{99\%}=\frac{\ln 0.01}{\ln(1-\use{one})}", symbol="k_{99\%}", fn=lambda one: float(np.log(0.01) / np.log(1 - one)) if 0 < one < 1 else 1.0, label="draws needed to be 99% sure"),
+    }, dict(w=ui.num(0.5, 0.05, 0.95, 0.05, "w", "share of correct pairs", 2), k=ui.num(500, 1, 2000, 1, "k", "draws")))
+    mo.vstack([mo.md("**How many random draws does RANSAC need?** A line needs two pairs, and a draw is useful only if both are correct matches. Lower the share of correct pairs to 0.1: the fit used here makes 500 draws, which is still enough."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     What alignment cannot do: if two compounds change their elution **order** between runs, no monotone correction can match them, and features with the same mass close in time (isomers) can be swapped silently.
     """)
 

@@ -98,3 +98,11 @@ def test_notebook_24_airway_numbers():
     l = np.log2(x[ex] / x[ex].sum(0) * 1e6 + 1); d = m.celltype.to_numpy(); ic = [np.flatnonzero((d == k) & ~tr)[0] for k in np.unique(d)]; it = [np.flatnonzero((d == k) & tr)[0] for k in np.unique(d)]
     paired = (ui.bh(stats.ttest_rel(l[:, it], l[:, ic], axis=1).pvalue) < 0.05).sum(); unpaired = (ui.bh(stats.ttest_ind(l[:, it], l[:, ic], axis=1).pvalue) < 0.05).sum()
     assert 1.2 < paired / unpaired < 1.45                                                                                # "about a third more genes"
+
+
+def test_diffusion_pseudotime_orders_a_noisy_line_and_is_zero_at_the_root():
+    rng = np.random.default_rng(0); t = np.sort(rng.uniform(0, 10, 400))
+    E = np.c_[t, np.sin(t / 3)] + rng.normal(0, 0.05, (400, 2))
+    d = p27.diffusion_pseudotime(E, 0, k=10, components=5)
+    from scipy.stats import spearmanr
+    assert d[0] == 0 and spearmanr(d, t).statistic > 0.98

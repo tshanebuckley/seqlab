@@ -59,9 +59,36 @@ class Project:
     @property
     def total(self) -> int: return sum(t.points for t in self.tasks)
 
+    def imports(self) -> list[str]:
+        """Import lines for every outside name the reference solutions use, so that a reference pasted into the starter file runs as it is."""
+        import ast
+        import builtins
+        import types
+        if not self.tasks: return []
+        module = sys.modules[self.tasks[0].reference.__module__]; own = {t.name for t in self.tasks}; lines, seen = [], set()
+        for t in self.tasks:
+            tree = ast.parse(textwrap.dedent(t.source)); tree.body[0].decorator_list = []; local = {a.arg for n in ast.walk(tree) if isinstance(n, ast.arguments) for a in n.args + n.kwonlyargs} | {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+            local |= {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Lambda)) and hasattr(n, "name")} | {a.asname or a.name.split(".")[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+            for name in sorted({n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}):
+                if name in seen or name in own or name in local or hasattr(builtins, name) or name in ("np", "pd") or not hasattr(module, name): continue
+                seen.add(name); obj = getattr(module, name)
+                if isinstance(obj, types.ModuleType) and "." not in obj.__name__:
+                    subs = sorted({n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id == name and isinstance(getattr(obj, n.attr, None), types.ModuleType)})
+                    lines.extend([f"import {obj.__name__}.{s}" for s in subs] or [f"import {name}" if obj.__name__ == name else f"import {obj.__name__} as {name}"])
+                elif isinstance(obj, types.ModuleType): lines.append(f"import {obj.__name__} as {name}" if "." in obj.__name__ or obj.__name__ != name else f"import {name}")
+                elif getattr(obj, "__module__", module.__name__) != module.__name__ and getattr(obj, "__name__", None) and getattr(sys.modules.get(obj.__module__), obj.__name__, None) is obj:
+                    lines.append(f"from {obj.__module__} import {obj.__name__}" + (f" as {name}" if obj.__name__ != name else ""))
+                else: lines.append(f"from {module.__name__} import {name}")
+        merged = {}
+        for line in lines:
+            if line.startswith("from ") and " as " not in line: where, what = line[5:].split(" import "); merged.setdefault(where, []).append(what)
+        plain_lines = [l for l in lines if not (l.startswith("from ") and " as " not in l)] + [f"from {w} import {', '.join(sorted(n, key=str.lower))}" for w, n in merged.items()]
+        return sorted(plain_lines, key=lambda s: (s.split()[1].startswith("seqlab"), s.split()[1]))
+
     def stub(self) -> str:
-        head = f'"""{self.id}: {self.title}\n\n{textwrap.fill(self.brief, 100)}\n\nFill in each function, then run:  pixi run grade {self.id}\nYou may import numpy, pandas, scipy and anything in seqlab.io, and add helper functions of your own.\n"""\nimport numpy as np\nimport pandas as pd\n'
-        return head + "\n\n" + "\n\n".join(t.stub for t in self.tasks)
+        head = (f'"""{self.id}: {self.title}\n\n{textwrap.fill(self.brief, 100)}\n\nFill in each function, then run:  pixi run grade {self.id}\n'
+                f'The imports below are what the reference solutions use; you may import anything else in the environment, and add helper functions of your own.\n"""\nimport numpy as np\nimport pandas as pd\n')
+        return head + "\n".join(self.imports()) + ("\n" if self.imports() else "") + "\n\n" + "\n\n".join(t.stub for t in self.tasks)
 
     def task(self, points, ask, hint, check):
         def add(f):

@@ -112,3 +112,14 @@ def test_panel_never_overwrites_work_done_in_another_editor(tmp_path, monkeypatc
     typed = shown + "\n# typed in the notebook\n"
     panel.result("P22", SimpleNamespace(value=dict(code=typed, grade=True)))
     assert f.read_text(encoding="utf-8") == typed and (tmp_path / "P22.backup.py").read_text(encoding="utf-8") == outside
+
+
+@pytest.mark.parametrize("pid", sorted(PROJECTS))
+def test_reference_pasted_into_the_starter_file_earns_full_marks(pid, tmp_path, monkeypatch):
+    """What a learner does after 'show the reference': paste it under the starter file's imports. It must run as it is."""
+    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path)); project = PROJECTS[pid]; stub = project.stub()
+    assert "_" not in {n.strip()[0] for line in project.imports() for n in line.split(" import ")[-1].split(",")}     # no grader internals leak into the header
+    body = "\n\n".join(t.source[t.source.index("def "):] for t in project.tasks)
+    (tmp_path / f"{pid}.py").write_text(stub[:stub.index("\ndef ")] + "\n\n" + body + "\n", encoding="utf-8")
+    result = core.grade(pid)
+    assert result.get("earned") == project.total, result.get("error") or [(t["task"], t["message"]) for t in result["tasks"] if t["earned"] < t["points"]]
