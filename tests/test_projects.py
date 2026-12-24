@@ -82,3 +82,33 @@ def test_rv_and_loaders():
     assert abs(p23.rv_coefficient(A, 3 * A @ Q) - 1) < 1e-9                           # unchanged by rotation and scale
     X, meta = omics.load_mtbls79(); assert X.shape == (172, 2488) and meta.animal[meta.group != "QC"].nunique() == 20
     (blocks, sub), _ = omics.load_breast_tcga(); assert {k: v.shape for k, v in blocks.items()} == {"mirna": (150, 184), "mrna": (150, 200), "protein": (150, 142)}
+
+
+def test_one_hanging_function_does_not_cost_the_others(tmp_path, monkeypatch):
+    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path))
+    (tmp_path / "P22.py").write_text("import sys\ndef ppm_error(o, t):\n    return (o - t) / t * 1e6\ndef adduct_mz(m, a):\n    while True: pass\ndef carbon_count(a, b):\n    sys.exit(0)\n", encoding="utf-8")
+    result = core.grade("P22", timeout=6)
+    marks = {t["task"]: (t["earned"], t["message"]) for t in result["tasks"]}
+    assert marks["ppm_error"][0] == 1 and marks["adduct_mz"][0] == 0 and "Stopped after" in marks["adduct_mz"][1] and marks["carbon_count"][0] == 0
+
+
+def test_printing_and_syntax_errors_are_reported_cleanly(tmp_path, monkeypatch):
+    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path))
+    (tmp_path / "P22.py").write_text("print('debug \\x1e {}')\ndef ppm_error(o, t):\n    print('inside'); return (o - t) / t * 1e6\n", encoding="utf-8")
+    assert core.grade("P22")["tasks"][0]["earned"] == 1
+    (tmp_path / "P22.py").write_text("def ppm_error(o, t)\n    return 1\n", encoding="utf-8")
+    assert "SyntaxError" in core.grade("P22")["error"]
+
+
+def test_panel_never_overwrites_work_done_in_another_editor(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from seqlab.projects import panel
+    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path)); f = tmp_path / "P22.py"
+    form, _ = panel.editor("P22"); shown = panel._LOADED["P22"]
+    outside = "def ppm_error(o, t):\n    return (o - t) / t * 1e6\n"
+    f.write_text(outside, encoding="utf-8")                                           # edited in another editor; the notebook still shows the old text
+    panel.result("P22", SimpleNamespace(value=dict(code=shown, grade=True)))
+    assert f.read_text(encoding="utf-8") == outside                                   # graded as it is, not overwritten
+    typed = shown + "\n# typed in the notebook\n"
+    panel.result("P22", SimpleNamespace(value=dict(code=typed, grade=True)))
+    assert f.read_text(encoding="utf-8") == typed and (tmp_path / "P22.backup.py").read_text(encoding="utf-8") == outside

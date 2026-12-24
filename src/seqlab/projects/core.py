@@ -108,20 +108,21 @@ def both(*checks):
 
 
 # ------------------------------------------------------------------ grading in a separate process
-def _grade(pid):
+def _grade(pid, only=None):
     p = PROJECTS[pid]; path = solutions() / f"{pid}.py"
     try: sys.path.insert(0, str(solutions())); ns = runpy.run_path(str(path))
     except Exception:
         kind, err, tb = sys.exc_info(); return dict(error="".join(traceback.format_exception_only(kind, err)))
     out = []
     for t in p.tasks:
+        if only and t.name != only: continue
         row = dict(task=t.name, points=t.points, earned=0.0, message="", seconds=0.0); fn = ns.get(t.name); start = time.perf_counter()
         if fn is None: row["message"] = "No function with this name yet."
         else:
             try:
                 frac, msg = t.check(fn); row.update(earned=round(float(frac) * t.points, 1), message=msg)
             except NotImplementedError: row["message"] = "Not written yet."
-            except Exception:
+            except (Exception, SystemExit):
                 kind, err, tb = sys.exc_info(); own = [f for f in traceback.extract_tb(tb) if Path(f.filename).parent == solutions()]
                 row["message"] = "Your code raised: " + "".join(traceback.format_exception_only(kind, err)).strip() + (f" (line {own[-1].lineno})" if own else "")
             if fn is not None and row["earned"] == 0 and _empty(fn): row["message"] = "Not written yet."
@@ -141,11 +142,18 @@ def grade(pid: str, timeout: float = 300) -> dict:
     path = solutions() / f"{pid}.py"
     if not path.exists(): return dict(error=f"Nothing to grade yet. Start with: pixi run project {pid}")
     env = {**os.environ, "SEQLAB_SOLUTIONS": str(solutions()), "PYTHONIOENCODING": "utf-8"}
-    try: r = subprocess.run([sys.executable, "-m", "seqlab.projects", "_grade", pid], capture_output=True, text=True, encoding="utf-8", timeout=timeout, env=env)
-    except subprocess.TimeoutExpired: return dict(error=f"Stopped after {timeout:.0f} seconds. Is there an endless loop?")
-    head, mark, tail = r.stdout.rpartition(MARK)
-    if not mark: return dict(error=(r.stderr or "The process ended without a result.")[-1500:])
-    result = json.loads(tail)
+    def run(only=None, limit=timeout):
+        try: r = subprocess.run([sys.executable, "-m", "seqlab.projects", "_grade", pid] + ([only] if only else []), capture_output=True, text=True, encoding="utf-8", timeout=limit, env=env)
+        except subprocess.TimeoutExpired: return dict(error=f"Stopped after {limit:.0f} seconds. Is there an endless loop?", crashed=True)
+        head, mark, tail = r.stdout.rpartition(MARK)
+        return json.loads(tail) if mark else dict(error=(r.stderr or "The process ended without a result. Does your code call exit()?")[-1500:], crashed=True)
+    result = run()
+    if result.get("crashed"):
+        rows = []                                                   # one function hung or crashed the process: grade each on its own, so that the others still count
+        for t in PROJECTS[pid].tasks:
+            one = run(t.name, min(timeout, 120))
+            rows.append(one["tasks"][0] if one.get("tasks") else dict(task=t.name, points=t.points, earned=0.0, message=one.get("error", "No result.").strip()[-400:], seconds=0.0))
+        result = dict(tasks=rows)
     if "tasks" in result:
         result["earned"] = sum(t["earned"] for t in result["tasks"]); result["total"] = PROJECTS[pid].total
         scores = solutions() / "projects.json"

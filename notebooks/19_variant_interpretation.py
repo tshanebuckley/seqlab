@@ -310,7 +310,7 @@ def _(mo):
     \text{posterior odds}=\text{prior odds}\times \prod_i \text{LR}_i ,\qquad \text{LR}:\ \text{supporting } 2.08,\ \text{moderate } 4.33,\ \text{strong } 18.7,\ \text{very strong } 350
     $$
 
-    Each step is the square of the one before ($2.08^2\approx4.33$, $4.33^2\approx18.7$, $18.7^2\approx350$), so that two moderate criteria equal one strong. Evidence for a benign effect divides instead of multiplying. With a prior probability of 0.10, a variant is called *likely pathogenic* above 0.90 and *pathogenic* above 0.99; *likely benign* below 0.10 and *benign* below 0.001.
+    Each step is the square of the one before ($2.08^2\approx4.33$, $4.33^2\approx18.7$, $18.7^2\approx350$), so that two moderate criteria equal one strong. Evidence for a benign effect divides instead of multiplying. With a prior probability of 0.10, a variant is called *likely pathogenic* from 0.90 (six points, which gives 0.8999 and is counted as reaching it) and *pathogenic* above 0.99 (ten points); *likely benign* below 0.10 and *benign* below 0.001.
     """)
 
 
@@ -343,7 +343,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(C, ev, mo, np, plt):
     _v = ev.value; _points = 8 * _v["vs"] + 4 * _v["s"] + 2 * _v["m"] + _v["p"] - _v["bp"] - 4 * _v["bs"]; _odds = _v["prior"] / (1 - _v["prior"]) * 350 ** (_points / 8); _post = _odds / (1 + _odds)
-    _label = "Pathogenic" if _post > 0.99 else "Likely pathogenic" if _post > 0.90 else "Benign" if _post < 0.001 else "Likely benign" if _post < 0.10 else "Uncertain significance"
+    _label = "Pathogenic" if _post > 0.99 else "Likely pathogenic" if _post >= 0.8995 else "Benign" if _post < 0.001 else "Likely benign" if _post < 0.10 else "Uncertain significance"
     _fig, _ax = plt.subplots(figsize=(9.5, 2.4)); _pts = np.arange(-12, 17); _pp = _v["prior"] / (1 - _v["prior"]) * 350 ** (_pts / 8); _pp = _pp / (1 + _pp)
     _ax.plot(_pts, _pp, "o-", color=C["grey"], ms=3); _ax.plot(_points, _post, "o", color=C["orange"], ms=11)
     for _t, _n in ((0.99, "pathogenic"), (0.90, "likely pathogenic"), (0.10, "likely benign"), (0.001, "benign")): _ax.axhline(_t, color=C["light"], lw=0.8); _ax.text(16.3, _t, _n, fontsize=7, va="center")
@@ -382,7 +382,7 @@ def _(mo):
     \text{maximum credible allele frequency}=\frac{\text{prevalence}\times\text{largest share of cases due to one variant}}{2\times\text{penetrance}}
     $$
 
-    The 2 is there because each person carries two alleles. For a recessive disease, patients need two alleles, so the bound is on the square root: $\sqrt{\text{prevalence}\times\text{share}/\text{penetrance}}$ in the simplest case of one gene. Then ask whether the count seen in a population database is compatible with that frequency, allowing for sampling: the largest count expected with 95% probability is a Poisson quantile.
+    The 2 is there because each person carries two alleles. For a recessive disease, patients need two alleles, so the frequency enters squared and the bound takes a square root: $\text{share}\times\sqrt{\text{prevalence}/\text{penetrance}}$ in the simplest case of one gene. Then ask whether the count seen in a population database is compatible with that frequency, allowing for sampling: the largest count expected with 95% probability is a Poisson quantile.
     """)
 
 
@@ -402,7 +402,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(C, af, mo, np, plt, stats):
     _a = af.value; _prev = 10 ** _a["prev"]; _an = 10 ** _a["an"]
-    _max = _prev * _a["share"] / (2 * _a["pen"]) if _a["mode"] == "dominant" else np.sqrt(_prev * _a["share"] / _a["pen"])
+    _max = _prev * _a["share"] / (2 * _a["pen"]) if _a["mode"] == "dominant" else _a["share"] * np.sqrt(_prev / _a["pen"])
     _ac = int(stats.poisson.ppf(0.95, _an * _max)); _fig, _ax = plt.subplots(figsize=(8, 2.8)); _k = np.arange(0, max(_ac * 2, 12))
     _ax.bar(_k, stats.poisson.pmf(_k, _an * _max), color=[C["blue"] if k <= _ac else C["orange"] for k in _k]); _ax.set(xlabel=f"Copies seen among {_an:,.0f} alleles", ylabel="Probability", title="If the variant were at its maximum credible frequency")
     mo.vstack([mo.hstack([mo.stat(f"{_max:.2e}", label="Maximum credible allele frequency"), mo.stat(str(_ac), label="Largest compatible count (95%)"), mo.stat(f"1 in {1 / (2 * _max * (1 - _max)):,.0f}" if _max < 0.5 else "-", label="Carriers at that frequency (2pq)")], justify="start", gap=2), _fig,

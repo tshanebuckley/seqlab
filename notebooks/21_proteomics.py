@@ -95,7 +95,7 @@ def _(mo, ui):
         "mz": dict(tex=r"\frac{m}{z}=\frac{\tangle{mass}+\tangle{z}\cdot 1.007276}{\tangle{z}}", symbol=r"m/z", fn=lambda mass, z: (mass + z * 1.007276) / z, label="where the peptide appears"),
         "iso": dict(tex=r"\Delta_{\text{isotope}}=\frac{1.00335}{\tangle{z}}", symbol=r"\Delta", fn=lambda z: 1.00335 / z, label="spacing of its isotope peaks"),
         "ppm": dict(tex=r"\text{ppm}=10^6\cdot\frac{\tangle{obs}-\use{mz}}{\use{mz}}", symbol=r"\text{ppm}", fn=lambda obs, mz: 1e6 * (obs - mz) / mz, label="error of an observed peak"),
-    }, dict(mass=ui.num(1162.6234, 500, 3000, 0.0001, "M", "neutral mass (LVNELTEFAK)", 4), z=ui.num(2, 1, 4, 1, "z", "charge"), obs=ui.num(582.3220, 200, 1500, 0.0005, r"m_{obs}", "observed m/z", 4)))
+    }, dict(mass=ui.num(1162.6234, 500, 3000, 0.0001, "M", "neutral mass (LVNELTEFAK)", 4), z=ui.num(2, 1, 4, 1, "z", "charge"), obs=ui.num(582.3300, 200, 1500, 0.0005, r"m_{obs}", "observed m/z", 4)))
     mo.vstack([mo.md("**From mass to peak to error.** Drag the observed value until the error is within 10 ppm. Then change the charge: the same peak is now far off, which is why the charge must be read from the isotope spacing first."), _view])
 
 

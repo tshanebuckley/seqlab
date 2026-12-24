@@ -54,7 +54,11 @@ def _(live):
 
     def ask(url, params=None, as_json=True):
         """One GET request through the cache. Shows what was asked, so that the address is never hidden."""
-        text = api.get(url, params, live=live.value)
+        try: text = api.get(url, params, live=live.value)
+        except LookupError: raise
+        except Exception as problem:                                   # the service is down, blocked or changed: say so and carry on with the saved answer
+            print(f"Live request failed ({type(problem).__name__}: {str(problem)[:120]}). Showing the saved answer for {api.full_url(url, params)[:90]}")
+            text = api.get(url, params, live=False)
         return json.loads(text) if as_json else text
 
     api.full_url("https://www.ebi.ac.uk/ena/portal/api/filereport", dict(accession="PRJNA276699", result="read_run", format="tsv"))

@@ -67,8 +67,12 @@ class Quiz(anywidget.AnyWidget):
 
 
 def quiz(question: str, options: list[str], answer: int, why: str):
-    """`answer` is the 0-based index of the correct option."""
-    return mo.ui.anywidget(Quiz(question=question, options=options, answer=answer, why=why))
+    """`answer` is the 0-based index of the correct option. The options are shown in a fixed shuffled order,
+    so that the position of the right answer carries no information."""
+    import hashlib
+    import random
+    order = list(range(len(options))); random.Random(int(hashlib.sha1(question.encode()).hexdigest()[:8], 16)).shuffle(order)
+    return mo.ui.anywidget(Quiz(question=question, options=[options[i] for i in order], answer=order.index(answer), why=why))
 
 
 def analyses() -> pd.DataFrame:
