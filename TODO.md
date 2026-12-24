@@ -64,3 +64,20 @@ Tracked, not started. Roughly in order of value.
 - **Read-backed phasing:** the NA12878 truth calls in the repository are mostly unphased, so there is nothing to check a phasing against.
 - **Topics not covered:** protein inference, branched trajectories, integration of batches, CITE-seq and multiome, base modifications, spatial segmentation and deconvolution.
 - SuSiE here uses a fixed prior and a simple noise estimate; its 95% sets held the planted variant 92% of the time in the notebook's check.
+
+## Eighth round (done)
+
+- **Notebook 33 with project P33:** CITE-seq (two real 10x runs, 14 shared antibodies) and the integration of the two runs, judged with protein gates as labels that do not come from RNA. Covers two of the open topics.
+- **Notebook 34 with project P34:** protein inference on the real CPTAC peptide table, decoys included.
+
+## Still open after the eighth round
+
+- **Notebook 20** (ambient RNA, empty droplets): needs a raw 10x matrix from cf.10xgenomics.com, blocked in the workspace where this was built.
+- **Notebook 26** (read pairs): the NA12878 reads in the repository hold no structural variant (two pairs with abnormal spacing in 52,000 reads). Still simulated.
+- **Notebook 29** (phosphosite spectra, DIA): no small real data found. Still simulated.
+- **Read-backed phasing:** no phased truth in the repository.
+- **Spatial deconvolution:** data found but not built. YosefLab/scVI-data holds a Slide-seq hippocampus section (6.6 MB) and a single-cell reference (40 MB).
+- **Base modifications:** data found but not built. nanoporetech/modkit's test files include a small HG002 modified-base BAM and tumour/normal methylation pileups; they come under Oxford Nanopore's own licence, to be read first.
+- **Branched trajectories:** not built; the pancreas data of notebook 27 would serve.
+- **A public mirror** needs a host of yours.
+- The mutual-nearest-neighbour correction in P33 is the simple form: it does not see a batch shift that lies within the spread of a cell type (tested).

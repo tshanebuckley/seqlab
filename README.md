@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Thirty-three interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Thirty-five interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 32 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 34 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -70,6 +70,7 @@ internet connection to draw; without one, open the text version below each.
 | 31 | [Reproducible workflows](notebooks/31_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
 | 32 | [Several causal variants, polygenic scores, Mendelian randomisation](notebooks/32_susie_scores_mr.py) | Sum of single effects, credible sets with purity, clumping and ridge scores out of sample and across populations, Wald ratio | GEUVADIS genotypes and expression |
 | 33 | [CITE-seq and the integration of batches](notebooks/33_cite_seq_integration.py) | Antibody tags against RNA, centred log-ratio, gating, mixing and purity, mutual nearest neighbours | Two 10x runs of blood cells with 14 shared antibodies |
+| 34 | [Protein inference](notebooks/34_protein_inference.py) | Shared peptides, protein groups, parsimony, error rate at the protein level, summarising peptides | CPTAC study 6 peptide table with decoys and spiked proteins |
 
 ## Algorithms: the textbook track
 
@@ -141,6 +142,7 @@ implementation, so a different but sound method earns full marks.
 | P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
 | P32 Beyond one causal variant | Single-effect regression, sum of single effects, clumping, ridge, Wald ratio, inverse-variance weighting | Planted causal variants on real genotypes |
 | P33 Proteins on the cell surface, and two batches | Centred log-ratio, mixing, purity, mutual nearest neighbours, correction | Two real runs: mixing must rise while protein-defined types stay apart |
+| P34 Which proteins were in the sample? | Unique peptides, protein groups, parsimony, protein error rate, protein ratio | Real peptide table: any cover no larger than the greedy one |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -205,7 +207,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-31 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 43 graded projects (p01.py to p32.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 45 graded projects (p01.py to p34.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

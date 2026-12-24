@@ -191,3 +191,21 @@ def test_mutual_neighbours_against_brute_force():
     cells = np.c_[r.normal(0, 1, (400, 3)), r.normal(0, 0.01, 400)]; across = np.array([0, 0, 0, 3.0]); along = np.array([0.3, 0, 0, 0])
     assert np.abs(p33.mnn_correct(cells, cells + across, 20) - cells)[:, 3].mean() < 0.1                 # a shift across the cells' spread is removed
     assert (p33.mnn_correct(cells, cells + along, 20) - cells)[:, 0].mean() > 0.2                        # a shift within their spread is not seen: the method's stated assumption
+
+
+def test_notebook_34_claims_on_real_data():
+    """Counts of proteins under three rules, the rise of the error rate from peptides to proteins, and the two summaries against the known spike-in ratio."""
+    import itertools
+    from seqlab.projects import p34
+    cover = p34.parsimonious_set(p34.TOY); assert sorted(cover) == ["A", "C", "D", "E", "G"]
+    best = min(len(c) for k in range(1, 9) for c in itertools.combinations("ABCDEFGH", k) if all(v & set(c) for v in p34.TOY.values())); assert best == len(cover)       # greedy is optimal on the toy
+    assert all(v & {"A", "B", "D", "F", "G"} for v in p34.TOY.values())                                    # the alternative named in the notebook
+    T = p34.load_peptides(); m = p34.mapping(T); u = p34.unique_counts(m); g = p34.protein_groups(m); c = p34.parsimonious_set(m)
+    assert len(T) == 11466 and T.decoy.sum() == 30 and len(u) == 1692 and len(g) == 1616 and sum(v > 0 for v in u.values()) == 1495 and len(c) == 1532 and max(map(len, g)) == 12
+    assert all(v & set(c) for v in m.values()) and sum(len(x) for x in g) == len(u)
+    real = T[~T.decoy & ~T.contaminant]; assert len({x for l in real.groups.str.split(";") for x in l}) == 1537
+    pep_rate = T.decoy.sum() / (~T.decoy).sum(); r1, r2 = (p34.protein_error_rate(T.razor.to_numpy(), T.decoy.to_numpy(), k)[2] for k in (1, 2)); assert pep_rate < 0.003 and r1 > 0.012 and r2 < 0.006
+    med, summed = [], []
+    for name, rows in real[real.spiked].groupby("razor"):
+        a, b = rows[["A1", "A2", "A3"]].to_numpy(), rows[["B1", "B2", "B3"]].to_numpy(); med.append(p34.protein_log_ratio(a, b)); sa, sb = np.nansum(2 ** a), np.nansum(2 ** b); summed.append(np.log2(sb / sa) if sa > 0 else np.nan)
+    assert abs(np.nanmedian(med) - p34.TRUE_LOG2_RATIO) < 0.2 and np.nanmedian(summed) - p34.TRUE_LOG2_RATIO > 0.5
