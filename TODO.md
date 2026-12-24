@@ -108,4 +108,15 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Still open after the tenth round
 
 - **Notebook 20's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run check 20`-style checks and `pixi run snapshot --update 20` on a machine that can download the file.
-- **Saved API answers:** `src/seqlab/api_cache/` (1.7 MB, 21 files) is committed so that notebooks 18 and 19 and their projects work offline and give the same numbers each time. If "no data in the repository" should cover these too, they have to be fetched on first use instead.
+- (Done in the eleventh round: saved API answers are no longer in the repository.)
+
+## Eleventh round (done)
+
+- **Web answers are fetched on first use** into `data/api_cache/` and never stored in the repository (`src/seqlab/api_cache/` is gone). `src/seqlab/api_requests.json` lists the 19 requests the course makes; `pixi run download` fetches them in advance and `pixi run test-data` checks that each still answers.
+- Checked on the user's computer with live answers: the graders of P18 and P19 give full marks to the references, and the numbers that the tests assert for notebooks 19 and 26 were the same as before (December 2026).
+- Tests that depend on ClinVar counts now check ranges, and the pinned-value tool reports a difference in notebooks 18, 19 and 26 as a note, not a failure.
+
+## Still open after the eleventh round
+
+- In the cloud workspace none of the web services answered for the reachability tests (they are skipped there); run `pixi run test-data` on an ordinary network.
+- Notebook 20's real-data section: still to be run as a notebook on the real file (`pixi run snapshot --update 20`).

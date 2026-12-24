@@ -84,3 +84,35 @@ def test_notebook_20_claims_on_the_real_raw_matrix():
         m = held[(total[held] >= lo) & (total[held] <= hi)][:3000]; d = np.asarray(counts[m].todense(), float); p = p20.ambient_test(d, soup); return (p < 0.05).mean(), np.median((d[:, mito].sum(1) / d.sum(1))[p < 0.05])
     small, large = rejected(5, 10), rejected(51, 100); assert small[0] < 0.07 and large[0] > 0.75 and large[1] > 0.8 and abs(soup[mito].sum() - 0.096) < 0.01
     between = (total > 100) & ~called; d = np.asarray(counts[between].todense(), float); assert between.sum() == 143 and np.median(d[:, mito].sum(1) / d.sum(1)) > 0.8
+
+
+def test_web_answers_are_fetched_once_into_the_data_folder_and_none_is_in_the_repository(tmp_path, monkeypatch):
+    from seqlab import api
+    assert not [f for f in _tracked() if "api_cache" in f] and not (REPO / "src" / "seqlab" / "api_cache").exists()
+    assert REPO / "data" in api.LOCAL.parents or "SEQLAB_DATA" in __import__("os").environ
+    monkeypatch.setattr(api, "LOCAL", tmp_path / "api_cache"); asked = []
+    def answer(url, params, pause, headers, limit=None): asked.append(url); return "first answer" if len(asked) == 1 else "second answer"
+    monkeypatch.setattr(api, "_ask", answer)
+    assert api.get("https://example.org/x", dict(a=1)) == "first answer" and api.get("https://example.org/x", dict(a=1)) == "first answer" and len(asked) == 1     # not asked again
+    assert [f.name for f in (tmp_path / "api_cache").iterdir()] == [api.cache_name("https://example.org/x", dict(a=1))]
+    assert api.get("https://example.org/x", dict(a=1), live=True) == "second answer" and api.get("https://example.org/x", dict(a=1)) == "second answer"               # live=True replaces the copy
+    def down(*a, **k): raise OSError("no network")
+    monkeypatch.setattr(api, "_ask", down)
+    assert api.get("https://example.org/x", dict(a=1)) == "second answer"                                                                                           # a saved answer needs no network
+    with pytest.raises(LookupError, match="did not answer"): api.get("https://example.org/never-seen")
+    assert len(list((tmp_path / "api_cache").iterdir())) == 1                                                                                                       # a failed request saves nothing
+
+
+def _requests():
+    from seqlab import api
+    return api.requests_used()
+
+
+@pytest.mark.network
+@pytest.mark.parametrize("request_", _requests(), ids=lambda r: r["url"].split("/")[2] + ":" + str(sorted(r["params"].items()))[:40])
+def test_each_web_request_of_the_course_still_answers(request_):
+    """Fails when a service says the request no longer exists; skipped when this machine gets no answer at all."""
+    from seqlab import api
+    r = api.reachable(request_["url"], request_["params"] or None, request_.get("headers"))
+    if r["state"] == "unreachable": pytest.skip(f"no answer from this machine ({r['reason']})")
+    assert r["state"] == "ok", f"{api.full_url(request_['url'], request_['params'] or None)}: {r['reason']}"

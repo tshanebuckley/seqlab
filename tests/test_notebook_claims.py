@@ -1,4 +1,5 @@
-"""Numbers quoted in the prose of notebooks 18 to 23. If data or code change, these fail and the text must be revisited."""
+"""Numbers quoted in the prose of notebooks 18 to 23. If data or code change, these fail and the text must be revisited.
+Notebooks 18 and 19 read web services whose databases are updated: their numbers are checked as ranges."""
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -20,15 +21,16 @@ def test_notebook_19_variant_numbers():
     snv = cv[cv.type == "single nucleotide variant"].copy(); snv["cons"] = [p19.snv_consequence(int(p), r, a, *m) for p, r, a in zip(snv.pos, snv.ref, snv.alt)]
     path = snv.clinSign.str.contains("athogenic") & ~snv.clinSign.str.contains("onflicting"); benign = snv.clinSign.str.contains("enign")
     mis = snv[snv.cons == "missense variant"]
-    assert len(mis) == 477 and path[mis.index].sum() == 108 and benign[mis.index].sum() == 20
-    assert path[snv.cons == "synonymous variant"].sum() == 3 and path[snv.cons == "intron variant"].sum() == 14
+    # ClinVar is updated, so these are ranges around the values of December 2026 (477, 108, 20; 3 and 14; 0.17; 0.75; 9)
+    assert 430 <= len(mis) <= 560 and 90 <= path[mis.index].sum() <= 140 and 12 <= benign[mis.index].sum() <= 40
+    assert path[snv.cons == "synonymous variant"].sum() <= 8 and 8 <= path[snv.cons == "intron variant"].sum() <= 30
     coding = snv[snv.cons.isin(["missense variant", "synonymous variant", "nonsense", "initiator codon variant", "stop lost"])]
-    assert round((coding.cons[path[coding.index]] == "nonsense").mean(), 2) == 0.17
+    assert 0.12 <= (coding.cons[path[coding.index]] == "nonsense").mean() <= 0.24
     ph = pd.DataFrame(api.get_json("https://api.genome.ucsc.edu/getData/track", dict(track="phyloP100way", genome="hg38", chrom="chr11", start=5225400, end=5227100))["phyloP100way"]).set_index("start").value
     a, b = mis.pos[path[mis.index]].map(ph).dropna(), mis.pos[benign[mis.index]].map(ph).dropna()
-    assert round(stats.mannwhitneyu(a, b).statistic / len(a) / len(b), 2) == 0.75
+    assert 0.65 <= stats.mannwhitneyu(a, b).statistic / len(a) / len(b) <= 0.85
     non = snv[snv.cons == "nonsense"]; c = np.array([p19.coding_position(int(p), *m[2:]) for p in non.pos])
-    assert (c > 265).sum() == 9 and set(c[non.phenotypeList.str.contains("ominant").to_numpy()]) <= set(c[c > 265])
+    assert 6 <= (c > 265).sum() <= 14 and set(c[non.phenotypeList.str.contains("ominant").to_numpy()]) <= set(c[c > 265])
     odds = lambda pts, prior=0.1: prior / (1 - prior) * 350 ** (pts / 8)
     assert round(odds(3) / (1 + odds(3)), 2) == 0.50 and odds(6) / (1 + odds(6)) >= 0.8995 and odds(10) / (1 + odds(10)) > 0.99 and odds(-7) / (1 + odds(-7)) < 0.001
 

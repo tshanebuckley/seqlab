@@ -19,5 +19,10 @@ if __name__ == "__main__":
         r = data.reachable(name); count[r["state"]] = count.get(r["state"], 0) + 1
         if r["state"] != "ok" or len(names) <= 20: print(f"{r['state']:12s} {name:28s} {r['reason']}", flush=True)
         time.sleep(0.2)
-    print("\n" + ", ".join(f"{v} {k}" for k, v in sorted(count.items())) + f" of {len(names)} datasets.")
+    if not sys.argv[1:]:
+        from seqlab import api
+        for r in api.requests_used():
+            s = api.reachable(r["url"], r["params"] or None, r.get("headers")); count[s["state"]] = count.get(s["state"], 0) + 1; names.append(r["url"])
+            if s["state"] != "ok": print(f"{s['state']:12s} {api.full_url(r['url'], r['params'] or None)[:90]}  {s['reason']}", flush=True)
+    print("\n" + ", ".join(f"{v} {k}" for k, v in sorted(count.items())) + f" of {len(names)} datasets and web requests.")
     sys.exit(1 if count.get("gone") or count.get("changed") else 0)

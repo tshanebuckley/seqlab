@@ -54,7 +54,7 @@ internet connection to draw; without one, open the text version below each.
 | 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
 | 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
 | 17 | [Can you trust it?](notebooks/17_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
-| 18 | [Public data APIs](notebooks/18_public_data_apis.py) | Requests, coordinates, paging, structures | ENA, NCBI, UCSC, UniProt, GTEx, PDB, PRIDE, MetaboLights (saved answers) |
+| 18 | [Public data APIs](notebooks/18_public_data_apis.py) | Requests, coordinates, paging, structures | ENA, NCBI, UCSC, UniProt, GTEx, PDB, PRIDE, MetaboLights (fetched on first use) |
 | 19 | [Variant interpretation](notebooks/19_variant_interpretation.py) | Codons, HGVS, NMD, conservation, Bayes for evidence, frequency bound | ClinVar records and structure of HBB |
 | 20 | [Single-cell clean-up](notebooks/20_single_cell_cleanup.py) | Poisson doublet rate, simulated doublets, mixture model for ambient RNA | PBMC 3k (contamination simulated) |
 | 21 | [Proteomics](notebooks/21_proteomics.py) | Masses, digestion, b and y ions, target-decoy FDR, moderated t | BSA LC-MS/MS run, CPTAC spike-in |
@@ -127,8 +127,8 @@ implementation, so a different but sound method earns full marks.
 | P15 Turnover and translation | Half-life, labelling fraction, three-base periodicity, translation efficiency | Reference on simulated series |
 | P16 Screens and eQTLs | Guide fold changes, gene scores, regression test, permutation p, allelic imbalance | Reference; regression checked against statsmodels |
 | P17 Can you trust it? | Binomial thinning, Gini coefficient, strand bias, variance inflation | Statistical properties of your downsampling |
-| P18 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Saved answers of six services |
-| P19 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on 1,448 HBB variants |
+| P18 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Answers of six services, fetched on first use |
+| P19 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on its HBB variants (about 1,450) |
 | P20 Clean a single-cell dataset | Doublet simulation and score, ambient estimate and removal | Planted doublets and added soup in real cells |
 | P21 Identify and quantify proteins | Peptide mass, digestion, fragments, matching, FDR threshold, spike-in analysis | Real spectra; spiked proteins found and yeast proteins wrongly called |
 | P22 Quality control in metabolomics | ppm, adducts, carbon count, RSD, PQN, batch correction, per-animal test | QC precision reached on 172 real runs |
@@ -189,10 +189,9 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   the sentences built from them, with those recorded in `tests/snapshots/`. A difference means data or code changed what a
   notebook says. After an intended change, record again with `pixi run snapshot --update`. Recorded on Linux.
 - Open items are listed in [TODO.md](TODO.md).
-- **Notebook 18 runs from saved answers.** Its live switch is off by default. The answers of ENA, NCBI, UniProt, GTEx, the Protein
-  Data Bank and AlphaFold DB were fetched with the notebook's own code. The UCSC, PRIDE and MetaboLights answers were fetched
-  through other tools and saved, so the notebook's live calls to those three are **untested**, as are the examples for Ensembl,
-  ENCODE, gnomAD, GDC and CELLxGENE, which are marked as such.
+- **Notebooks 18, 19 and 26 ask web services.** Each answer is fetched on first use and kept in `data/api_cache/`; nothing is
+  stored in the repository. Later runs use the saved copies. Databases are updated, so counts can drift between downloads.
+  Every service answered as expected from an ordinary network in December 2026; the CELLxGENE example is the only one not checked.
   `pixi run test-live` asks every one of these services for real from your machine, one small request each, and prints which
   calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
 - **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
@@ -210,7 +209,7 @@ notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-3
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
 src/seqlab/projects/  the 46 graded projects (p01.py to p35.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
-src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
+src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts
 workflows/   the RNA-seq steps as a Snakemake workflow

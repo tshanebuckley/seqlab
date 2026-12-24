@@ -286,9 +286,11 @@
 [
 "03",
 "147",
-"1,837",
+"1,800",
 "3,000",
-"18"
+"1,837",
+"2026",
+"18,"
 ]
 ],
 "text: Our consequence agrees with ClinVar's ow": [
@@ -348,8 +350,7 @@
 "2",
 "3",
 "3",
-"2.",
-"1,534"
+"2."
 ]
 ],
 "text: The order makes biological sense: Splice": [

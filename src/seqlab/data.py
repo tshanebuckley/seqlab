@@ -128,6 +128,10 @@ def main() -> None:
     names = sys.argv[1:] or list(registry().index)
     for i, n in enumerate(names, 1):
         print(f"[{i}/{len(names)}] {n}: {fetch(n)}")
+    if not sys.argv[1:]:
+        from . import api
+        for i, r in enumerate(api.requests_used(), 1):
+            api.get(r["url"], r["params"] or None, headers=r.get("headers")); print(f"[answer {i}/{len(api.requests_used())}] {api.full_url(r['url'], r['params'] or None)[:100]}")
 
 
 if __name__ == "__main__":

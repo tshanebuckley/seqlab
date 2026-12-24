@@ -95,6 +95,8 @@ if __name__ == "__main__":
             f.write_text(json.dumps(stable, indent=0, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8"); print(f"saved {nb.name:46s} {len(stable):4d} values pinned, {len(now) - len(stable)} left out as not repeatable", flush=True); continue
         if not f.exists(): print(f"FAIL {nb.name}: no snapshot yet. Run: pixi run snapshot --update {key}"); bad += 1; continue
         old = json.loads(f.read_text(encoding="utf-8")); diff = [k for k, v in old.items() if k not in now or not same(v, now[k], rtol)]
-        bad += bool(diff); print(f"{'FAIL' if diff else 'ok  '} {nb.name:46s} {len(old) - len(diff)} of {len(old)} pinned values unchanged", flush=True)
+        drifts = bool(re.search(r"from seqlab import [^\n]*\bapi\b", nb.read_text(encoding="utf-8")))
+        word = "ok  " if not diff else "note" if drifts else "FAIL"; bad += bool(diff) and not drifts
+        print(f"{word} {nb.name:46s} {len(old) - len(diff)} of {len(old)} pinned values unchanged" + (" (this notebook reads web services whose databases are updated: check the differences, then --update)" if diff and drifts else ""), flush=True)
         for k in diff[:8]: print(f"       {k}: was {json.dumps(old[k], ensure_ascii=False)[:150]}\n       {' ' * len(k)}  now {json.dumps(now.get(k, 'missing'), ensure_ascii=False)[:150]}")
     sys.exit(bool(bad))

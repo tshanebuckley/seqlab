@@ -1,0 +1,144 @@
+[
+ {
+  "url": "https://alphafold.ebi.ac.uk/api/prediction/P68871",
+  "params": {}
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/getData/track",
+  "params": {
+   "track": "phyloP100way",
+   "genome": "hg38",
+   "chrom": "chr11",
+   "start": 5225400,
+   "end": 5227100
+  }
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/getData/track",
+  "params": {
+   "track": "clinvarMain",
+   "genome": "hg38",
+   "chrom": "chr11",
+   "start": 5225000,
+   "end": 5228000
+  }
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/getData/track",
+  "params": {
+   "track": "ncbiRefSeqSelect",
+   "genome": "hg38",
+   "chrom": "chr11",
+   "start": 5225000,
+   "end": 5228000
+  }
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/getData/track",
+  "params": {
+   "track": "clinvarCnv",
+   "genome": "hg38",
+   "chrom": "chr11",
+   "start": 5200000,
+   "end": 5320000
+  }
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/getData/track",
+  "params": {
+   "track": "ncbiRefSeqSelect",
+   "genome": "hg38",
+   "chrom": "chr11",
+   "start": 5200000,
+   "end": 5320000
+  }
+ },
+ {
+  "url": "https://api.genome.ucsc.edu/list/chromosomes",
+  "params": {
+   "genome": "hg38"
+  }
+ },
+ {
+  "url": "https://data.rcsb.org/rest/v1/core/entry/4HHB",
+  "params": {}
+ },
+ {
+  "url": "https://data.rcsb.org/rest/v1/core/polymer_entity/4HHB/2",
+  "params": {}
+ },
+ {
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi",
+  "params": {
+   "db": "nuccore",
+   "id": "NC_000011.10",
+   "seq_start": 5225001,
+   "seq_stop": 5228000,
+   "rettype": "fasta",
+   "retmode": "text"
+  }
+ },
+ {
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi",
+  "params": {
+   "db": "clinvar",
+   "term": "HBB[gene] AND \"pathogenic\"[Clinical significance] AND \"single nucleotide variant\"[Type of variation]",
+   "retmax": 20,
+   "retmode": "json"
+  }
+ },
+ {
+  "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esummary.fcgi",
+  "params": {
+   "db": "clinvar",
+   "id": "5036841,5008196,4910425,4910421,4847669,4795169,4689563,4687131",
+   "retmode": "json"
+  }
+ },
+ {
+  "url": "https://files.rcsb.org/download/4HHB.pdb",
+  "params": {}
+ },
+ {
+  "url": "https://gtexportal.org/api/v2/expression/medianGeneExpression",
+  "params": {
+   "gencodeId": "ENSG00000229807.10",
+   "datasetId": "gtex_v8"
+  }
+ },
+ {
+  "url": "https://rest.uniprot.org/uniprotkb/P68871.json",
+  "params": {}
+ },
+ {
+  "url": "https://rest.uniprot.org/uniprotkb/search",
+  "params": {
+   "query": "gene_exact:HBB AND organism_id:9606 AND reviewed:true",
+   "fields": "accession,id,gene_names,length,mass",
+   "format": "tsv"
+  }
+ },
+ {
+  "url": "https://www.ebi.ac.uk/ena/portal/api/filereport",
+  "params": {
+   "accession": "PRJNA276699",
+   "result": "read_run",
+   "fields": "run_accession,sample_title,library_strategy,read_count,base_count,fastq_bytes,fastq_ftp",
+   "format": "tsv"
+  }
+ },
+ {
+  "url": "https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79",
+  "params": {},
+  "headers": {
+   "Accept": "application/json"
+  }
+ },
+ {
+  "url": "https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001",
+  "params": {},
+  "headers": {
+   "Accept": "application/json"
+  }
+ }
+]

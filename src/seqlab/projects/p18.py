@@ -15,7 +15,7 @@ ENA_FIELDS = "run_accession,sample_title,library_strategy,read_count,base_count,
 CLINVAR_TERM = 'HBB[gene] AND "pathogenic"[Clinical significance] AND "single nucleotide variant"[Type of variation]'
 
 P = project("P18", "From an accession to data",
-            "A paper gives you the accession PRJNA276699 and a gene, HBB. Using only saved answers from ENA, NCBI, UCSC, GTEx and the Protein Data Bank, "
+            "A paper gives you the accession PRJNA276699 and a gene, HBB. Using answers from ENA, NCBI, UCSC, GTEx and the Protein Data Bank (fetched once and kept in data/api_cache), "
             "write the small functions that every data-fetching script needs: build a request, read a table, convert coordinates, pick records out of JSON, "
             "and measure something in a structure. The grader uses real answers from each service, so nothing needs the network.", "18_public_data_apis")
 

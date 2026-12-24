@@ -36,13 +36,13 @@ def _(mo):
     mo.md(r"""
     Every analysis in this course began with a file somebody else deposited. This notebook shows how to ask the archives for such files and records from code. You need no client library: an API call is an ordinary web address.
 
-    **How this notebook runs.** Every answer shown here was saved when the notebook was written and is shipped in `src/seqlab/api_cache/`, so the notebook works offline and always shows the same thing. Turn on the switch below to ask the services themselves; new answers are saved in `data/api_cache/`.
+    **How this notebook runs.** The first time it runs, every answer is fetched from the service itself and saved in `data/api_cache/`. After that the saved copies are used and the services are not asked again, so the notebook then works offline. Nothing is kept in the repository. Turn on the switch below to ask the services again and replace the saved copies. Databases are updated, so counts shown here can differ slightly from one download to the next.
     """)
 
 
 @app.cell
 def _(mo):
-    live = mo.ui.switch(value=False, label="Ask the live services (needs a network)")
+    live = mo.ui.switch(value=False, label="Ask the services again (replaces the saved answers)")
     live
     return (live,)
 
@@ -56,8 +56,8 @@ def _(live):
         """One GET request through the cache. Shows what was asked, so that the address is never hidden."""
         try: text = api.get(url, params, live=live.value)
         except LookupError: raise
-        except Exception as problem:                                   # the service is down, blocked or changed: say so and carry on with the saved answer
-            print(f"Live request failed ({type(problem).__name__}: {str(problem)[:120]}). Showing the saved answer for {api.full_url(url, params)[:90]}")
+        except Exception as problem:                                   # the service is down, blocked or changed: say so and carry on with the saved answer, if there is one
+            print(f"The request failed ({type(problem).__name__}: {str(problem)[:120]}). Showing the saved answer for {api.full_url(url, params)[:90]}")
             text = api.get(url, params, live=False)
         return json.loads(text) if as_json else text
 
@@ -390,7 +390,7 @@ def _(mo):
     mo.md(r"""
     ## 8. PRIDE and MetaboLights: proteomics and metabolomics studies
 
-    Mass-spectrometry data have their own archives, with the same logic as SRA: a study accession (PXD… for proteomics in PRIDE, MTBLS… for metabolomics in MetaboLights), a description, and raw files. These two records were fetched once and saved:
+    Mass-spectrometry data have their own archives, with the same logic as SRA: a study accession (PXD… for proteomics in PRIDE, MTBLS… for metabolomics in MetaboLights), a description, and raw files. Their records come from the archives' own web APIs:
     """)
 
 
@@ -398,17 +398,17 @@ def _(mo):
 def _(api, mo, pd):
     pride = api.record("pride_PXD000001"); mtbls = api.record("metabolights_MTBLS79")
     mo.ui.table(pd.DataFrame([
-        {"archive": "PRIDE", "accession": pride["accession"], "title": pride["title"], "organism": ", ".join(pride["organisms"]), "instrument": ", ".join(pride["instruments"]), "samples": "", "released": pride["publication_date"]},
-        {"archive": "MetaboLights", "accession": mtbls["accession"], "title": mtbls["title"], "organism": "cow and sheep heart", "instrument": mtbls["assays"][0]["platform"], "samples": mtbls["sample_count"], "released": mtbls["release_year"]},
+        {"archive": "PRIDE", "accession": pride["accession"], "title": pride["title"], "organism": ", ".join(pride["organisms"]), "instrument": ", ".join(pride["instruments"]), "released": pride["publication_date"]},
+        {"archive": "MetaboLights", "accession": mtbls["accession"], "title": mtbls["title"], "organism": "cow and sheep heart", "instrument": mtbls["assays"][0]["platform"], "released": mtbls["release_year"]},
     ]), selection=None, show_column_summaries=False, wrapped_columns=["title"])
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    MTBLS79 is the study analysed in notebook 22. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). **Those two addresses were not run from the machine this course was written on** (its network did not allow them directly), so treat them as starting points and check them against the archives' documentation.
+    MTBLS79 is the study analysed in notebook 22. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). Both answered from an ordinary network in December 2026 (`pixi run test-live`).
 
-    **How the UCSC calls were tested.** The saved UCSC answers were fetched through a separate tool and stored in the layout of UCSC's API. The notebook's own three track calls were then run live once, and gave the same rows; the `list/chromosomes` call was not run live.
+    **How these calls were tested.** Every service in this notebook, UCSC's `list/chromosomes` call included, answered as expected from an ordinary network in December 2026. `pixi run test-live` repeats that check, and `pixi run test-data` asks each address whether it still answers.
 
     ## 9. Services to know that could not be tested here
 
@@ -453,7 +453,7 @@ def _(mo):
     | What does this protein look like? | RCSB PDB; AlphaFold DB | none | yes |
     | Which experiments measured this factor in this cell type? | ENCODE | none | no |
     | Tumour data | GDC | token for controlled data | no |
-    | Proteomics and metabolomics studies | PRIDE; MetaboLights | none | records saved through a plugin |
+    | Proteomics and metabolomics studies | PRIDE; MetaboLights | none | project and study records as JSON |
     | Single-cell atlases | CELLxGENE Census | none | no |
 
     Human reads and genotypes are often **controlled access** (dbGaP, EGA): the metadata are public, the data need an application. No amount of scripting changes that.

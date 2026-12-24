@@ -34,9 +34,9 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebook 03 ended with a list of variants. This notebook asks what each one **does**. The example throughout is HBB, the β-globin gene: small (three exons, 147 codons), on the minus strand (so every strand mistake shows), and the best-studied disease gene there is, with 1,837 ClinVar records in a window of 3,000 bases.
+    Notebook 03 ended with a list of variants. This notebook asks what each one **does**. The example throughout is HBB, the β-globin gene: small (three exons, 147 codons), on the minus strand (so every strand mistake shows), and the best-studied disease gene there is, with more than 1,800 ClinVar records in a window of 3,000 bases (1,837 in December 2026; the number grows).
 
-    All data come from the saved answers of notebook 18: the gene model and ClinVar rows from the UCSC Genome Browser (which serves NCBI RefSeq and ClinVar), the sequence from NCBI, conservation from UCSC, the structure from the Protein Data Bank.
+    All data come from the web services of notebook 18, fetched on first use and then kept in `data/api_cache/`: the gene model and ClinVar rows from the UCSC Genome Browser (which serves NCBI RefSeq and ClinVar), the sequence from NCBI, conservation from UCSC, the structure from the Protein Data Bank.
     """)
 
 
@@ -110,7 +110,7 @@ def _(mo):
 
     ## 2. Every ClinVar single-base change in HBB, classified
 
-    `p19.snv_consequence` is the function you will write in the project. Applied to all 1,534 single-base records:
+    `p19.snv_consequence` is the function you will write in the project. Applied to every single-base record:
     """)
 
 
