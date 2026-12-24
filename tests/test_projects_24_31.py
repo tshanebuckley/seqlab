@@ -209,3 +209,19 @@ def test_notebook_34_claims_on_real_data():
     for name, rows in real[real.spiked].groupby("razor"):
         a, b = rows[["A1", "A2", "A3"]].to_numpy(), rows[["B1", "B2", "B3"]].to_numpy(); med.append(p34.protein_log_ratio(a, b)); sa, sb = np.nansum(2 ** a), np.nansum(2 ** b); summed.append(np.log2(sb / sa) if sa > 0 else np.nan)
     assert abs(np.nanmedian(med) - p34.TRUE_LOG2_RATIO) < 0.2 and np.nanmedian(summed) - p34.TRUE_LOG2_RATIO > 0.5
+
+
+def test_notebook_35_claims_on_real_data():
+    """Poisson beats least squares at every depth; the beads are cerebellum by their genes; a hippocampal reference calls them interneurons; oligodendrocytes form regions."""
+    from seqlab.projects import p35
+    d = p35.load_spatial(); M = p35.type_profiles(d["cells"], d["types"]); names = list(np.unique(d["types"]))
+    Y, W = p35.mixtures(d["cells"], d["types"], M, 40, 60, 3); assert np.allclose(p35.fit_all(Y, M), [p35.poisson_weights(y.astype(float), M) for y in Y], atol=1e-8)
+    errors = []
+    for depth in (15, 60, 500):
+        Y, W = p35.mixtures(d["cells"], d["types"], M, 200, depth, 2); a = np.abs(p35.fit_all(Y, M) - W).sum(1).mean() / 2; b = np.abs(np.array([p35.nnls_weights(y.astype(float), M) for y in Y]) - W).sum(1).mean() / 2; errors.append(a); assert a < b - 0.08
+    assert errors[0] > 0.3 and errors[1] < 0.25 and errors[2] > 0.1                                        # rough at a real bead's depth, and a floor that depth does not remove
+    level = dict(zip(d["all_genes"], zip(d["bead_level"], d["reference_level"])))
+    assert all(level[g][0] > 2 and level[g][1] < 2 for g in ("Pcp2", "Car8", "Ppp1r17", "Cbln3")) and level["Ttr"][0] > 20 and level["Ttr"][1] < 1
+    ok = d["beads"].sum(1) >= 30; Wb = p35.fit_all(d["beads"][ok], M); top = np.array(names)[Wb.argmax(1)]; share = {t: (top == t).mean() for t in names}
+    assert max(share, key=share.get) == "Interneuron" and share["Interneuron"] > 0.25 and int(np.median(d["beads"].sum(1))) == 15
+    k = names.index("Oligodendrocyte"); assert p35.neighbour_correlation(d["xy"][ok], Wb[:, k]) > 0.4 and abs(p35.neighbour_correlation(d["xy"][ok], np.random.default_rng(0).permutation(Wb[:, k]))) < 0.05
