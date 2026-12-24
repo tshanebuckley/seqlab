@@ -91,7 +91,24 @@ def _(C, load, mo, np, p20, plt, types):
 def _(mo):
     mo.md(r"""
     For this dataset (about 2,700 cells) expect roughly 2%, nearly 60 doublets, three quarters of them detectable in principle. A sample dominated by one cell type has few detectable doublets, and no method can do anything about the rest.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("How many doublets, and how many can be seen", [
+        (r"k\sim\text{Poisson}(\lambda)", "Cells fall into droplets independently, so the number in one droplet is Poisson."),
+        (r"P(0)=e^{-\lambda},\qquad P(1)=\lambda e^{-\lambda}", "Most droplets are empty, by design."),
+        (r"\frac{P(k\ge2)}{P(k\ge1)}=\frac{1-e^{-\lambda}-\lambda e^{-\lambda}}{1-e^{-\lambda}}", "Among droplets that contain cells, the share with more than one."),
+        (r"e^{-\lambda}\approx1-\lambda+\tfrac{\lambda^2}{2}\ \Rightarrow\ \frac{\lambda^2/2}{\lambda}=\frac{\lambda}{2}", "For small λ this is half of λ: doublets rise in proportion to the cells loaded."),
+        (r"P(\text{two different types})=1-\sum_i p_i^2", "Two cells drawn at random are of the same type with probability Σ pᵢ²."),
+        (r"\text{detectable doublets}\approx\frac{\lambda}{2}\left(1-\sum_i p_i^2\right)", "Only these look unusual. The rest are invisible to any method based on expression."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 2. Finding doublets by making them
 
     We do not know what a doublet looks like, but we can make some: add the counts of two random cells. Then ask of every real cell: **are your neighbours real cells or artificial doublets?** A real singlet lives among other singlets. A real doublet lives where the artificial ones fall.

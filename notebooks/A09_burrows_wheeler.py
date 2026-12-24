@@ -152,6 +152,37 @@ def _(mo, pd, query, rank_tables, sa, transform):
 
 
 @app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Backward search", [
+        (r"\text{BWT}=\text{last column of the sorted rotations}", "Sort all rotations of the text. Keep only the last letters."),
+        (r"\text{the } j\text{-th } c \text{ in Last is the } j\text{-th } c \text{ in First}", "First-last property: the copies of a letter keep their order between the two columns."),
+        (r"C[c]=\#\{\text{letters smaller than } c\},\qquad \text{rank}_c(i)=\#\{c \text{ in Last}[0..i)\}", "Two small tables: where the block of c starts in First, and how many c precede a row in Last."),
+        (r"\text{LF}(i)=C[c]+\text{rank}_c(i)", "Together they jump from a row to the row of the preceding text position."),
+        (r"lo\leftarrow C[c]+\text{rank}_c(lo),\qquad hi\leftarrow C[c]+\text{rank}_c(hi)", "Rows [lo, hi) start with the part of the pattern matched so far. Prepend one letter c and the range moves, in two look-ups."),
+        (r"\text{matches}=hi-lo", "After the last letter, the size of the range is the number of occurrences. An empty range means no match."),
+        (r"\text{time}=O(|\text{pattern}|)", "The length of the genome does not appear. That is why read mappers are fast."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    bw_step, _view = ui.play("Letters of 'ana' matched, from the right", 3, value=0, step=1, ms=1400)
+    mo.vstack([mo.md("**Search `ana` in `panamabananas$`, one letter at a time, backwards.** The marked rows are those whose rotation starts with what has been matched."), _view])
+    return (bw_step,)
+
+
+@app.cell(hide_code=True)
+def _(bw_step, mo):
+    _t, _pat = "panamabananas$", "ana"; _rot = sorted(_t[p:] + _t[:p] for p in range(len(_t))); _last = "".join(r[-1] for r in _rot); _Cc = {c: sum(x < c for x in _t) for c in set(_t)}
+    _lo, _hi, _hist = 0, len(_t), [(0, len(_t), "")]
+    for _ch in reversed(_pat): _lo, _hi = _Cc[_ch] + _last[:_lo].count(_ch), _Cc[_ch] + _last[:_hi].count(_ch); _hist.append((_lo, _hi, _ch))
+    _s = int(bw_step.value["value"]); _lo, _hi, _ch = _hist[_s]; _done = _pat[len(_pat) - _s:]
+    _rows = "\n".join(f"| {q} | {'**▶**' if _lo <= q < _hi else ''} | `{r[0]}` | `{r}` | `{r[-1]}` | {len(_t) - 1 - r.index('$') if _lo <= q < _hi and _s == len(_pat) else ''} |" for q, r in enumerate(_rot))
+    _how = "All rows match the empty pattern." if _s == 0 else f"Prepended `{_ch}`: lo = C[{_ch}] + rank({_hist[_s - 1][0]}) = {_Cc[_ch]} + {_last[:_hist[_s - 1][0]].count(_ch)} = **{_lo}**, hi = C[{_ch}] + rank({_hist[_s - 1][1]}) = {_Cc[_ch]} + {_last[:_hist[_s - 1][1]].count(_ch)} = **{_hi}**."
+    mo.md(f"Matched so far: **`{_done or '(nothing)'}`**. Rows [{_lo}, {_hi}): {_hi - _lo} match(es). {_how}\n\n| Row | | First | Rotation | Last (BWT) | Position in the text |\n|---|---|---|---|---|---|\n{_rows}")
+
+
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ## 4. A real chromosome

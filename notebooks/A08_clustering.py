@@ -101,7 +101,43 @@ def _(mo):
 
     `farthest_first` (BA8A) is one cheap fix: spread the starting centres out. k-means++ is the modern version of the same
     idea, and real software runs the whole thing ten times and keeps the best.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why Lloyd's algorithm always stops", [
+        (r"D=\frac1n\sum_{i=1}^{n}\min_{c}\lVert x_i-c\rVert^2", "Distortion: the mean squared distance from each point to its nearest centre."),
+        (r"\text{centres fixed:}\quad \text{label}_i=\arg\min_c\lVert x_i-c\rVert^2", "Assignment step. Giving each point its nearest centre makes every term as small as it can be."),
+        (r"\text{labels fixed:}\quad \frac{\partial}{\partial c}\sum_{i\in\text{cluster}}\lVert x_i-c\rVert^2=2\sum_i(c-x_i)=0\ \Rightarrow\ c=\bar x", "Update step. The mean is the point with the smallest summed squared distance."),
+        (r"D_{\text{after}}\le D_{\text{before}}", "Neither step can raise D."),
+        (r"\text{finitely many labellings}\ \Rightarrow\ \text{it stops}", "D falls or stays, and there are only finitely many ways to label the points."),
+        (r"\text{but only at a local minimum}", "Where it stops depends on where it starts. Hence several restarts, or a careful first choice of centres."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    km_step, _view = ui.play("Iteration", 10, value=0, step=1, ms=700)
+    mo.vstack([mo.md("**Watch the centres move** (simulated points, three groups). The start is deliberately bad: all three centres in one group."), _view])
+    return (km_step,)
+
+
+@app.cell(hide_code=True)
+def _(C, km_step, np, plt, ui):
+    _rng = np.random.default_rng(4); _pts = np.vstack([_rng.normal(m, 0.55, (40, 2)) for m in ((0, 0), (3, 0.5), (1.5, 2.8))]); _cs = [_pts[:3].copy()]
+    for _ in range(10):
+        _lab = ((_pts[:, None] - _cs[-1][None]) ** 2).sum(2).argmin(1); _cs.append(np.array([_pts[_lab == k].mean(0) if (_lab == k).any() else _cs[-1][k] for k in range(3)]))
+    _dist = [((_pts[:, None] - c[None]) ** 2).sum(2).min(1).mean() for c in _cs]; _s = int(km_step.value["value"]); _lab = ((_pts[:, None] - _cs[_s][None]) ** 2).sum(2).argmin(1)
+    _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.9), gridspec_kw=dict(width_ratios=[1.3, 1]))
+    for _k in range(3):
+        _ax[0].scatter(*_pts[_lab == _k].T, s=14, color=ui.CYCLE[_k]); _tr = np.array([c[_k] for c in _cs[:_s + 1]]); _ax[0].plot(*_tr.T, "-", color="k", lw=1); _ax[0].scatter(*_cs[_s][_k], marker="X", s=150, color=ui.CYCLE[_k], edgecolors="k", zorder=5)
+    _ax[0].set(title=f"Iteration {_s}: points take the colour of their nearest centre", xticks=[], yticks=[]); _ax[1].plot(_dist, "o-", color=C["grey"]); _ax[1].plot(_s, _dist[_s], "o", color=C["orange"], ms=11); _ax[1].set(xlabel="Iteration", ylabel="Distortion", title="It never goes up", ylim=(0, None)); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 2. Soft assignment
 
     Lloyd's algorithm makes a point belong entirely to one centre. If two centres are nearly equidistant, that is a

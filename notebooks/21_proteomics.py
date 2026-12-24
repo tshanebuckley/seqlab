@@ -86,7 +86,22 @@ def _(mo):
     **Accuracy** is quoted in parts per million: $\text{ppm}=10^6\,(m_\text{observed}-m_\text{theory})/m_\text{theory}$. At $m/z$ 750, 10 ppm is 0.0075.
 
     Note that cysteine is given as 160.03065, not 103.00919: samples are treated with iodoacetamide, which adds 57.02146 to every cysteine. A search that forgets this finds no cysteine-containing peptide.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    mz_map, _view = ui.formula_map({
+        "mz": dict(tex=r"\frac{m}{z}=\frac{\tangle{mass}+\tangle{z}\cdot 1.007276}{\tangle{z}}", symbol=r"m/z", fn=lambda mass, z: (mass + z * 1.007276) / z, label="where the peptide appears"),
+        "iso": dict(tex=r"\Delta_{\text{isotope}}=\frac{1.00335}{\tangle{z}}", symbol=r"\Delta", fn=lambda z: 1.00335 / z, label="spacing of its isotope peaks"),
+        "ppm": dict(tex=r"\text{ppm}=10^6\cdot\frac{\tangle{obs}-\use{mz}}{\use{mz}}", symbol=r"\text{ppm}", fn=lambda obs, mz: 1e6 * (obs - mz) / mz, label="error of an observed peak"),
+    }, dict(mass=ui.num(1162.6234, 500, 3000, 0.0001, "M", "neutral mass (LVNELTEFAK)", 4), z=ui.num(2, 1, 4, 1, "z", "charge"), obs=ui.num(582.3220, 200, 1500, 0.0005, r"m_{obs}", "observed m/z", 4)))
+    mo.vstack([mo.md("**From mass to peak to error.** Drag the observed value until the error is within 10 ppm. Then change the charge: the same peak is now far off, which is why the charge must be read from the isotope spacing first."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 2. Digestion
 
     Trypsin cuts after lysine (K) and arginine (R), but not before proline. This makes peptides of convenient size that end in a basic residue, which holds a charge. Digestion is not perfect, so searches allow one or two **missed cleavages**.
@@ -133,15 +148,15 @@ def _(data, io, mo, np):
 
 
 @app.cell
-def _(mo, ms1, tic):
-    scan_pick = mo.ui.slider(0, len(ms1) - 1, value=int(tic.argmax()), label="MS1 scan", show_value=True)
-    scan_pick
+def _(ms1, tic, ui):
+    scan_pick, _scan_view = ui.play("MS1 scan (press play to watch the peptides come off the column)", len(ms1) - 1, value=int(tic.argmax()), step=2, ms=220)
+    _scan_view
     return (scan_pick,)
 
 
 @app.cell(hide_code=True)
 def _(C, ms1, np, plt, rt1, scan_pick, tic):
-    _s = ms1[scan_pick.value]; _fig, _ax = plt.subplots(1, 3, figsize=(13.5, 3.4)); _ax[0].plot(rt1, tic, color=C["blue"], lw=0.9); _ax[0].axvline(_s["rt"] / 60, color=C["orange"]); _ax[0].set(xlabel="Retention time (min)", ylabel="Total ion current", title="Chromatogram")
+    _s = ms1[int(scan_pick.value["value"])]; _fig, _ax = plt.subplots(1, 3, figsize=(13.5, 3.4)); _ax[0].plot(rt1, tic, color=C["blue"], lw=0.9); _ax[0].axvline(_s["rt"] / 60, color=C["orange"]); _ax[0].set(xlabel="Retention time (min)", ylabel="Total ion current", title="Chromatogram")
     _ax[1].vlines(_s["mz"], 0, _s["intensity"], color=C["blue"], lw=0.7); _ax[1].set(xlabel="m/z", ylabel="Intensity", title=f"MS1 scan at {_s['rt'] / 60:.1f} min: intact peptides")
     _top = _s["mz"][_s["intensity"].argmax()]; _w = (_s["mz"] > _top - 1.2) & (_s["mz"] < _top + 3.2); _ax[2].vlines(_s["mz"][_w], 0, _s["intensity"][_w], color=C["blue"], lw=2); _d = np.diff(_s["mz"][_w][_s["intensity"][_w] > 0.1 * _s["intensity"][_w].max()])
     _ax[2].xaxis.set_major_locator(plt.MaxNLocator(4)); _ax[2].ticklabel_format(useOffset=False); _ax[2].set(xlabel="m/z", title=f"Zoom on the tallest peak ({_top:.3f})" + (f": spacing {np.median(_d):.3f}, so z ≈ {1.00335 / np.median(_d):.0f}" if len(_d) else "")); _fig
@@ -246,7 +261,24 @@ def _(mo):
     - **The database decides what can be found.** A peptide that is not in it (a variant, a modification you did not ask for, a contaminant such as keratin or the trypsin itself) is either missed or forced onto the best wrong answer.
     - **FDR at one level is not FDR at the next.** 1% wrong spectra becomes more than 1% wrong peptides and far more wrong proteins, because true matches pile onto the same proteins while false ones scatter. Each level needs its own control.
     - **Peptides are not proteins.** A peptide shared by several proteins or isoforms says only that one of them is present ("protein inference"). Results are reported for protein *groups*.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why counting decoys estimates the errors", [
+        (r"\text{best match of a spectrum}\in\{\text{correct},\ \text{random}\}", "Every spectrum gets a best match. It is either the true peptide or the best of many wrong ones."),
+        (r"P(\text{random match is a decoy})=P(\text{random match is a target})=\tfrac12", "Decoys have the same number, masses and composition as targets, so a wrong match falls on either with equal chance."),
+        (r"\#\{\text{false targets}\ge c\}\approx\#\{\text{decoys}\ge c\}=D(c)", "So the decoys above a threshold count the false targets above it."),
+        (r"\widehat{\text{FDR}}(c)=\frac{D(c)}{T(c)}", "Divide by all targets above the threshold."),
+        (r"q(s)=\min_{c\le s}\widehat{\text{FDR}}(c)", "The q-value of a match: the smallest FDR at which it would still be accepted."),
+        (r"\frac{\text{sd}(D)}{D}\approx\frac{1}{\sqrt{D}}", "D is a count. With 4 decoys the estimate is uncertain by half; with 400, by 5%. Small searches cannot have precise FDRs."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 6. Quantification: a spike-in experiment
 
     Identification says what is there. Most questions are about how much, and how it changes. In **label-free quantification** the amount of a peptide is the area under its MS1 peak as it elutes.

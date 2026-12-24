@@ -86,6 +86,38 @@ def _(V, W, best, mo, n_cols, n_rows, np, plt, row_v, row_w, table):
 
 
 @app.cell(hide_code=True)
+def _(mo, ui):
+    nw_step, _view = ui.play("Cells filled", 77, value=77, step=1, ms=110)
+    mo.vstack([mo.md("**Watch the table fill** (drag the slider to 0, then press play). Global alignment of MEANLY and PLEASANTLY with match +1, mismatch −1, gap −1. Each cell takes the best of three neighbours (orange arrows). When the table is full, the path back from the corner is the alignment."), _view])
+    return (nw_step,)
+
+
+@app.cell(hide_code=True)
+def _(C, mo, np, nw_step, plt):
+    _a, _b = "MEANLY", "PLEASANTLY"; _n = int(nw_step.value["value"]); _order = [(p, q) for p in range(len(_a) + 1) for q in range(len(_b) + 1)]; _full = np.zeros((len(_a) + 1, len(_b) + 1), int)
+    for _i, _j in _order: _full[_i, _j] = -_j if _i == 0 else -_i if _j == 0 else max(_full[_i - 1, _j - 1] + (1 if _a[_i - 1] == _b[_j - 1] else -1), _full[_i - 1, _j] - 1, _full[_i, _j - 1] - 1)
+    _show = np.full(_full.shape, np.nan)
+    for _i, _j in _order[:_n]: _show[_i, _j] = _full[_i, _j]
+    _fig, _ax = plt.subplots(figsize=(8.4, 4.6)); _ax.imshow(_show, cmap="Blues", vmin=-12, vmax=6)
+    for _i, _j in _order[:_n]: _ax.text(_j, _i, int(_full[_i, _j]), ha="center", va="center", fontsize=9)
+    if 0 < _n < len(_order):
+        _ci, _cj = _order[_n - 1]; _ax.add_patch(plt.Rectangle((_cj - 0.5, _ci - 0.5), 1, 1, fill=False, edgecolor=C["orange"], lw=2.5))
+        for _di, _dj in ((-1, -1), (-1, 0), (0, -1)):
+            if _ci + _di >= 0 and _cj + _dj >= 0: _ax.annotate("", (_cj + 0.3 * _dj, _ci + 0.3 * _di), (_cj + 0.75 * _dj, _ci + 0.75 * _di), arrowprops=dict(arrowstyle="->", color=C["orange"], lw=1.5))
+    _note = "The alignment appears when the table is full."
+    if _n == len(_order):
+        _i, _j = len(_a), len(_b); _top, _bot, _xs, _ys = "", "", [_j], [_i]
+        while _i or _j:
+            if _i and _j and _full[_i, _j] == _full[_i - 1, _j - 1] + (1 if _a[_i - 1] == _b[_j - 1] else -1): _top, _bot, _i, _j = _a[_i - 1] + _top, _b[_j - 1] + _bot, _i - 1, _j - 1
+            elif _i and _full[_i, _j] == _full[_i - 1, _j] - 1: _top, _bot, _i = _a[_i - 1] + _top, "-" + _bot, _i - 1
+            else: _top, _bot, _j = "-" + _top, _b[_j - 1] + _bot, _j - 1
+            _xs.append(_j); _ys.append(_i)
+        _ax.plot(_xs, _ys, color=C["green"], lw=3, alpha=0.6); _note = f"Score {_full[-1, -1]}:\n\n```text\n{_top}\n{_bot}\n```"
+    _ax.set_xticks(range(len(_b) + 1), ["–"] + list(_b)); _ax.set_yticks(range(len(_a) + 1), ["–"] + list(_a)); _ax.xaxis.tick_top(); _ax.spines[["top", "right"]].set_visible(True)
+    mo.vstack([_fig, mo.md(_note)])
+
+
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ## 2. Four alignments, one difference

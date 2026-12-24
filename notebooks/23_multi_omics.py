@@ -136,7 +136,24 @@ def _(mo):
     All three pairs agree far more than chance (the largest of 200 permutations is well below each observed value), and mRNA agrees best with microRNA. Note the null is about 0.1, not 0.
 
     The last column asks a sharper question. Part of the agreement exists only because both layers see the subtypes. Remove the subtype means from both and the RV drops, but stays above the null: the layers also agree about differences between tumours of the same subtype. That is the part an integration can add to what the labels already say.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("What the RV coefficient measures", [
+        (r"S_A=AA^{\top},\qquad (S_A)_{ij}=a_i\cdot a_j", "After centring the columns, AAᵀ holds the similarity of every pair of samples in layer A."),
+        (r"\langle S_A,S_B\rangle=\operatorname{tr}(S_AS_B)=\sum_{i,j}(a_i\cdot a_j)(b_i\cdot b_j)", "Two layers agree if pairs of samples that are similar in one are similar in the other."),
+        (r"\operatorname{tr}(AA^{\top}BB^{\top})=\lVert A^{\top}B\rVert_F^2", "The same number is the sum of all squared covariances between a feature of A and a feature of B."),
+        (r"\mathrm{RV}=\frac{\operatorname{tr}(S_AS_B)}{\sqrt{\operatorname{tr}(S_A^2)\operatorname{tr}(S_B^2)}}", "Divide by the sizes: a cosine between the two similarity matrices, from 0 to 1."),
+        (r"(AQ)(AQ)^{\top}=AQQ^{\top}A^{\top}=AA^{\top}", "Rotating or rescaling a layer changes nothing. Only the arrangement of the samples counts."),
+        (r"E[\mathrm{RV}\mid\text{unrelated}]>0", "Squared covariances are never negative, so unrelated layers still score above zero, more so with few samples. Hence the permutation test."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. Joint factors: one set of axes for all layers
 
     The simplest integration glues the tables side by side and runs a PCA. Two things then decide which layer dominates, and neither is biology:

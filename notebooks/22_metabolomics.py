@@ -138,7 +138,28 @@ def _(C, base_tic, lc, lc_rt, mo, np, pd, plt, target_mz, xic):
 def _(mo):
     mo.md(r"""
     For the strongest feature (427.30) the mass 18.0106 lower is present with about 8% of its height and the same peak shape: the same compound having lost water. Software that does not group such signals reports one metabolite as several "features", all perfectly correlated, which inflates the apparent number of findings in every later test. We do not know what this compound is, and mass alone will not tell us.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(base_tic, lc, mo, ui):
+    lc_scan, _view = ui.play("Scan (press play to run the chromatography)", len(lc) - 1, value=int(base_tic.argmax()), step=2, ms=220)
+    mo.vstack([mo.md("**Play the run.** Each scan is one mass spectrum; compounds appear, peak and fade as they leave the column. Notice how few scans a compound lasts, and how many peaks share a scan."), _view])
+    return (lc_scan,)
+
+
+@app.cell(hide_code=True)
+def _(C, base_tic, lc, lc_rt, lc_scan, np, plt):
+    _k = int(lc_scan.value["value"]); _s = lc[_k]; _fig, _ax = plt.subplots(1, 2, figsize=(11.5, 3.3), gridspec_kw=dict(width_ratios=[1, 1.5]))
+    _ax[0].plot(lc_rt, base_tic, color=C["blue"], lw=1); _ax[0].axvline(lc_rt[_k], color=C["orange"]); _ax[0].set(xlabel="Retention time (s)", ylabel="Total ion current", title=f"Scan {_k} at {lc_rt[_k]:.0f} s")
+    _ax[1].vlines(_s["mz"], 0, _s["intensity"], color=C["blue"], lw=0.8)
+    for _q in np.argsort(-_s["intensity"])[:3]: _ax[1].text(_s["mz"][_q], _s["intensity"][_q], f"{_s['mz'][_q]:.3f}", fontsize=7, ha="center", va="bottom")
+    _ax[1].set(xlabel="m/z", ylabel="Intensity", xlim=(200, 800), ylim=(0, None), title=f"{len(_s['mz'])} peaks"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. A study and its quality control
 
     Now a complete experiment: MetaboLights study MTBLS79 (Kirwan and colleagues, 2014), designed as a benchmark for data quality. Heart tissue of 10 cows and 10 sheep was extracted, and each extract was measured repeatedly by direct-infusion mass spectrometry (no chromatography) in eight batches. Between the biological samples, a **pooled QC sample**, a mixture of all extracts, was injected again and again.

@@ -83,6 +83,53 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Why assembly became tractable", [
+        (r"\text{node}=(k-1)\text{-mer},\qquad \text{edge}=k\text{-mer}", "Each k-mer joins its prefix to its suffix."),
+        (r"\text{genome}\ \Longleftrightarrow\ \text{a walk using every edge once}", "Reading the genome k-mer by k-mer walks the graph and uses each k-mer exactly as often as it occurs: an Eulerian path."),
+        (r"\text{in}(v)=\text{out}(v)\ \text{for all } v \text{ except start and end}", "Euler: such a path exists exactly when the graph is connected and balanced, apart from the two ends."),
+        (r"\text{out}(\text{start})-\text{in}(\text{start})=1,\qquad \text{in}(\text{end})-\text{out}(\text{end})=1", "The start has one spare way out, the end one spare way in."),
+        (r"\text{time}=O(\text{number of edges})", "Walk until stuck, then splice in the unused cycles (Hierholzer). Linear time."),
+        (r"\text{overlap graph: visit every node once}\ \Rightarrow\ \text{NP-complete}", "With reads as nodes the same problem is a Hamiltonian path, which nobody can solve fast."),
+        (r"\text{repeat longer than } k-1\ \Rightarrow\ \text{several Eulerian paths}", "The price: the path is often not unique. Each choice is a different genome."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    euler_step, _view = ui.play("Edges walked", 15, value=15, step=1, ms=500)
+    mo.vstack([mo.md("**Walk the path.** The 15 three-letter words of `TAATGCCATGGGATGTT` are the edges. Drag the slider back to 0 and press play to watch the text being spelled."), _view])
+    return (euler_step,)
+
+
+@app.cell(hide_code=True)
+def _(C, euler_step, mo, np, plt):
+    _text = "TAATGCCATGGGATGTT"; _edges = [(_text[p:p + 2], _text[p + 1:p + 3]) for p in range(len(_text) - 2)]
+    def _euler(edges):
+        out, indeg = {}, {}
+        for a, b in sorted(edges): out.setdefault(a, []).append(b); indeg[b] = indeg.get(b, 0) + 1
+        start = next((v for v in out if len(out[v]) - indeg.get(v, 0) == 1), next(iter(out))); stack, path = [start], []
+        while stack:
+            if out.get(stack[-1]): stack.append(out[stack[-1]].pop(0))
+            else: path.append(stack.pop())
+        return path[::-1]
+    _path = _euler(_edges); _n = int(euler_step.value["value"]); _nodes = sorted(set(sum(_edges, ()))); _ang = {v: 2 * np.pi * q / len(_nodes) for q, v in enumerate(_nodes)}; _xy = {v: np.array([np.cos(a), np.sin(a)]) for v, a in _ang.items()}
+    _fig, _ax = plt.subplots(figsize=(6.6, 5.4)); _seen = {}
+    for _q, (_a, _b) in enumerate(zip(_path[:-1], _path[1:])):
+        _m = _seen.get((_a, _b), 0); _seen[(_a, _b)] = _m + 1; _used = _q < _n; _col = C["orange"] if _used else C["light"]
+        if _a == _b:
+            _ax.add_patch(plt.Circle(_xy[_a] * 1.22, 0.13, fill=False, edgecolor=_col, lw=2 if _used else 1))
+            if _used: _ax.text(*(_xy[_a] * 1.45), str(_q + 1), fontsize=8, color=C["orange"], ha="center", va="center")
+        else:
+            _ax.annotate("", _xy[_b], _xy[_a], arrowprops=dict(arrowstyle="-|>", color=_col, lw=2 if _used else 1, shrinkA=13, shrinkB=13, connectionstyle=f"arc3,rad={0.18 + 0.16 * _m}"), zorder=3 if _used else 1)
+            if _used: _mid = (_xy[_a] + _xy[_b]) / 2; _d = _xy[_b] - _xy[_a]; _nrm = np.array([_d[1], -_d[0]]) / np.linalg.norm(_d); _ax.text(*(_mid + _nrm * (0.09 + 0.08 * _m) * np.linalg.norm(_d)), str(_q + 1), fontsize=8, color=C["orange"], ha="center", va="center")
+    for _v, _p in _xy.items(): _ax.text(*_p, _v, ha="center", va="center", fontsize=11, family="monospace", bbox=dict(boxstyle="circle", facecolor=C["sky"] if _v == _path[_n] else "white", edgecolor="k"), zorder=5)
+    _spelled = _path[0] + "".join(v[-1] for v in _path[1:_n + 1]); _ax.set(xlim=(-1.7, 1.7), ylim=(-1.6, 1.6)); _ax.axis("off"); _ax.set_title(f"Spelled so far: {_spelled}", family="monospace", fontsize=11)
+    _final = _path[0] + "".join(v[-1] for v in _path[1:])
+    mo.vstack([_fig, mo.md(f"Original text: `{_text}`. This walk spells: `{_final}`. " + ("They are the same." if _final == _text else "**They differ**, and both use every word exactly once. The graph cannot tell which is the genome: `GG` and `TG` are visited more than once, so there is a choice of route. This is what a repeat does to an assembly."))])
+
+
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     ## 2. What breaks an assembly: real sequence

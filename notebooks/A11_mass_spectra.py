@@ -260,7 +260,24 @@ def _(mo):
     clear this bar, and that depends on the size of the database searched, on the quality of the spectra, and on whether
     contaminating modern protein could produce the same peptides. The original claim and the criticism of it both turn on
     that calculation rather than on the biology.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("From a score to a probability", [
+        (r"\vec P_j=1 \text{ if } j \text{ is a prefix mass of the peptide, else } 0", "A peptide becomes a vector with a 1 at each of its prefix masses."),
+        (r"\text{Score}(P,S)=\vec P\cdot\vec S=\sum_{j}\vec P_j\,s_j", "Its score against a spectral vector is the sum of the spectrum's values at those masses."),
+        (r"\text{size}(i,t)=\sum_{a}\text{size}\left(i-m_a,\ t-s_i\right)", "How many peptides of mass i score exactly t? Remove the last amino acid a: a shorter mass, and a score lower by the value at i."),
+        (r"\text{prob}(i,t)=\sum_{a}\tfrac{1}{20}\,\text{prob}\left(i-m_a,\ t-s_i\right)", "The same recurrence with each amino acid weighted 1/20 gives the probability that a random peptide does so."),
+        (r"p=\sum_{t\ge \text{threshold}}\text{prob}(m,t)", "The chance that a random peptide of the right mass scores at least as well as the match."),
+        (r"E[\text{chance hits}]=p\times\#\{\text{positions in the proteome}\}", "A small p is not enough: multiply by how many places were tried. This is the number to judge a match by."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 5. Modifications
 
     Real peptides are modified: phosphate adds 80 Da, oxidation 16, and so on. A modification shifts every prefix mass

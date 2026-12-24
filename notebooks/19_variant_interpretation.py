@@ -357,7 +357,23 @@ def _(mo):
     With the default (one moderate, one supporting) the odds rise ninefold and the posterior is 0.50: **uncertain**. That is where most missense variants stay, and it is an honest result, not a failure. Notice how wide the uncertain band is: from 0.10 to 0.90. Notice also that the prior matters: the 0.10 is a convention for a patient with a fitting disease, and is far too high for a variant found by screening a healthy person.
 
     The likelihood ratios assume the pieces of evidence are independent. Conservation and a predictor trained on conservation are not, which is why guidelines allow such evidence to be counted once.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    bayes_map, _view = ui.formula_map({
+        "o0": dict(tex=r"O_0=\frac{\tangle{pr}}{1-\tangle{pr}}", fn=lambda pr: pr / (1 - pr), label="prior odds"),
+        "lr": dict(tex=r"\text{LR}=350^{\,\tangle{pts}/8}", symbol=r"\text{LR}", fn=lambda pts: 350 ** (pts / 8), label="combined likelihood ratio"),
+        "o": dict(tex=r"O=\use{o0}\cdot\use{lr}", fn=lambda o0, lr: o0 * lr, label="posterior odds"),
+        "p": dict(tex=r"P=\frac{\use{o}}{1+\use{o}}", fn=lambda o: o / (1 + o), label="probability pathogenic"),
+    }, dict(pr=ui.num(0.10, 0.01, 0.5, 0.01, "P_0", "prior probability", 2), pts=ui.num(3, -8, 16, 1, "n", "points")))
+    mo.vstack([mo.md("**The same calculation as a chain.** Drag the points and the prior. Six points reach 0.90 with a prior of 0.10; how many with a prior of 0.01?"), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 7. Too common to be the cause
 
     The cheapest and strongest evidence against a rare-disease variant is its frequency in the general population. A variant cannot be more common than the disease it is supposed to cause allows (Whiffin and colleagues, 2017). For a dominant disease:
@@ -397,7 +413,22 @@ def _(C, af, mo, np, plt, stats):
 def _(mo):
     mo.md(r"""
     Set the inheritance to recessive, prevalence to 1 in 400 (log10 = −2.6), share to 1 and penetrance to 1: the bound becomes 5%. That is roughly the situation of haemoglobin S where malaria is common, and it shows the limits of the filter. A recessive variant can be common, a variant protected by selection (carriers of HbS resist malaria) can be very common, and frequencies differ between populations. A variant that is rare in a database dominated by Europeans may be common where the database has few people. The frequencies themselves come from gnomAD, which this notebook could not query (see notebook 18 for the untested call).
+    """)
 
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    af_map, _view = ui.formula_map({
+        "af": dict(tex=r"\text{AF}_{max}=\frac{\tangle{prev}\cdot\tangle{share}}{2\cdot\tangle{pen}}", symbol=r"\text{AF}_{max}", fn=lambda prev, share, pen: prev * share / (2 * pen), label="maximum credible allele frequency (dominant)"),
+        "lam": dict(tex=r"\lambda=\use{af}\cdot\tangle{an}", fn=lambda af, an: af * an, label="copies expected in the database"),
+        "car": dict(tex=r"2pq=2\,\use{af}\,(1-\use{af})", symbol="2pq", fn=lambda af: 2 * af * (1 - af), label="share of people who carry it"),
+    }, dict(prev=ui.num(0.0005, 0.0001, 0.01, 0.0001, r"\text{prev}", "prevalence", 4), share=ui.num(0.1, 0.01, 1, 0.01, r"\text{share}", "largest share from one variant", 2), pen=ui.num(0.5, 0.05, 1, 0.05, r"\text{pen}", "penetrance", 2), an=ui.num(150000, 10000, 1500000, 10000, r"\text{AN}", "alleles in the database")))
+    mo.vstack([mo.md("**The dominant case as a chain.** Lower the penetrance: the bound loosens, because more carriers stay healthy."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 8. What a classification is, and is not
 
     | Claim | What it means | What it does not mean |

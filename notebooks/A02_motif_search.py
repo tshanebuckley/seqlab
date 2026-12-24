@@ -92,7 +92,35 @@ def _(mo):
     **Pseudocounts matter.** A profile built from counts alone gives probability 0 to any word with an unseen letter, and
     zero times anything is zero. Adding one imaginary count to every cell removes that cliff. Rosalind has BA2D and BA2E as
     separate problems for exactly this reason.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("From counts to a score", [
+        (r"p_{b}=\frac{n_b}{t}", "In one column of t aligned motifs, count each base and divide."),
+        (r"H=-\sum_{b\in\{A,C,G,T\}}p_b\log_2 p_b", "Entropy: 0 bits if the column is one base, 2 bits if all four are equally common."),
+        (r"I=2-H", "Information content: what the column tells you. The height of a letter stack in a sequence logo."),
+        (r"\text{Score}=\sum_{\text{columns}}\left(t-\max_b n_b\right)", "The book's simpler score: letters that disagree with the consensus. Lower is better."),
+        (r"\Pr(\text{k-mer}\mid\text{profile})=\prod_{i=1}^{k}p_{i,\,x_i}", "A profile scores any k-mer: multiply the frequencies of its letters, column by column."),
+        (r"p_b=\frac{n_b+1}{t+4}", "One zero would make the whole product zero. Pseudocounts (Laplace's rule) prevent that."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, np, ui):
+    col_map, _view = ui.formula_map({
+        "t": dict(tex=r"t=\tangle{a}+\tangle{c}+\tangle{g}+\tangle{u}", fn=lambda a, c, g, u: a + c + g + u, label="motifs in the column"),
+        "h": dict(tex=r"H(\tangle{a},\tangle{c},\tangle{g},\tangle{u})=-\sum_b p_b\log_2 p_b", symbol="H", fn=lambda a, c, g, u: float(-sum(x / max(a + c + g + u, 1) * np.log2(x / max(a + c + g + u, 1)) for x in (a, c, g, u) if x > 0)), label="entropy (bits)"),
+        "i": dict(tex=r"I=2-\use{h}", fn=lambda h: 2 - h, label="information (bits)"),
+        "s": dict(tex=r"\text{Score}=\use{t}-\max(\tangle{a},\tangle{c},\tangle{g},\tangle{u})", symbol=r"\text{Score}", fn=lambda t, a, c, g, u: t - max(a, c, g, u), label="letters off the consensus"),
+    }, dict(a=ui.num(8, 0, 10, 1, "n_A", "A"), c=ui.num(1, 0, 10, 1, "n_C", "C"), g=ui.num(1, 0, 10, 1, "n_G", "G"), u=ui.num(0, 0, 10, 1, "n_T", "T")))
+    mo.vstack([mo.md("**Drag the four counts of one column.** Find two columns with the same score and different entropy: that is what the simple score cannot see."), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. Four ways to search
     """)
 

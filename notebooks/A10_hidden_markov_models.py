@@ -124,7 +124,57 @@ def _(mo):
     not know. Raise the swap probability and watch Viterbi's blocks become unreliable while the posterior correctly turns
     to grey. **When you report segments, say which of the two you used**: a Viterbi path is confident everywhere by
     construction.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Three questions, one table", [
+        (r"P(x,\pi)=\prod_{i=1}^{n}a_{\pi_{i-1}\pi_i}\,e_{\pi_i}(x_i)", "A path of hidden states and the symbols it emits: multiply transition and emission probabilities."),
+        (r"v_k(i)=e_k(x_i)\,\max_{l}\,v_l(i-1)\,a_{lk}", "Viterbi: the best path ending in state k at position i. Take the best predecessor."),
+        (r"f_k(i)=e_k(x_i)\,\sum_{l}f_l(i-1)\,a_{lk},\qquad P(x)=\sum_k f_k(n)", "Forward: replace max by sum. Now it is the probability of the data over all paths."),
+        (r"b_k(i)=\sum_{l}a_{kl}\,e_l(x_{i+1})\,b_l(i+1)", "Backward: the same from the other end."),
+        (r"P(\pi_i=k\mid x)=\frac{f_k(i)\,b_k(i)}{P(x)}", "Together: how sure we are of the state at each position. Viterbi gives one path and no confidence."),
+        (r"\log v_k(i)=\log e_k(x_i)+\max_l\left[\log v_l(i-1)+\log a_{lk}\right]", "Products of many small numbers underflow. Work with logarithms, or rescale each column."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    fwd_map, _view = ui.formula_map({
+        "ff": dict(tex=r"f_F=\tangle{ef}\left[\tangle{pf}\cdot\tangle{st}+\tangle{pb}\,(1-\tangle{st})\right]", fn=lambda ef, pf, pb, st: ef * (pf * st + pb * (1 - st)), label="forward value, fair"),
+        "fb": dict(tex=r"f_B=\tangle{eb}\left[\tangle{pb}\cdot\tangle{st}+\tangle{pf}\,(1-\tangle{st})\right]", fn=lambda eb, pf, pb, st: eb * (pb * st + pf * (1 - st)), label="forward value, biased"),
+        "post": dict(tex=r"P(\text{biased}\mid x_1\ldots x_i)=\frac{\use{fb}}{\use{ff}+\use{fb}}", symbol="P", fn=lambda ff, fb: fb / (ff + fb), label="belief after this flip"),
+    }, dict(pf=ui.num(0.5, 0.01, 0.99, 0.01, "f_F^{\\,prev}", "belief in fair before", 2), pb=ui.num(0.5, 0.01, 0.99, 0.01, "f_B^{\\,prev}", "belief in biased before", 2), st=ui.num(0.9, 0.5, 0.99, 0.01, "a_{stay}", "probability of keeping the coin", 2),
+            ef=ui.num(0.5, 0.05, 0.95, 0.05, "e_F(x)", "chance of this flip from the fair coin", 2), eb=ui.num(0.75, 0.05, 0.95, 0.05, "e_B(x)", "chance of this flip from the biased coin", 2)))
+    mo.vstack([mo.md("**One step of the forward algorithm.** The defaults are a head, when the biased coin shows heads three times in four. Set $e_B$ to 0.25 for a tail. How many heads in a row does it take to believe in the biased coin?"), _view])
+
+
+@app.cell(hide_code=True)
+def _(mo, ui):
+    vit_step, _view = ui.play("Flips seen", 60, value=60, step=1, ms=250)
+    mo.vstack([mo.md("**Viterbi as the evidence arrives** (simulated flips). The decoded path is recomputed after each flip. Watch it revise its earlier opinion."), _view])
+    return (vit_step,)
+
+
+@app.cell(hide_code=True)
+def _(C, np, plt, vit_step):
+    _rng = np.random.default_rng(3); _T = 60; _state = np.zeros(_T, int)
+    for _q in range(1, _T): _state[_q] = _state[_q - 1] ^ int(_rng.random() < 0.1)
+    _x = (_rng.random(_T) < np.where(_state == 0, 0.5, 0.75)).astype(int); _la = np.log([[0.9, 0.1], [0.1, 0.9]]); _le = np.log([[0.5, 0.5], [0.25, 0.75]]); _V = np.zeros((_T, 2)); _Bk = np.zeros((_T, 2), int); _V[0] = np.log(0.5) + _le[:, _x[0]]
+    for _q in range(1, _T):
+        _cand = _V[_q - 1][:, None] + _la; _Bk[_q] = _cand.argmax(0); _V[_q] = _cand.max(0) + _le[:, _x[_q]]
+    _n = max(int(vit_step.value["value"]), 1); _path = np.zeros(_n, int); _path[-1] = _V[_n - 1].argmax()
+    for _q in range(_n - 1, 0, -1): _path[_q - 1] = _Bk[_q, _path[_q]]
+    _fig, _ax = plt.subplots(2, 1, figsize=(10.5, 4.2), sharex=True, gridspec_kw=dict(height_ratios=[1, 1.3]))
+    _ax[0].fill_between(np.arange(_T), _state, step="mid", color=C["light"], label="Truth: biased coin in use"); _ax[0].step(np.arange(_n), _path, where="mid", color=C["orange"], lw=2, label="Viterbi path, given the flips so far"); _ax[0].scatter(np.arange(_n), np.where(_x[:_n] == 1, 1.18, -0.18), marker="|", color=np.where(_x[:_n] == 1, C["blue"], C["grey"]), s=60)
+    _ax[0].set_yticks([-0.18, 0, 1, 1.18], ["tail", "fair", "biased", "head"], fontsize=8); _ax[0].legend(fontsize=7, loc="center right"); _ax[0].set_title(f"After {_n} flips: {(_path == _state[:_n]).mean():.0%} of positions decoded correctly")
+    _ax[1].plot(np.arange(_n), (_V[:_n, 1] - _V[:_n, 0]) / np.log(10), color=C["purple"]); _ax[1].axhline(0, color="k", lw=0.6); _ax[1].set(xlim=(-1, _T), xlabel="Flip", ylabel="log10 of best path ending biased\n/ best path ending fair"); _fig
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. Learning without labels
 
     Now hide the parameters as well. Baum-Welch (BA10K) is EM: use the current parameters to work out expected counts of

@@ -129,7 +129,25 @@ def _(mo):
     mo.md(r"""
     The last column is the search that never finishes; the one before it is the search that does. Nothing clever is going
     on: a check that a growing answer is still possible, applied early.
+    """)
 
+
+@app.cell(hide_code=True)
+def _(ui):
+    ui.derivation("Taming the search", [
+        (r"|\text{Cyclospectrum}|=n(n-1)+2", "A cyclic peptide of n amino acids has n(n − 1) sub-peptides, plus the empty one and the whole."),
+        (r"\#\{\text{peptides of mass } m\}\approx k\,C^{\,m}", "The number of candidates grows exponentially with the mass, so listing them all is hopeless."),
+        (r"\text{branch: } P\to P+a\quad\text{for each of the 18 masses } a", "Grow candidates one amino acid at a time."),
+        (r"\text{bound: keep } P \text{ only if } \text{LinearSpectrum}(P)\subseteq\text{Spectrum}", "A peptide whose own pieces are not all in the spectrum can never be extended to the answer. Drop it at once."),
+        (r"\text{Score}(P)=|\text{Spectrum}(P)\cap\text{Spectrum}|", "Real spectra have missing and false masses, so demand agreement, not containment."),
+        (r"\text{keep the best } N \text{ candidates, with ties}", "The leaderboard: a heuristic. It is fast and can lose the right answer."),
+        (r"\text{count } s_i-s_j \text{ for all pairs},\quad 57\le s_i-s_j\le200", "Convolution: frequent differences between masses are the amino acids actually present, including unusual ones."),
+    ])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
     ## 3. Real spectra are noisy
 
     A real spectrometer misses fragments and adds peaks that belong to nothing. Now no peptide matches exactly, so
