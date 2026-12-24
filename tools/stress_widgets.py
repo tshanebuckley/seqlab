@@ -7,6 +7,7 @@ import runpy
 import subprocess
 import sys
 from pathlib import Path
+from seqlab import data
 
 root = Path(__file__).resolve().parents[1]
 
@@ -72,6 +73,8 @@ else:
     for nb in sorted((root / "notebooks").glob("[0-9A][0-9]*_*.py")):
         if sys.argv[1:] and nb.name.split("_")[0] not in sys.argv[1:]:
             continue
+        away = data.out_of_reach(nb.read_text(encoding="utf-8"))
+        if away: print(f"skip {nb.name:46s} data not reachable from this machine: {', '.join(away)}"); continue
         for mode in ("low", "high"):
             r = subprocess.run([sys.executable, "-W", "ignore", __file__, "--one", str(nb), mode], capture_output=True, text=True, encoding="utf-8")
             # A deliberate mo.stop() is a friendly message, not a failure

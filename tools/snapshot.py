@@ -20,6 +20,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from seqlab import data
 
 root = Path(__file__).resolve().parents[1]
 store = root / "tests" / "snapshots"
@@ -85,7 +86,8 @@ if __name__ == "__main__":
     for nb in sorted((root / "notebooks").glob("[0-9A][0-9]*_*.py")):
         key = nb.name.split("_")[0]
         if want and key not in want: continue
-        f = store / f"{key}.json"
+        f = store / f"{key}.json"; away = data.out_of_reach(nb.read_text(encoding="utf-8"))
+        if away: print(f"skip {nb.name:48s} data not reachable from this machine: {', '.join(away)}"); continue
         try: now = worker(nb)
         except RuntimeError as e: print(f"FAIL {nb.name}: did not run\n{e}"); bad += 1; continue
         if update:

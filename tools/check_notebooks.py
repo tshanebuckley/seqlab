@@ -6,6 +6,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from seqlab import data
 
 root = Path(__file__).resolve().parents[1]
 want = sys.argv[1:]
@@ -15,6 +16,8 @@ bad = 0
 for nb in sorted((root / "notebooks").glob("[0-9A][0-9]*_*.py")):
     if want and nb.name.split("_")[0] not in want:
         continue
+    away = data.out_of_reach(nb.read_text(encoding="utf-8"))
+    if away: print(f"skip {nb.name:48s} data not reachable from this machine: {', '.join(away)}", flush=True); continue
     t = time.time()
     chk = subprocess.run([sys.executable, "-m", "marimo", "check", str(nb)], capture_output=True, text=True, encoding="utf-8")
     r = subprocess.run([sys.executable, "-m", "marimo", "export", "html", str(nb), "-o", str(out / (nb.stem + ".html")), "--force"],

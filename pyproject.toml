@@ -10,3 +10,6 @@ requires-python = ">=3.11"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/seqlab"]
+
+[tool.pytest.ini_options]
+markers = ["network: asks the sources of the datasets whether the files are still there (skipped per dataset when this machine gets no answer)"]

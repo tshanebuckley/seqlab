@@ -180,3 +180,20 @@ def ambient_test(counts, soup, n_genes=300, draws=400, seed=0):
     grid = np.unique(np.round(np.logspace(np.log10(max(n.min(), 2)), np.log10(max(n.max(), 3)), 16)).astype(int)); null = np.array([[x.mean(), x.std()] for x in (g(r.multinomial(k, p, draws), k) for k in grid)])
     mean = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 0]); sd = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 1])
     return stats.gamma.sf(g(O, n), (mean / sd) ** 2, scale=sd ** 2 / mean)
+
+
+def load_raw_droplets(min_total=5):
+    """A real raw 10x matrix (PBMC 1k, v3 chemistry): every barcode the instrument saw, not only the ones called cells.
+    Returns a dictionary: `all_totals` (counts of every barcode with at least one count), `counts` (sparse, barcodes × genes, for the barcodes with at least `min_total` counts),
+    `total` and `called` for those barcodes (called = in Cell Ranger's filtered matrix), `genes`, and `n_barcodes` (all barcodes on the list, most never seen)."""
+    import h5py
+    from scipy import sparse
+
+    def read(path):
+        with h5py.File(path, "r") as h:
+            g = h["matrix"]; data_, idx, ptr = g["data"][:], g["indices"][:], g["indptr"][:]; shape = tuple(g["shape"][:])
+            if not ((ptr[1:] >= ptr[:-1]).all() and (len(idx) == 0 or (idx.min() >= 0 and idx.max() < shape[0]))): raise ValueError(f"{path}: the matrix positions do not fit its shape")
+            return sparse.csc_matrix((data_, idx, ptr), shape=shape), np.array([b.decode() for b in g["barcodes"][:]]), np.array([b.decode() for b in g["features"]["name"][:]])
+    raw, barcodes, genes = read(data.fetch("tenx_pbmc1k_raw")); kept = read(data.fetch("tenx_pbmc1k_filtered"))[1]
+    totals = np.asarray(raw.sum(0)).ravel(); keep = totals >= min_total
+    return dict(all_totals=totals[totals > 0], counts=raw[:, keep].T.tocsr(), total=totals[keep], called=np.isin(barcodes[keep], kept), genes=genes, n_barcodes=len(barcodes))

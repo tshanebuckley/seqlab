@@ -98,3 +98,14 @@ Tracked, not started. Roughly in order of value.
 ## Live service check (done, 24 December 2026)
 
 Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, including the services that could not be tried from the cloud workspace (UCSC, PRIDE, MetaboLights, Ensembl, ENCODE, gnomAD, GDC). The CELLxGENE example is not part of the check.
+
+## Tenth round (done)
+
+- **Data policy made explicit and tested** (`tests/test_data.py`): only `data/.gitkeep` is in git; no dataset or data-like file is committed; a file already in `data/` is not fetched again; a cut download leaves nothing behind; and every source is asked whether its file is still there (`pixi run test-data`).
+- **Notebook 20, real raw matrix:** a new section 5 on the 10x PBMC 1k raw matrix (130 MB, from cf.10xgenomics.com). Its numbers were computed on the user's computer.
+- Tools that run every notebook now skip a notebook, and say so, when its data cannot be reached from the machine.
+
+## Still open after the tenth round
+
+- **Notebook 20's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run check 20`-style checks and `pixi run snapshot --update 20` on a machine that can download the file.
+- **Saved API answers:** `src/seqlab/api_cache/` (1.7 MB, 21 files) is committed so that notebooks 18 and 19 and their projects work offline and give the same numbers each time. If "no data in the repository" should cover these too, they have to be fetched on first use instead.

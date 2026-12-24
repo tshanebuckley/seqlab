@@ -45,11 +45,15 @@ def download(url: str, path: Path, sha256: str | None = None, timeout: int = 60)
     """Stream `url` to `path`. The final name appears only once the file is complete."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".part")
-    with requests.get(url, stream=True, timeout=timeout) as r:
-        r.raise_for_status()
-        with open(tmp, "wb") as fh:
-            for chunk in r.iter_content(1 << 18):
-                fh.write(chunk)
+    try:
+        with requests.get(url, stream=True, timeout=timeout) as r:
+            r.raise_for_status()
+            with open(tmp, "wb") as fh:
+                for chunk in r.iter_content(1 << 18):
+                    fh.write(chunk)
+    except BaseException:
+        tmp.unlink(missing_ok=True)                       # a cut download leaves nothing that could be mistaken for the file
+        raise
     if sha256 and _sha256(tmp) != sha256:
         tmp.unlink()
         raise OSError(f"Checksum mismatch for {url}; the download was discarded. Try again.")
@@ -84,6 +88,29 @@ def _from_mirror(file: str, path: Path, sha256: str) -> Path:
     if _sha256(source) != sha256: raise OSError(f"Checksum mismatch for {source}; the mirror's copy was not used.")
     import shutil
     path.parent.mkdir(parents=True, exist_ok=True); tmp = path.with_name(path.name + ".part"); shutil.copyfile(source, tmp); tmp.replace(path); return path
+
+
+def reachable(name: str, timeout: int = 30) -> dict:
+    """Ask the source for the first kilobyte of a dataset, without saving anything. Returns `state` and a `reason`:
+    'ok' (the file is there and has the expected size), 'gone' (the source says it does not exist), 'changed' (it exists with another size),
+    or 'unreachable' (no answer from here: offline, a blocked host, or the server is down; this says nothing about the file)."""
+    row = registry().loc[name]
+    try:
+        with requests.get(row.url, headers={"Range": "bytes=0-1023", "Accept-Encoding": "identity"}, stream=True, timeout=timeout) as r:
+            code = r.status_code; total = r.headers.get("Content-Range", "").rpartition("/")[2] or (r.headers.get("Content-Length", "") if code == 200 else "")
+    except requests.RequestException as e:
+        return dict(name=name, state="unreachable", reason=f"{type(e).__name__}: {str(e)[:90]}")
+    if code in (404, 410): return dict(name=name, state="gone", reason=f"HTTP {code} from {row.url}")
+    if code not in (200, 206): return dict(name=name, state="unreachable", reason=f"HTTP {code}")
+    if total.isdigit() and abs(int(total) / 1e6 - row.mb) > 0.011: return dict(name=name, state="changed", reason=f"{int(total) / 1e6:.2f} MB at the source, {row.mb:.2f} MB expected")
+    return dict(name=name, state="ok", reason=f"{row.mb:.2f} MB")
+
+
+def out_of_reach(text: str) -> list[str]:
+    """The datasets named in a notebook's source (in quotes) that are neither in the data folder nor answering at their source from this machine.
+    The tools that run every notebook skip a notebook with such a dataset and say so, instead of reporting a failure that is the network's."""
+    reg = registry(); named = [n for n in reg.index if f'"{n}"' in text and not (DATA_DIR / reg.loc[n].file).exists()]
+    return [n for n in named if reachable(n, 15)["state"] == "unreachable"]
 
 
 def fetch_many(*names: str) -> dict[str, Path]:

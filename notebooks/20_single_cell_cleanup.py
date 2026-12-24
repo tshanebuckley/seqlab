@@ -28,7 +28,7 @@ def _(ui):
         "remove the soup, and know what the correction cannot restore",
         "say how cells are told from empty droplets, and which cells that step loses",
         "order the cleaning steps and see what each one changes downstream",
-    ], ["pbmc3k"])
+    ], ["pbmc3k", "tenx_pbmc1k_raw", "tenx_pbmc1k_filtered"])
 
 
 @app.cell(hide_code=True)
@@ -368,7 +368,127 @@ def _(mo):
 
     The test also assumes that the soup profile is known. It is estimated from the smallest droplets, which works unless those include small cells.
 
-    ## 5. An order of operations
+    ## 5. The same questions on a real raw matrix
+
+    Section 4 built its droplets from a model. Here is what an instrument delivers: the **raw** matrix of a 10x run of about a thousand blood cells, every barcode included, together with the list of barcodes that the vendor's software (Cell Ranger) called cells. The file is 130 MB and is downloaded on first use. Nothing below is simulated.
+    """)
+
+
+@app.cell
+def _(np, p20):
+    real = p20.load_raw_droplets(); real_total, real_called, real_counts = real["total"], real["called"], real["counts"]
+    all_totals = real["all_totals"]; mito = np.char.startswith(real["genes"].astype(str), "MT-")
+    floors = [1, 10, 50, 100]; floor_cut = {f: p20.split_threshold(all_totals[all_totals >= f]) for f in floors}
+    return (
+        all_totals,
+        floor_cut,
+        floors,
+        mito,
+        real,
+        real_called,
+        real_counts,
+        real_total,
+    )
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    all_totals,
+    floor_cut,
+    floors,
+    mo,
+    np,
+    pd,
+    plt,
+    real,
+    real_called,
+    real_total,
+):
+    _fig, _ax = plt.subplots(1, 2, figsize=(11.5, 3.8)); _s = np.sort(all_totals)[::-1]; _ax[0].plot(np.arange(1, len(_s) + 1), _s, color=C["blue"]); _ax[0].axhline(real_total[real_called].min(), color=C["orange"], ls="--", label=f"Smallest cell called by Cell Ranger ({int(real_total[real_called].min())})")
+    for _f in floors: _ax[0].axhline(floor_cut[_f], color=C["grey"], ls=":", lw=0.8)
+    _ax[0].set(xscale="log", yscale="log", xlabel="Barcodes, ranked by total", ylabel="Counts", title="Barcode-rank plot of a real run (dotted: the cuts of the table)"); _ax[0].legend(fontsize=8)
+    _ax[1].hist(np.log10(all_totals), bins=80, color=C["sky"]); _ax[1].set(yscale="log", xlabel="Counts per barcode (log10)", ylabel="Barcodes (log scale)", title="Almost every barcode is nearly empty")
+    cut_table = pd.DataFrame([dict(barcodes_considered=f"at least {f} count{'s' if f > 1 else ''}", cut=round(floor_cut[f]), called=int((all_totals > floor_cut[f]).sum()),
+                                   of_cell_rangers_cells=int((real_total[real_called] > floor_cut[f]).sum())) for f in floors])
+    mo.vstack([_fig, mo.md(f"The barcode list has **{real['n_barcodes']:,}** entries. **{len(all_totals):,}** received at least one count, and Cell Ranger called **{int(real_called.sum()):,}** of them cells. "
+                           f"The barcodes with at most 100 counts hold {all_totals[all_totals <= 100].sum() / all_totals.sum():.0%} of all counts in the run: that is the soup, measured.\n\n"
+                           "**The cut of section 4, applied here.** It splits the totals into two groups. Which barcodes go into the split has to be chosen first:"), mo.ui.table(cut_table, selection=None)])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    With every barcode included, the method splits the empty droplets from the slightly less empty ones and calls a hundred thousand "cells". The answer then moves with the floor, which is a choice nobody can defend from the data. In section 4 the same method worked, because the simulated droplets came in two tidy groups of similar size. This run has about two hundred near-empty barcodes for every cell.
+
+    **The test against the soup, on droplets that should be empty.** Estimate the soup from half of the barcodes with 5 to 100 counts, and test the other half. If these droplets hold nothing but soup, about 5% should have p below 0.05, whatever their size.
+    """)
+
+
+@app.cell
+def _(mito, np, p20, pd, real_counts, real_total):
+    _r = np.random.default_rng(0); low_idx = np.flatnonzero(real_total <= 100); in_half = _r.random(len(low_idx)) < 0.5
+    real_soup = np.asarray(real_counts[low_idx[in_half]].sum(0)).ravel().astype(float); real_soup /= real_soup.sum(); held_out = low_idx[~in_half]
+    calibration = []
+    for _lo, _hi in ((5, 10), (11, 20), (21, 30), (31, 50), (51, 100)):
+        _m = held_out[(real_total[held_out] >= _lo) & (real_total[held_out] <= _hi)][:3000]; _dense = np.asarray(real_counts[_m].todense(), float); _p = p20.ambient_test(_dense, real_soup); _mt = _dense[:, mito].sum(1) / _dense.sum(1)
+        calibration.append(dict(counts=f"{_lo} to {_hi}", droplets=len(_m), p_below_0_05=round(float((_p < 0.05).mean()), 3), mito_share_if_rejected=round(float(np.median(_mt[_p < 0.05])), 2) if (_p < 0.05).any() else np.nan, mito_share_if_not=round(float(np.median(_mt[_p >= 0.05])), 2)))
+    calibration = pd.DataFrame(calibration); soup_mito = float(real_soup[mito].sum())
+    return calibration, real_soup, soup_mito
+
+
+@app.cell(hide_code=True)
+def _(calibration, mo, soup_mito):
+    mo.vstack([mo.ui.table(calibration, selection=None),
+               mo.md(f"For the smallest droplets the test behaves: **{calibration.p_below_0_05.iloc[0]:.1%}** are rejected at 0.05. Among droplets of 51 to 100 counts it rejects **{calibration.p_below_0_05.iloc[-1]:.0%}**. "
+                     f"Those droplets are not cells. Look at the last two columns: the rejected ones are made of mitochondrial transcripts (a median share of {calibration.mito_share_if_rejected.iloc[-1]:.0%}, against {soup_mito:.0%} in the soup). "
+                     "They are debris: mitochondria and fragments of cells that broke, each in its own droplet.")])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    This is what the simulation could not show, because it had only two kinds of droplet. A real run has at least three: cells, soup, and **debris**. The test asks "is this profile unlike the soup?", and debris is very unlike the soup. *Unlike the soup* does not mean *a cell*. That is why real pipelines follow the empty-droplet test with the mitochondrial filter of notebook 09, and why the order of the two matters.
+    """)
+
+
+@app.cell
+def _(mito, np, p20, real_called, real_counts, real_soup, real_total):
+    between = (real_total > 100) & ~real_called; between_dense = np.asarray(real_counts[between].todense(), float)
+    between_p = p20.ambient_test(between_dense, real_soup); between_mito = between_dense[:, mito].sum(1) / between_dense.sum(1)
+    called_mito = np.asarray(real_counts[real_called][:, mito].sum(1)).ravel() / real_total[real_called]
+    return between, between_mito, between_p, called_mito
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    between,
+    between_mito,
+    between_p,
+    called_mito,
+    mo,
+    np,
+    plt,
+    real_called,
+):
+    _fig, _ax = plt.subplots(figsize=(8, 3.2)); _b = np.linspace(0, 1, 41); _ax.hist(called_mito, bins=_b, color=C["blue"], alpha=0.7, label=f"Called cells ({int(real_called.sum()):,})", weights=np.full(len(called_mito), 1 / len(called_mito)))
+    _ax.hist(between_mito, bins=_b, color=C["orange"], alpha=0.7, label=f"Not called, more than 100 counts ({int(between.sum())})", weights=np.full(len(between_mito), 1 / max(len(between_mito), 1))); _ax.set(xlabel="Share of counts from mitochondrial genes", ylabel="Share of barcodes", title="What the uncalled barcodes above 100 counts are"); _ax.legend(fontsize=8)
+    mo.vstack([_fig, mo.md(f"**{int(between.sum())}** barcodes have more than 100 counts and were not called cells. The test finds **{(between_p < 0.05).mean():.0%}** of them unlike the soup. "
+                           f"Their median mitochondrial share is **{np.median(between_mito):.0%}**, against {np.median(called_mito):.0%} in the called cells; {(between_mito < 0.2).sum()} of them are below 20% and could be small intact cells. "
+                           "A profile test alone would have added most of these barcodes to the analysis as cells.")])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Three things to take from the real run:
+
+    - A cut on totals needs a decision about which barcodes count, and the result follows that decision.
+    - The test against the soup is calibrated where droplets really are soup, and it flags everything else, cells and debris alike.
+    - Section 4's numbers were right for its model. The model was too tidy. Simulations test a method under its own assumptions; only real data test the assumptions.
+
+    ## 6. An order of operations
 
     | Step | Why here |
     |---|---|

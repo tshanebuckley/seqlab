@@ -47,6 +47,7 @@ check = { cmd = "python -m seqlab.algo.run check", description = "Test your solu
 snapshot = { cmd = "python tools/snapshot.py", description = "Check that every notebook still computes what it did; --update to record" }
 test-live = { cmd = "python tools/check_live.py", description = "Ask every web service of notebook 18 for real: pixi run test-live [ena ncbi ...]" }
 mirror = "python tools/mirror.py"
+test-data = { cmd = "python tools/check_data.py", description = "Ask the source of every dataset whether the file is still there (first kilobyte only)" }
 project = { cmd = "python -m seqlab.projects start", description = "Start a graded project: pixi run project P21" }
 grade = { cmd = "python -m seqlab.projects grade", description = "Grade your project: pixi run grade P21" }
 solve = { cmd = "python -m seqlab.algo.run solve", description = "Run your solution on a downloaded dataset: pixi run solve BA1A file.txt" }

@@ -27,7 +27,7 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run start` | Open the start page |
 | `pixi run lab` | Browse and edit all notebooks |
 | `pixi run read` | Browse as read-only apps, code hidden |
-| `pixi run download` | Fetch all data in advance (about 510 MB) for offline use |
+| `pixi run download` | Fetch all data in advance (about 780 MB) for offline use |
 | `pixi run test` | Check the algorithms against brute force or known libraries |
 | `pixi run test-notebooks` | Run notebooks and save HTML copies in `build/html`; add numbers to pick some, e.g. `07 14` |
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
@@ -197,7 +197,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
 - **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
 - Data come from public GitHub repositories, pinned to exact commits and checked by checksum. They are cached in `data/`,
-  which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. `pixi run mirror build DIR` makes a second copy with checksums; set `SEQLAB_MIRROR` to that folder (or to a web address serving it) and it is used whenever a source fails. The data belong to their authors: see
+  which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. Nothing in `data/` is committed: git keeps only the placeholder `data/.gitkeep`. A file that is already there is never fetched again. `pixi run test-data` asks every source for the first kilobyte of its file and reports each as ok, gone, changed or unreachable; the test suite does the same and fails when a source reports a file gone or changed. `pixi run mirror build DIR` makes a second copy with checksums; set `SEQLAB_MIRROR` to that folder (or to a web address serving it) and it is used whenever a source fails. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.
 - Many datasets are subsets made for software testing. They are right for learning, not for new biological conclusions.
 - **Linux only.** The environment is defined for linux-64. On Windows use [WSL2](https://learn.microsoft.com/windows/wsl/install); on a Mac use a Linux container or virtual machine.

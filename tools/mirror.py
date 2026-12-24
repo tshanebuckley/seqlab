@@ -1,6 +1,6 @@
 """Build or check a mirror of the datasets: a second copy to fall back on when a source repository moves or disappears.
 
-    pixi run mirror build DIR      download everything (about 560 MB) and copy it into DIR, with a list of checksums
+    pixi run mirror build DIR      download everything (about 780 MB) and copy it into DIR, with a list of checksums
     pixi run mirror check DIR      check that DIR holds every file with the right checksum
 
 Use it by setting SEQLAB_MIRROR to the folder, or to a web address that serves the same files:
