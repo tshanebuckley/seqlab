@@ -120,3 +120,13 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - In the cloud workspace none of the web services answered for the reachability tests (they are skipped there); run `pixi run test-data` on an ordinary network.
 - Notebook 20's real-data section: still to be run as a notebook on the real file (`pixi run snapshot --update 20`).
+
+## Twelfth round (done)
+
+- The course is on GitHub (`tshanebuckley/seqlab`); rounds are pushed there instead of sent as zip files.
+- The user ran the tests on their own network on 24 December 2026 and reported that all passed, including the reachability tests that are skipped in the cloud workspace.
+- README credits the textbook that the algorithm track follows.
+
+## Still open after the twelfth round
+
+- The repository has no licence file. Without one, others may read the code but have no stated permission to reuse it.

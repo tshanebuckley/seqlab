@@ -205,7 +205,7 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-31 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-35 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
 src/seqlab/projects/  the 46 graded projects (p01.py to p35.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
@@ -217,3 +217,17 @@ docs/        the full table of analyses and limitations
 tests/       algorithm checks, project graders, readers and the offline cache
 tools/       notebook runner, widget stress test, snapshot check, live service check, table builder
 ```
+
+## Credits
+
+- **The algorithm track follows a textbook.** Notebooks A00 to A11 take their order of topics, chapter by chapter, from
+  [*Bioinformatics Algorithms: An Active Learning Approach*](https://www.bioinformaticsalgorithms.org/) by Phillip Compeau and
+  Pavel Pevzner, and the 124 practice problems are those of its
+  [Rosalind textbook track](https://rosalind.info/problems/list-view/?location=bioinformatics-textbook-track). The explanations,
+  figures, reference solutions and graded projects here were written for this course; no text or figures are taken from the
+  book. The book and its free online lectures are the place to learn the material properly, and this track is meant to be
+  used alongside them.
+- **The data belong to their authors.** Every dataset is downloaded from its public source, never redistributed here.
+  `src/seqlab/datasets.csv` names the source of each file, and `pixi run data` prints the list.
+- **Methods are credited where they are taught.** Each notebook names the papers and tools its method comes from, and its
+  last exercise lists the real tools to use in practice.
