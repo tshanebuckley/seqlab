@@ -225,3 +225,20 @@ def test_notebook_35_claims_on_real_data():
     ok = d["beads"].sum(1) >= 30; Wb = p35.fit_all(d["beads"][ok], M); top = np.array(names)[Wb.argmax(1)]; share = {t: (top == t).mean() for t in names}
     assert max(share, key=share.get) == "Interneuron" and share["Interneuron"] > 0.25 and int(np.median(d["beads"].sum(1))) == 15
     k = names.index("Oligodendrocyte"); assert p35.neighbour_correlation(d["xy"][ok], Wb[:, k]) > 0.4 and abs(p35.neighbour_correlation(d["xy"][ok], np.random.default_rng(0).permutation(Wb[:, k]))) < 0.05
+
+
+def test_fate_probabilities_on_a_fork_and_on_the_real_pancreas():
+    """A walker on a Y: cells on an arm reach that arm's end; cells on the stem are split. On the real data the notebook's two findings hold."""
+    r = np.random.default_rng(0); stem = np.c_[np.linspace(0, 1, 60), np.zeros(60)]; up = np.c_[1 + np.linspace(0.02, 1, 60), np.linspace(0.02, 1, 60)]; down = up * [1, -1]
+    E = np.vstack([stem, up, down]) + r.normal(0, 0.004, (180, 2)); time = E[:, 0]; names, prob = p27.fate_probabilities(E, time, {"up": np.arange(115, 120), "down": np.arange(175, 180)}, 6)
+    assert np.allclose(prob.sum(1), 1) and prob[70:115, 0].min() > 0.95 and prob[130:175, 1].min() > 0.95 and abs(prob[:40, 0].mean() - 0.5) < 0.2
+    counts, genes, stage, fine, s = p27.load_pancreas(); E = p27.embedding(counts); root = p27.default_root(E, stage); fates = ["Alpha", "Beta", "Delta", "Epsilon"]
+    def right(time, k):
+        ends = {f: np.flatnonzero(fine == f)[np.argsort(-time[fine == f])[:15]] for f in fates}; prob = p27.fate_probabilities(E, time, ends, k)[1]; end = np.zeros(len(E), bool)
+        for v in ends.values(): end[v] = True
+        return {f: (np.array(fates)[prob[(fine == f) & ~end].argmax(1)] == f).mean() for f in fates}, prob, end
+    short, diff = p27.pseudotime(E, root), p27.diffusion_pseudotime(E, root)
+    assert np.median(short[fine == "Alpha"]) < np.median(short[fine == "Pre-endocrine"])
+    a = right(short, 20)[0]; assert a["Alpha"] < 0.3 and min(a["Beta"], a["Delta"], a["Epsilon"]) > 0.9
+    b, prob, end = right(diff, 10); assert min(b["Alpha"], b["Beta"], b["Delta"]) > 0.9 and b["Epsilon"] < 0.8
+    assert prob[(fine == "Epsilon") & ~end].mean(0)[0] > 0.3 and right(diff, 40)[0]["Epsilon"] < 0.3                   # epsilon cells leak towards alpha, more with larger k

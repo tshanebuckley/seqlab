@@ -81,3 +81,16 @@ Tracked, not started. Roughly in order of value.
 - **Branched trajectories:** not built; the pancreas data of notebook 27 would serve.
 - **A public mirror** needs a host of yours.
 - The mutual-nearest-neighbour correction in P33 is the simple form: it does not see a batch shift that lies within the spread of a cell type (tested).
+
+## Ninth round (done)
+
+- **Notebook 35 with project P35:** spatial deconvolution. The Slide-seq file turned out to be cerebellum (by its marker genes), and the only small reference is hippocampus. The notebook measures the methods on mixtures of real reference cells and uses the mismatch to show how a missing cell type is detected.
+- **Notebook 27, branched trajectories:** fate probabilities by a forward random walk, checked against the published alpha, beta, delta and epsilon types.
+
+## Still open after the ninth round
+
+- **Spatial deconvolution with a matched reference**: needs a cerebellum single-cell reference small enough to download.
+- **Notebooks 20, 26 and 29** still use simulated sections (no reachable small real data; notebook 20 needs cf.10xgenomics.com).
+- **Read-backed phasing:** no phased truth in the repository.
+- **Base modifications:** data found (nanoporetech/modkit test files, under Oxford Nanopore's own licence); not built.
+- **A public mirror** needs a host of yours.

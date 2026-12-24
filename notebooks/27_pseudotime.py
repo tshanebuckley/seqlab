@@ -16,7 +16,7 @@ def _():
     from seqlab.ui import C
 
     ui.set_style()
-    return C, mo, np, plt, ui
+    return C, mo, np, pd, plt, ui
 
 
 @app.cell(hide_code=True)
@@ -156,7 +156,7 @@ def _(E, mo, p27, rho, root, spearmanr, stage_rank):
     pt_diffusion = p27.diffusion_pseudotime(E, root)
     rho_diffusion = spearmanr(pt_diffusion, stage_rank).statistic
     mo.hstack([mo.stat(f"{rho:+.2f}", label="Shortest path", caption="rank correlation with the stages"), mo.stat(f"{rho_diffusion:+.2f}", label="Diffusion pseudotime", caption="same root, 20 neighbours")], justify="start", gap=2)
-    return (rho_diffusion,)
+    return pt_diffusion, rho_diffusion
 
 
 @app.cell(hide_code=True)
@@ -237,6 +237,68 @@ def _(mo):
     The published "Endocrine" stage is four cell types. On a single axis they are forced into a row: alpha cells come out "earlier" than pre-endocrine cells and delta cells "latest". That is not a statement about timing. It only says how far each group lies from the root along the graph. Alpha and beta cells are alternatives, not successive stages.
 
     Methods for branching processes fit a tree or a graph of lineages instead of a line, and give each cell a pseudotime **per lineage**. They need more cells per branch than a line does, and they add a new way to be wrong: a branch point found by the method may be a gap in sampling.
+
+    **Fate probabilities.** One simple method of that kind: let a random walker step from cell to cell along the neighbour graph, only ever to a neighbour that is at least as late in pseudotime, until it reaches the end of one of the lineages. The share of walks from a cell that end in each lineage is that cell's **fate probability**. (This is the idea behind Palantir; the ends are given here as the 15 latest cells of each endocrine type.) The published cell types of the other endocrine cells are the check: does a walk from an alpha cell end among the alpha cells?
+    """)
+
+
+@app.cell
+def _(mo):
+    fate_ui = mo.ui.dictionary({"time": mo.ui.dropdown(["Shortest path", "Diffusion pseudotime"], value="Diffusion pseudotime", label="Pseudotime"), "k": mo.ui.slider(5, 40, step=5, value=10, label="Neighbours k", show_value=True)})
+    mo.hstack(list(fate_ui.values()), justify="start", gap=2)
+    return (fate_ui,)
+
+
+@app.cell
+def _(E, fate_ui, fine, np, p27, pd, pt_diffusion, root):
+    fate_names = ["Alpha", "Beta", "Delta", "Epsilon"]; pt_shortest = p27.pseudotime(E, root)
+    def fates_with(time, k):
+        ends = {f: np.flatnonzero(fine == f)[np.argsort(-time[fine == f])[:15]] for f in fate_names}; prob = p27.fate_probabilities(E, time, ends, k)[1]; is_end = np.zeros(len(E), bool)
+        for v in ends.values(): is_end[v] = True
+        return prob, is_end, {f: float((np.array(fate_names)[prob[(fine == f) & ~is_end].argmax(1)] == f).mean()) for f in fate_names}
+    fate_time = pt_shortest if fate_ui.value["time"] == "Shortest path" else pt_diffusion
+    fate_prob, fate_end, fate_right = fates_with(fate_time, fate_ui.value["k"])
+    fate_entropy = -(fate_prob * np.log(fate_prob + 1e-12)).sum(1) / np.log(len(fate_names))
+    fate_grid = pd.DataFrame([dict(pseudotime=name, k=k, **{f: round(v, 2) for f, v in fates_with(tm, k)[2].items()}) for name, tm in (("Shortest path", pt_shortest), ("Diffusion pseudotime", pt_diffusion)) for k in (5, 10, 20, 40)])
+    alpha_before = float(np.median(pt_shortest[fine == "Alpha"])) < float(np.median(pt_shortest[fine == "Pre-endocrine"]))
+    return fate_end, fate_entropy, fate_grid, fate_names, fate_prob, fate_right
+
+
+@app.cell(hide_code=True)
+def _(
+    C,
+    E,
+    fate_end,
+    fate_entropy,
+    fate_grid,
+    fate_names,
+    fate_prob,
+    fate_right,
+    fate_ui,
+    mo,
+    np,
+    p27,
+    plt,
+    stage,
+):
+    _fig, _ax = plt.subplots(1, 3, figsize=(13.5, 3.8)); _cc = [C["blue"], C["orange"], C["green"], C["purple"]]; _late = np.isin(stage, ["Pre-endocrine", "Endocrine"])
+    _ax[0].scatter(E[_late, 1], E[_late, 2], s=4, c=np.array(_cc)[fate_prob[_late].argmax(1)], alpha=np.clip(0.25 + 0.75 * (1 - fate_entropy[_late]), 0, 1)); _ax[0].scatter(E[fate_end, 1], E[fate_end, 2], s=18, marker="*", color="k")
+    _ax[0].set(xlabel="PC 2", ylabel="PC 3", title="Most probable fate (pale: undecided; stars: the ends)")
+    _ax[1].bar(fate_names, [fate_right[f] for f in fate_names], color=_cc); _ax[1].set(ylim=(0, 1), ylabel="Share of cells whose most probable fate is their own type", title="Checked against the published types")
+    _ax[2].boxplot([fate_entropy[stage == s] for s in p27.STAGES], tick_labels=[s.replace(" ", "\n") for s in p27.STAGES], patch_artist=True, boxprops=dict(facecolor=C["sky"]), medianprops=dict(color="k"), showfliers=False); _ax[2].set(ylabel="Indecision (entropy, 0 to 1)", title="When is the fate settled?"); _ax[2].tick_params(axis="x", labelsize=7)
+    mo.vstack([_fig, mo.md(f"With **{fate_ui.value['time'].lower()}** and k = {fate_ui.value['k']}: " + ", ".join(f"{f} {fate_right[f]:.0%}" for f in fate_names) + " of cells are sent to their own type."), mo.ui.table(fate_grid, selection=None, page_size=8)])
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The table holds every combination, and it is the result: **the answer depends on choices that have no obvious right value.**
+
+    - **With the shortest-path pseudotime, one fate is largely lost at the larger k.** Section 4 showed why: by distance from the root, alpha cells lie *before* the pre-endocrine cells. A walker that may only move "later" then walks out of the alpha cells, and the "latest" alpha cells, chosen as the end of that lineage, sit next to pre-endocrine cells. A wrong ordering of branches becomes a wrong fate map.
+    - **Diffusion pseudotime orders the branches better, and then epsilon cells are the ones that leak**, mostly towards alpha, more so as k grows. Epsilon cells are few and lie next to the alpha cells. Lineage tracing in mice has reported that ghrelin-producing epsilon cells give rise to alpha cells (Arnes and colleagues, 2012), so part of this may be biology and not error. These data cannot tell the two apart.
+    - **A larger k** adds edges between branches, and every such edge is a path for walkers to change lineage.
+
+    Fate probabilities look quantitative. They inherit every weakness of the pseudotime and of the graph, and they can only be checked where the fates are already known, as here.
 
     ## 5. What a pseudotime is not
 

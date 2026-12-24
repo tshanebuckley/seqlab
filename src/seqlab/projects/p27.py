@@ -97,3 +97,24 @@ def diffusion_pseudotime(E, root, k=20, components=10):
     val, vec = eigsh(S, k=components + 1, which="LA", v0=np.ones(n) / np.sqrt(n)); order = np.argsort(-val); val, vec = val[order], vec[:, order]
     M = (vec / np.sqrt(deg)[:, None])[:, 1:] * (val[1:] / (1 - val[1:]))
     return np.linalg.norm(M - M[root], axis=1)
+
+
+def fate_probabilities(E, time, terminals, k=20):
+    """Where does each cell end up? A random walk on the neighbour graph that may only step to a neighbour that is at least as late in pseudotime, until it reaches one of the terminal groups.
+    `terminals` maps a fate name to the cells that define its end. Returns (names, cells × fates array): the probability that a walk from each cell is absorbed in each fate.
+    Cells from which no terminal can be reached get equal probabilities."""
+    from scipy.sparse.linalg import spsolve
+    from sklearn.neighbors import NearestNeighbors
+    n = len(E); idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; names = list(terminals)
+    absorbing = np.full(n, -1); rows, cols, vals = [], [], []
+    for f, name in enumerate(names): absorbing[np.asarray(terminals[name])] = f
+    for i in range(n):
+        if absorbing[i] >= 0: continue
+        forward = idx[i][time[idx[i]] >= time[i]]
+        if len(forward) == 0: forward = idx[i][[np.argmax(time[idx[i]])]]                      # a dead end: step to the latest neighbour
+        rows += [i] * len(forward); cols += list(forward); vals += [1 / len(forward)] * len(forward)
+    T = sparse.csr_matrix((vals, (rows, cols)), shape=(n, n)); free = np.flatnonzero(absorbing < 0)
+    R = np.column_stack([np.asarray(T[free][:, np.flatnonzero(absorbing == f)].sum(1)).ravel() for f in range(len(names))])
+    B = spsolve((sparse.identity(len(free)) * (1 + 1e-9) - T[free][:, free]).tocsc(), sparse.csc_matrix(R)); B = np.asarray(B.todense() if sparse.issparse(B) else B).reshape(len(free), len(names))
+    out = np.zeros((n, len(names))); out[free] = B; out[absorbing >= 0, absorbing[absorbing >= 0]] = 1
+    out = np.clip(out, 0, None); total = out.sum(1, keepdims=True); return names, np.where(total > 1e-9, out / np.maximum(total, 1e-12), 1 / len(names))

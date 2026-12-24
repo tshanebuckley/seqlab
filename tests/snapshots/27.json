@@ -9,6 +9,10 @@
 2.269828964,
 3.551802299
 ],
+"alpha_before": [
+"bool",
+true
+],
 "counts": [
 "array",
 [
@@ -27,6 +31,59 @@
 3696,
 0.2478354978,
 0.4317557919
+],
+"fate_end": [
+"array",
+[
+3696
+],
+3696,
+0.01623376623,
+0.1263733796
+],
+"fate_entropy": [
+"array",
+[
+3696
+],
+3696,
+0.3505945186,
+0.2236813625
+],
+"fate_grid": [
+"table",
+[
+8,
+6
+],
+174.54,
+[
+"pseudotime",
+"k",
+"Alpha",
+"Beta",
+"Delta",
+"Epsilon"
+]
+],
+"fate_prob": [
+"array",
+[
+3696,
+4
+],
+14784,
+0.25,
+0.3423519321
+],
+"fate_time": [
+"array",
+[
+3696
+],
+3696,
+4.459491844,
+2.991287414
 ],
 "logn": [
 "array",
@@ -55,6 +112,15 @@
 3696,
 4.459491844,
 2.991287414
+],
+"pt_shortest": [
+"array",
+[
+3696
+],
+3696,
+90.20120819,
+39.19584862
 ],
 "reachable": [
 "array",
@@ -157,6 +223,14 @@
 "text: The published \"Endocrine\" stage is four ": [
 "numbers in text",
 [
+"15"
+]
+],
+"text: The table holds every combination, and i": [
+"numbers in text",
+[
+"4",
+"2012",
 "5.",
 "80",
 "40"
