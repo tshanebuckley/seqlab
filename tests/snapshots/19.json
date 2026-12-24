@@ -1,0 +1,388 @@
+{
+"CDS_END": [
+"number",
+5227021.0
+],
+"CDS_START": [
+"number",
+5225597.0
+],
+"OFFSET": [
+"number",
+5225000.0
+],
+"STRAND": [
+"text",
+"-"
+],
+"agreement": [
+"number",
+1.0
+],
+"annotated": [
+"table",
+[
+1448,
+19
+],
+22703236410.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"auc_cons": [
+"number",
+0.7493055556
+],
+"auc_dist": [
+"number",
+0.8090277778
+],
+"clinvar": [
+"table",
+[
+1837,
+17
+],
+28802642250.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"compare": [
+"table",
+[
+5,
+3
+],
+3.0,
+[
+"all possible changes",
+"all ClinVar records",
+"ClinVar pathogenic"
+]
+],
+"cons_table": [
+"table",
+[
+11,
+5
+],
+1534.0,
+[
+"Pathogenic",
+"Conflicting",
+"Uncertain",
+"Other",
+"Benign"
+]
+],
+"exon_cds": [
+"array",
+[
+3
+],
+3,
+148.0,
+55.14224031
+],
+"indels": [
+"table",
+[
+268,
+19
+],
+4202088040.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"iron": [
+"array",
+[
+3
+],
+3,
+27.06366667,
+22.32701811
+],
+"last_junction": [
+"number",
+315.0
+],
+"missense": [
+"table",
+[
+477,
+22
+],
+7479115852.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"nonsense": [
+"table",
+[
+26,
+23
+],
+407669619.4,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"p_cons": [
+"number",
+0.0004118046741
+],
+"p_dist": [
+"number",
+1.196783611e-05
+],
+"phylop": [
+"array",
+[
+1700
+],
+1700,
+1.430936577,
+2.30740954
+],
+"possible": [
+"table",
+[
+1332,
+2
+],
+296370.0,
+[
+"c",
+"consequence"
+]
+],
+"protein": [
+"text",
+"MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH*"
+],
+"snv": [
+"table",
+[
+1534,
+20
+],
+24051776210.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"text: 1. From genome to protein A variant is r": [
+"numbers in text",
+[
+"1.",
+"1",
+"2",
+"3"
+]
+],
+"text: 19 · Variant interpretation: from a chan": [
+"numbers in text",
+[
+"19",
+"80",
+"3"
+]
+],
+"text: 8. What a classification is, and is not ": [
+"numbers in text",
+[
+"8."
+]
+],
+"text: HBB (NM_000518.5), strand - . Coding seq": [
+"numbers in text",
+[
+"444",
+"148"
+]
+],
+"text: Nonsense changes are 2.6% of what can ha": [
+"numbers in text",
+[
+"2.6%",
+"17%",
+"2%",
+"3."
+]
+],
+"text: Notebook 03 ended with a list of variant": [
+"numbers in text",
+[
+"03",
+"147",
+"1,837",
+"3,000",
+"18"
+]
+],
+"text: Our consequence agrees with ClinVar's ow": [
+"numbers in text",
+[
+"100.0%",
+"1,448"
+]
+],
+"text: Pathogenic missense variants are at a me": [
+"numbers in text",
+[
+"11",
+"20",
+"0.81",
+"20",
+"7",
+"0.6",
+"1.7",
+"5.",
+"50",
+"50"
+]
+],
+"text: Pathogenic missense variants sit at more": [
+"numbers in text",
+[
+"0.75",
+"20",
+"4.",
+"18"
+]
+],
+"text: Set the inheritance to recessive, preval": [
+"numbers in text",
+[
+"1",
+"400",
+"2.6",
+"1",
+"1",
+"5%",
+"18"
+]
+],
+"text: The default, c.20A&gt;T , turns glutamat": [
+"numbers in text",
+[
+"7",
+"40,",
+"1",
+"1",
+"2",
+"78",
+"110",
+"1",
+"2",
+"3",
+"3",
+"2.",
+"1,534"
+]
+],
+"text: The order makes biological sense: Splice": [
+"numbers in text",
+[
+"14"
+]
+],
+"text: This matters clinically. Stops in exons ": [
+"numbers in text",
+[
+"1",
+"2",
+"3",
+"50"
+]
+],
+"text: With the default (one moderate, one supp": [
+"numbers in text",
+[
+"0.50",
+"0.10",
+"0.90",
+"0.10"
+]
+],
+"to_iron": [
+"array",
+[
+146
+],
+146,
+14.91622708,
+5.859953862
+]
+}

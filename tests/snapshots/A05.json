@@ -1,0 +1,112 @@
+{
+"HBA": [
+"text",
+"MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSHGSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
+],
+"HBB": [
+"text",
+"MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH"
+],
+"V": [
+"text",
+"GATTACA"
+],
+"W": [
+"text",
+"GCATGCA"
+],
+"best": [
+"number",
+2.0
+],
+"from_start": [
+"array",
+[
+11
+],
+11,
+10.27272727,
+8.420753583
+],
+"globin_a": [
+"text",
+"MV-LSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHF-DLSH-----GSAQVKGHGKKVADALTNAVAHVDDMPNALSALSDLHAHKLRVDPVNFKLLSHCLLVTLAAHLPAEFTPAVHASLDKFLASVSTVLTSKYR"
+],
+"globin_b": [
+"text",
+"MVHLTPEEKSAVTALWGKV--NVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH"
+],
+"globin_score": [
+"number",
+286.0
+],
+"n_cols": [
+"number",
+7.0
+],
+"n_rows": [
+"number",
+7.0
+],
+"row_v": [
+"text",
+"G-ATTACA"
+],
+"row_w": [
+"text",
+"GCATG-CA"
+],
+"table": [
+"array",
+[
+8,
+8
+],
+64,
+1.984375,
+2.138685253
+],
+"text: 1. The table Every alignment in this cha": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 2. Four alignments, one difference Chang": [
+"numbers in text",
+[
+"2.",
+"0",
+"02",
+"3.",
+"400"
+]
+],
+"text: A05 · How do we compare sequences? One t": [
+"numbers in text",
+[
+"70"
+]
+],
+"text: Score 0: -ME--AN-LY PLEASANTLY": [
+"numbers in text",
+[
+"0"
+]
+],
+"text: The purple curve is flat near its top wh": [
+"numbers in text",
+[
+"5."
+]
+],
+"to_end": [
+"array",
+[
+11
+],
+11,
+8.909090909,
+10.04535171
+]
+}

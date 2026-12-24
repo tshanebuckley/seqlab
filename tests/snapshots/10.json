@@ -1,0 +1,193 @@
+{
+"BIN": [
+"number",
+20.0
+],
+"CODE": [
+"array",
+[
+256
+],
+256,
+3.9609375,
+0.3400906072
+],
+"bg_freq": [
+"array",
+[
+4
+],
+4,
+0.25,
+0.03749192043
+],
+"cc_x": [
+"array",
+[
+81
+],
+81,
+200.0,
+116.9045194
+],
+"cc_y": [
+"array",
+[
+81
+],
+81,
+0.1405459566,
+0.1272240093
+],
+"db_lfc": [
+"array",
+[
+1000
+],
+1000,
+0.4669186518,
+0.7009513008
+],
+"db_mean": [
+"array",
+[
+1000
+],
+1000,
+5.197722025,
+0.8938952626
+],
+"db_q": [
+"array",
+[
+1000
+],
+1000,
+0.6746930774,
+0.3046398394
+],
+"db_truth": [
+"array",
+[
+1000
+],
+1000,
+0.204,
+0.638698677
+],
+"frag": [
+"number",
+90.0
+],
+"frip": [
+"number",
+0.3733116566
+],
+"frip_input": [
+"number",
+0.02070394597
+],
+"idr_pi": [
+"number",
+0.5330812243
+],
+"idr_rho": [
+"number",
+0.9064683202
+],
+"idr_sites": [
+"table",
+[
+2205,
+6
+],
+75262553560.0,
+[
+"chrom",
+"summit",
+"rep1",
+"rep2",
+"local idr",
+"IDR"
+]
+],
+"n_chip": [
+"number",
+4999978.0
+],
+"n_input": [
+"number",
+4999975.0
+],
+"peak_seqs": [
+"array",
+[
+800,
+120
+],
+96000,
+1.497072917,
+1.069156489
+],
+"peaks": [
+"table",
+[
+1285,
+7
+],
+130559747500.0,
+[
+"chrom",
+"start",
+"end",
+"summit",
+"height",
+"neglog10q",
+"fold"
+]
+],
+"pwm": [
+"array",
+[
+19,
+4
+],
+76,
+0.25,
+0.278275272
+],
+"seed_kmer": [
+"text",
+"CGCCCCCT"
+],
+"text: 1. The experiment Chromatin immunoprecip": [
+"numbers in text",
+[
+"1.",
+"20",
+"21",
+"5"
+]
+],
+"text: 4. What do the peaks share? A heatmap Ro": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: Pseudo-replicates come from one library,": [
+"numbers in text",
+[
+"7.",
+"07.",
+"1,000",
+"10%"
+]
+],
+"text: The published CTCF core is close to CCAC": [
+"numbers in text",
+[
+"0"
+]
+]
+}

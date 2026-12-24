@@ -1,0 +1,41 @@
+{
+"analyses": [
+"table",
+[
+96,
+7
+],
+0.0,
+[
+"group",
+"analysis",
+"best_data",
+"notes",
+"limitations",
+"notebook",
+"depth"
+]
+],
+"missed": [
+"number",
+0.000290086312
+],
+"n_reads": [
+"number",
+620000000.0
+],
+"text: Seqlab: sequencing analysis and the math": [
+"numbers in text",
+[
+"01",
+"23",
+"124"
+]
+],
+"text: Suggested route Do 01 first: everything ": [
+"numbers in text",
+[
+"01"
+]
+]
+}

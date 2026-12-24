@@ -1,0 +1,119 @@
+{
+"D": [
+"array",
+[
+34,
+34
+],
+1156,
+94.97404844,
+74.23126924
+],
+"K": [
+"number",
+14.0
+],
+"complete": [
+"array",
+[
+34
+],
+34,
+0.7941176471,
+0.4043449143
+],
+"meta": [
+"table",
+[
+34,
+14
+],
+0.0,
+[
+"virus",
+"accession",
+"date",
+"region",
+"country",
+"division",
+"city",
+"db",
+"segment",
+"authors",
+"url",
+"title"
+]
+],
+"pars_score": [
+"number",
+16.0
+],
+"text: 1. From sequences to distances A tree ha": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 16 changes over the whole tree. The reco": [
+"numbers in text",
+[
+"16",
+"4",
+"5",
+"6",
+"5",
+"3",
+"5",
+"1",
+"1",
+"1"
+]
+],
+"text: 2. UPGMA and neighbour joining With real": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. A real tree: Zika, 2013 to 2016 The 2": [
+"numbers in text",
+[
+"3.",
+"2013",
+"2016",
+"2015",
+"16",
+"34",
+"34",
+"10",
+"14"
+]
+],
+"text: Parsimony has a known weakness, and it i": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: Read the groups against what is known ab": [
+"numbers in text",
+[
+"2013"
+]
+],
+"text: The long branches are gone and the group": [
+"numbers in text",
+[
+"4."
+]
+],
+"usable": [
+"array",
+[
+34
+],
+34,
+10164.17647,
+1073.850808
+]
+}

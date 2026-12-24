@@ -1,0 +1,440 @@
+{
+"G": [
+"array",
+[
+40,
+120
+],
+4800,
+0.8835,
+0.4997606827
+],
+"L": [
+"array",
+[
+40,
+21
+],
+840,
+4.761880952,
+8.002494702
+],
+"X_all": [
+"array",
+[
+150,
+526
+],
+78900,
+0.779211808,
+1.0
+],
+"anova": [
+"table",
+[
+120,
+3
+],
+95.11487554,
+[
+"genotype",
+"diet",
+"interaction"
+]
+],
+"anova_q": [
+"table",
+[
+120,
+3
+],
+132.3588366,
+[
+"genotype",
+"diet",
+"interaction"
+]
+],
+"best": [
+"array",
+[
+2
+],
+2,
+94.5,
+40.5
+],
+"edges": [
+"array",
+[
+4
+],
+4,
+273.5,
+199.2354135
+],
+"explained": [
+"table",
+[
+4,
+3
+],
+1.059678509,
+[
+"mirna",
+"mrna",
+"protein"
+]
+],
+"factors": [
+"array",
+[
+150,
+4
+],
+600,
+5.408601821,
+6.963878379
+],
+"gene": [
+"table",
+[
+40,
+120
+],
+4240.8,
+[
+"X36b4",
+"ACAT1",
+"ACAT2",
+"ACBP",
+"ACC1",
+"ACC2",
+"ACOTH",
+"ADISP",
+"ADSS1",
+"ALDH3",
+"AM2R",
+"AOX"
+]
+],
+"leak": [
+"array",
+[
+8,
+2
+],
+16,
+0.5533333333,
+0.1840138884
+],
+"lipid": [
+"table",
+[
+40,
+21
+],
+3999.98,
+[
+"C14.0",
+"C16.0",
+"C18.0",
+"C16.1n.9",
+"C16.1n.7",
+"C18.1n.9",
+"C18.1n.7",
+"C20.1n.9",
+"C20.3n.9",
+"C18.2n.6",
+"C18.3n.6",
+"C20.2n.6"
+]
+],
+"loadings": [
+"array",
+[
+150,
+526
+],
+78900,
+0.03292940403,
+0.04360034775
+],
+"m_name": [
+"text",
+"CCNA2"
+],
+"mfa_factors": [
+"array",
+[
+150,
+4
+],
+600,
+0.07446593279,
+0.09388504734
+],
+"mfa_loadings": [
+"array",
+[
+150,
+526
+],
+78900,
+0.03417827424,
+0.04360207022
+],
+"mi_name": [
+"text",
+"hsa-mir-17"
+],
+"mice": [
+"table",
+[
+40,
+2
+],
+0.0,
+[
+"genotype",
+"diet"
+]
+],
+"noise": [
+"array",
+[
+150,
+5000
+],
+750000,
+0.7963371254,
+0.9987222981
+],
+"null_max": [
+"array",
+[
+100
+],
+100,
+0.3402082997,
+0.01914759725
+],
+"pair": [
+"array",
+[
+2
+],
+2,
+29.5,
+18.5
+],
+"r_cross": [
+"array",
+[
+184,
+200
+],
+36800,
+0.1622241137,
+0.2035172218
+],
+"r_gl": [
+"array",
+[
+120,
+21
+],
+2520,
+0.2071580979,
+0.2559243166
+],
+"r_gl_within": [
+"array",
+[
+120,
+21
+],
+2520,
+0.1587837203,
+0.1964568372
+],
+"r_within": [
+"array",
+[
+184,
+200
+],
+36800,
+0.107770714,
+0.1391813195
+],
+"real_cv": [
+"number",
+0.9266666667
+],
+"rv_table": [
+"table",
+[
+3,
+5
+],
+3.044989425,
+[
+"layers",
+"RV",
+"permutation mean",
+"permutation maximum",
+"RV within subtypes"
+]
+],
+"share": [
+"table",
+[
+4,
+3
+],
+4.0,
+[
+"mirna",
+"mrna",
+"protein"
+]
+],
+"sign": [
+"number",
+1.0
+],
+"text: \"Multi-omics\" means more than one kind o": [
+"numbers in text",
+[
+"16",
+"2",
+"3",
+"4",
+"5",
+"6",
+"1.",
+"150",
+"150",
+"70",
+"200",
+"184",
+"142"
+]
+],
+"text: 3. Joint factors: one set of axes for al": [
+"numbers in text",
+[
+"3.",
+"1."
+]
+],
+"text: 458 pairs have |r| &gt; 0.5 across all t": [
+"numbers in text",
+[
+"458",
+"0.5",
+"100",
+"0.39",
+"110"
+]
+],
+"text: All three pairs agree far more than chan": [
+"numbers in text",
+[
+"200",
+"0.1",
+"0."
+]
+],
+"text: In the protein layer the positive end ho": [
+"numbers in text",
+[
+"4.",
+"184",
+"200",
+"36,800"
+]
+],
+"text: Selecting first reports 73% accuracy on ": [
+"numbers in text",
+[
+"73%",
+"37%",
+"93%"
+]
+],
+"text: The correlations are real in the statist": [
+"numbers in text",
+[
+"36,800",
+"40",
+"120",
+"21"
+]
+],
+"text: The strongest gene–lipid correlation of ": [
+"numbers in text",
+[
+"0.78",
+"2,520",
+"0.7",
+"11",
+"0.",
+"5."
+]
+],
+"text: The strongest interactions are CYP4A14 a": [
+"numbers in text",
+[
+"120",
+"07",
+"7.",
+"17",
+"0.4",
+"0.6",
+"15"
+]
+],
+"text: With raw values the protein layer, whose": [
+"numbers in text",
+[
+"1.",
+"1",
+"1",
+"1"
+]
+],
+"text: mRNA alone does at least as well as mRNA": [
+"numbers in text",
+[
+"70"
+]
+],
+"top_load": [
+"table",
+[
+526,
+3
+],
+19.56946867,
+[
+"layer",
+"feature",
+"loading"
+]
+],
+"top_table": [
+"table",
+[
+24,
+3
+],
+1.89,
+[
+"layer",
+"feature",
+"loading"
+]
+]
+}

@@ -1,0 +1,148 @@
+{
+"assign": [
+"array",
+[
+120
+],
+120,
+1.0,
+0.8164965809
+],
+"cell_centres": [
+"array",
+[
+5,
+10
+],
+50,
+1.758385369,
+3.204003988
+],
+"cell_groups": [
+"array",
+[
+2638
+],
+2638,
+1.811599697,
+1.34008094
+],
+"lognorm": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.1253725693,
+0.5276096428
+],
+"marker_table": [
+"table",
+[
+5,
+6
+],
+23.19000031,
+[
+"T cells",
+"Monocytes",
+"B cells",
+"NK cells",
+"Platelets",
+"Dendritic"
+]
+],
+"n_groups": [
+"number",
+3.0
+],
+"pcs": [
+"array",
+[
+2638,
+10
+],
+26380,
+2.606553648,
+3.802181772
+],
+"points": [
+"array",
+[
+120,
+2
+],
+240,
+7.545214192,
+5.535867251
+],
+"start": [
+"array",
+[
+3,
+2
+],
+6,
+3.683351292,
+3.521641546
+],
+"text: 1. The problem A clustering algorithm is": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 4. Hierarchical clustering Sometimes you": [
+"numbers in text",
+[
+"4.",
+"5."
+]
+],
+"text: At k = 5 three clusters match known cell": [
+"numbers in text",
+[
+"5",
+"9",
+"09"
+]
+],
+"text: Mean largest responsibility 0.88 . As β ": [
+"numbers in text",
+[
+"0.88",
+"1",
+"0"
+]
+],
+"text: The distortion falls at every step and n": [
+"numbers in text",
+[
+"4"
+]
+],
+"text: This is a Gaussian mixture with all vari": [
+"numbers in text",
+[
+"03",
+"08",
+"10",
+"3.",
+"2,700",
+"10",
+"3",
+"09"
+]
+],
+"true_centres": [
+"array",
+[
+3,
+2
+],
+6,
+7.443839192,
+5.226001784
+]
+}

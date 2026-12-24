@@ -1,0 +1,167 @@
+{
+"WINDOW": [
+"number",
+500.0
+],
+"bias_p": [
+"number",
+0.8
+],
+"decoded": [
+"text",
+"BBBBBBBBBBBBBBBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+],
+"em_runs": [
+"table",
+[
+6,
+6
+],
+841.203,
+[
+"start",
+"log-likelihood",
+"P(heads | state 1)",
+"P(heads | state 2)",
+"P(stay in 1)",
+"P(stay in 2)"
+]
+],
+"gc": [
+"array",
+[
+3780
+],
+3780,
+0.380484127,
+0.04182775859
+],
+"hinf_code": [
+"array",
+[
+1890469
+],
+1890469,
+72.41197925,
+8.033828153
+],
+"in_island": [
+"array",
+[
+3780
+],
+3780,
+0.4846560847,
+0.4997645088
+],
+"low_state": [
+"text",
+"A"
+],
+"n_throws": [
+"number",
+200.0
+],
+"n_win": [
+"number",
+3780.0
+],
+"posterior": [
+"array",
+[
+200,
+2
+],
+400,
+0.5,
+0.3174351911
+],
+"segments": [
+"array",
+[
+176
+],
+176,
+10.40909091,
+7.42329926
+],
+"swap_q": [
+"number",
+0.08
+],
+"text: 1. One model behind many methods A hidde": [
+"numbers in text",
+[
+"1.",
+"04"
+]
+],
+"text: 3. Learning without labels Now hide the ": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 5. Profile HMMs The chapter's own answer": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 8 match states (columns with few gaps), ": [
+"numbers in text",
+[
+"8"
+]
+],
+"text: Now change the window size and watch the": [
+"numbers in text",
+[
+"500",
+"5"
+]
+],
+"text: This is what Pfam and HMMER are: a profi": [
+"numbers in text",
+[
+"6."
+]
+],
+"text: Two things to notice, and both matter wh": [
+"numbers in text",
+[
+"1",
+"2",
+"4."
+]
+],
+"text: Viterbi and forward are the same loop wi": [
+"numbers in text",
+[
+"2."
+]
+],
+"throws": [
+"text",
+"HTTHHHHHTHHTHHHHHHHTTTHHHTTHTHHTHHHTTTTTHTHHHTHHTHHHTHHHHTHTHTHTTTTTHHHTHHHTTTHTTHTTTHHTTHTHHTHTHHHHTHHHHTHHTHHTTTHHHHHHHHHHHHTHHHHHHTTHTHHHHHHHHHTHHTHTTHTHTHTTTHHTTTTTHHHHTTHTHTHHTTTTTHHTTHTHHHTTTTTT"
+],
+"truth": [
+"text",
+"FFFFBBBBBBBBBBBBBBBBBBBBBFFFFFFFFFFFFFFFFFFFFBBFFBBBBBBBBBBFFFFFFFFBBBBFFFFFFFFFFFFFFFFFFFFFFFBBBBBBBBBBBBBBFFFFFFFBBBBBBBBBBBBBBBBBBFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF"
+],
+"window_effect": [
+"table",
+[
+4,
+5
+],
+294052.421,
+[
+"window (bp)",
+"segments",
+"median segment (bp)",
+"genome in state (%)",
+"P(stay)"
+]
+]
+}

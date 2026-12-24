@@ -1,0 +1,248 @@
+{
+"all_scores": [
+"array",
+[
+151
+],
+151,
+10.63576159,
+12.61097573
+],
+"best_peptide": [
+"text",
+"MYRDY"
+],
+"dict_prob": [
+"number",
+7.708176043e-07
+],
+"dict_size": [
+"number",
+587953.0
+],
+"dictionary_curve": [
+"table",
+[
+15,
+2
+],
+19153.30247,
+[
+"threshold",
+"expected in 2e7 residues"
+]
+],
+"found_peptide": [
+"text",
+"NDLHPVWM"
+],
+"hidden_peptide": [
+"text",
+"MYRDY"
+],
+"modified_best": [
+"text",
+"GASPV(+11)"
+],
+"modified_spectrum": [
+"array",
+[
+422
+],
+422,
+1.867298578,
+2.252052714
+],
+"plant_at": [
+"number",
+4593.0
+],
+"planted_peptide": [
+"text",
+"NDLHPVWM"
+],
+"proteome_spectrum": [
+"array",
+[
+992
+],
+992,
+3.21875,
+3.311220345
+],
+"spectral": [
+"array",
+[
+728
+],
+728,
+2.745879121,
+3.015004128
+],
+"text: 1. The claim, and why it needed statisti": [
+"numbers in text",
+[
+"1.",
+"2007",
+"68",
+"2.",
+"1"
+]
+],
+"text: 3. Searching a proteome In practice you ": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. How surprising is a match? That histo": [
+"numbers in text",
+[
+"4.",
+"20",
+"10,",
+"20",
+"10",
+"20",
+"0"
+]
+],
+"text: 5. Modifications Real peptides are modif": [
+"numbers in text",
+[
+"5.",
+"80",
+"16,"
+]
+],
+"text: 6. The bench": [
+"numbers in text",
+[
+"6."
+]
+],
+"text: A proteome of 2 × 10⁷ residues throws up": [
+"numbers in text",
+[
+"2",
+"10",
+"55",
+"74",
+"0.0017",
+"01",
+"07"
+]
+],
+"text: A real spectrum becomes a vector of the ": [
+"numbers in text",
+[
+"0",
+"1",
+"0"
+]
+],
+"text: A11 · Was T. rex a big chicken? Matching": [
+"numbers in text",
+[
+"55"
+]
+],
+"text: GAS , prefix masses [np.int64(57), np.in": [
+"numbers in text",
+[
+"57",
+"128",
+"215",
+"215",
+"215",
+"3",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"1",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0",
+"0"
+]
+],
+"true_score": [
+"number",
+74.0
+],
+"vec": [
+"array",
+[
+215
+],
+215,
+0.01395348837,
+0.1172978624
+]
+}

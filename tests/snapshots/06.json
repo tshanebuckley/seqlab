@@ -1,0 +1,131 @@
+{
+"ADAPTER": [
+"text",
+"TGGAATTCTCGG"
+],
+"d_mrna": [
+"array",
+[
+6000
+],
+6000,
+2.121541667,
+0.9023451381
+],
+"d_pre": [
+"array",
+[
+6000
+],
+6000,
+3.0005,
+1.732050784
+],
+"i": [
+"number",
+32.0
+],
+"is_exon": [
+"array",
+[
+6000
+],
+6000,
+0.5833333333,
+0.4930066486
+],
+"mir_counts": [
+"array",
+[
+35
+],
+35,
+1.742857143,
+1.441088024
+],
+"mrna_len": [
+"number",
+3500.0
+],
+"mrna_pos": [
+"array",
+[
+6000
+],
+6000,
+1378.458333,
+902.3451381
+],
+"spike_demo": [
+"table",
+[
+2005,
+4
+],
+2906461.309,
+[
+"mean",
+"lfc_median",
+"lfc_spike",
+"spike"
+]
+],
+"strand_counts": [
+"table",
+[
+2,
+2
+],
+2120.0,
+[
+"true",
+"counted"
+]
+],
+"text: Flip the switch: the peak moves from 30 ": [
+"numbers in text",
+[
+"30",
+"22"
+]
+],
+"text: Switch to the 3' tag prep. Each molecule": [
+"numbers in text",
+[
+"3",
+"07",
+"3."
+]
+],
+"text: The same problem appears in ChIP-seq (lo": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: The same thing as a chain of formulas. T": [
+"numbers in text",
+[
+"2",
+"1",
+"1"
+]
+],
+"units": [
+"table",
+[
+3,
+7
+],
+6000000.0,
+[
+"gene",
+"true share A",
+"CPM A",
+"TPM A",
+"true share B",
+"CPM B",
+"TPM B"
+]
+]
+}

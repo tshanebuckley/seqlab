@@ -1,0 +1,105 @@
+{
+"TEXT": [
+"text",
+"panamabananas$"
+],
+"lcp": [
+"array",
+[
+14
+],
+14,
+0.9285714286,
+1.09962888
+],
+"sa": [
+"array",
+[
+14
+],
+14,
+6.5,
+4.031128874
+],
+"suffix_frame": [
+"table",
+[
+14,
+5
+],
+195.0,
+[
+"rank",
+"position",
+"suffix",
+"shared with the one above",
+"last letter of the rotation"
+]
+],
+"text: 1. Why an index Finding a 100-letter rea": [
+"numbers in text",
+[
+"1.",
+"100",
+"3",
+"3",
+"100",
+"2."
+]
+],
+"text: 4. A real chromosome Yeast chromosome I,": [
+"numbers in text",
+[
+"4.",
+"230"
+]
+],
+"text: 5. What this index cannot do Everything ": [
+"numbers in text",
+[
+"5.",
+"1",
+"02",
+"6.",
+"9"
+]
+],
+"text: At 8 letters only 6% of reads have a sin": [
+"numbers in text",
+[
+"8",
+"6%",
+"14",
+"95%",
+"4",
+"4",
+"13,000"
+]
+],
+"text: Matched so far: (nothing) . Rows [0, 14)": [
+"numbers in text",
+[
+"0,",
+"14",
+"14",
+"0",
+"1",
+"2",
+"3",
+"4",
+"5",
+"6",
+"7",
+"8",
+"9",
+"10",
+"11",
+"12",
+"13"
+]
+],
+"transform": [
+"text",
+"smnpbnnaaaaa$a"
+]
+}

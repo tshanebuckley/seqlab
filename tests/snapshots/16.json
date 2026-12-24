@@ -1,0 +1,168 @@
+{
+"Y": [
+"array",
+[
+301,
+445
+],
+133945,
+0.7888137217,
+0.9804930832
+],
+"eq_Q": [
+"array",
+[
+445,
+27
+],
+12015,
+0.03814666402,
+0.04737202175
+],
+"eq_df": [
+"number",
+417.0
+],
+"eq_geno": [
+"array",
+[
+210838,
+445
+],
+93822910,
+0.6556557242,
+0.7615351291
+],
+"eq_var": [
+"table",
+[
+210838,
+4
+],
+8910750151000.0,
+[
+"pos",
+"id",
+"ref",
+"alt"
+]
+],
+"eqtl": [
+"table",
+[
+301,
+9
+],
+30245172.61,
+[
+"gene",
+"top variant",
+"variants tested",
+"r",
+"nominal p",
+"gene p",
+"idx",
+"vidx",
+"FDR"
+]
+],
+"gene_tss": [
+"array",
+[
+301
+],
+301,
+37717965.91,
+25036653.43
+],
+"hits": [
+"table",
+[
+18046,
+3
+],
+275836.9672,
+[
+"BF",
+"lfc",
+"guides"
+]
+],
+"lfc": [
+"table",
+[
+69981,
+5
+],
+208701.8432,
+[
+"T18_A",
+"T18_B",
+"T18_C",
+"GENE",
+"mean"
+]
+],
+"lfc_all": [
+"table",
+[
+69981,
+4
+],
+161303.1659,
+[
+"T18_A",
+"T18_B",
+"T18_C",
+"GENE"
+]
+],
+"screen": [
+"table",
+[
+70877,
+12
+],
+127861811.0,
+[
+"GENE_CLONE",
+"GENE",
+"T0_-",
+"T3_A",
+"T3_B",
+"T3_C",
+"T18_A",
+"T18_B",
+"T18_C",
+"T18_A_Starved",
+"T18_B_Starved",
+"T18_C_Starved"
+]
+],
+"t0_col": [
+"text",
+"T0_-"
+],
+"text: 1. A pooled CRISPR knockout screen Each ": [
+"numbers in text",
+[
+"1.",
+"18",
+"70,000",
+"4"
+]
+],
+"text: 5. MPRA: activity as a slope Thousands o": [
+"numbers in text",
+[
+"5.",
+"4"
+]
+],
+"text: The colours show the central weakness: m": [
+"numbers in text",
+[
+"3."
+]
+]
+}

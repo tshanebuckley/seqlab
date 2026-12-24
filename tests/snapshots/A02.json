@@ -1,0 +1,72 @@
+{
+"entropy": [
+"number",
+17.61998201
+],
+"planted_word": [
+"text",
+"TGGCCAAAA"
+],
+"profile_now": [
+"array",
+[
+4,
+12
+],
+48,
+0.25,
+0.2286830085
+],
+"search_results": [
+"table",
+[
+3,
+5
+],
+41.74,
+[
+"method",
+"score",
+"consensus found",
+"differences from the planted word",
+"seconds"
+]
+],
+"text: 3. Four ways to search": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: A column of pure A has entropy 0 and car": [
+"numbers in text",
+[
+"0",
+"2",
+"10",
+"0"
+]
+],
+"text: Gibbs sampling on 16 real promoters retu": [
+"numbers in text",
+[
+"16",
+"21."
+]
+],
+"text: Push the mutation rate up. Around 0.25 t": [
+"numbers in text",
+[
+"0.25",
+"0.35",
+"4.",
+"300"
+]
+],
+"text: This is why the ChIP-seq notebook can fi": [
+"numbers in text",
+[
+"5."
+]
+]
+}

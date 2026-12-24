@@ -2,7 +2,7 @@
 
 Twenty-four interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 18 to 23 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 23 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -92,12 +92,30 @@ pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
 
 ## Graded projects
 
-Notebooks 18 to 23 each end with a project: five to seven functions to write, with an autograder. Most tasks are graded
-on real data, and several against a known truth (ClinVar's own annotations, planted doublets, spiked-in proteins) rather than
-against one "right" implementation.
+Notebooks 01 to 23 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
+against a reference on several inputs. The larger tasks are graded on real data or against a known truth (ClinVar's own
+annotations, published cell types, planted doublets, spiked-in proteins, simulated effects) rather than against one "right"
+implementation, so a different but sound method earns full marks.
 
 | Project | You write | Graded on |
 |---|---|---|
+| P01 A small statistics toolkit | Negative binomial, dispersion by maximum likelihood, Benjamini-Hochberg, Bayes' rule | Simulated counts with known dispersion |
+| P02 Reads, alignment and molecules | Phred, Smith-Waterman score, UMI molecules, library size | Reference on random sequences |
+| P03 Genotypes from reads | Genotype likelihoods and posteriors, detection power, Ts/Tv | Genome in a Bottle calls |
+| P04 Copy number and signatures | Purity formulas and their inverse, signature exposures | Simulated tumours with known exposures |
+| P05 Population genetics | Allele frequency, Hardy-Weinberg, LD, PCA | 445 GEUVADIS genotypes: separation of populations |
+| P06 Units of expression | CPM, TPM, FPKM, spike-in slope | Reference on random counts |
+| P07 Differential expression | Size factors, dispersion, a test for every gene, enrichment score | Simulation: true and false discoveries |
+| P08 Isoforms and splicing | EM for shared reads, TPM, PSI and its interval | Simulated reads with known shares |
+| P09 Single cells | Normalise, pseudobulk, Moran's I, clustering | Agreement with published cell types (PBMC 3k) |
+| P10 Peaks and motifs | Poisson enrichment, local background, log-odds matrix, motif scan | Planted motif sites |
+| P11 ATAC-seq quality | Tn5 shift, fragment classes, TSS enrichment, fraction in peaks | Reference on simulated fragments |
+| P12 Methylation | Bisulfite conversion, CpG calls, beta-binomial, a replicate-aware test | Simulation: false positive rate and power |
+| P13 Hi-C contact maps | Distance decay, observed/expected, ICE, compartments, insulation | Simulated maps with known bias and compartments |
+| P14 Enrichment, crosslinks and base pairs | Log enrichment, crosslink sites, binomial test, Nussinov folding | Reference; folding checked by exhaustive search |
+| P15 Turnover and translation | Half-life, labelling fraction, three-base periodicity, translation efficiency | Reference on simulated series |
+| P16 Screens and eQTLs | Guide fold changes, gene scores, regression test, permutation p, allelic imbalance | Reference; regression checked against statsmodels |
+| P17 Can you trust it? | Binomial thinning, Gini coefficient, strand bias, variance inflation | Statistical properties of your downsampling |
 | P18 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Saved answers of six services |
 | P19 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on 1,448 HBB variants |
 | P20 Clean a single-cell dataset | Doublet simulation and score, ambient estimate and removal | Planted doublets and added soup in real cells |
@@ -133,6 +151,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 - **APEX-seq uses simulated data by default.** Notebook 14 can also download the counts of Fazal et al. 2019 (GSE116008) from
   NCBI GEO, and you then pick the sample columns. That download path is **untested**, because GEO was not reachable when this
   repository was built.
+- **Results are pinned.** `pixi run snapshot` runs every notebook and compares about 760 computed values, and the numbers in
+  the sentences built from them, with those recorded in `tests/snapshots/`. A difference means data or code changed what a
+  notebook says. After an intended change, record again with `pixi run snapshot --update`. Recorded on Linux.
+- Open items are listed in [TODO.md](TODO.md).
 - **Notebook 18 runs from saved answers.** Its live switch is off by default. The answers of ENA, NCBI, UniProt, GTEx, the Protein
   Data Bank and AlphaFold DB were fetched with the notebook's own code. The UCSC, PRIDE and MetaboLights answers were fetched
   through other tools and saved, so the notebook's live calls to those three are **untested**, as are the examples for Ensembl,
@@ -153,11 +175,11 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-23 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the six graded projects (p18.py to p23.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 23 graded projects (p01.py to p23.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_cache/  polite web requests with a cache, and the saved answers notebook 18 runs from
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts
 docs/        the full table of analyses and limitations
 tests/       algorithm checks, project graders, readers and the offline cache
-tools/       notebook runner, widget stress test, table builder
+tools/       notebook runner, widget stress test, snapshot check, live service check, table builder
 ```

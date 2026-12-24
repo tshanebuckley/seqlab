@@ -1,0 +1,310 @@
+{
+"CLINVAR_TERM": [
+"text",
+"HBB[gene] AND \"pathogenic\"[Clinical significance] AND \"single nucleotide variant\"[Type of variation]"
+],
+"ENA_FIELDS": [
+"text",
+"run_accession,sample_title,library_strategy,read_count,base_count,fastq_bytes,fastq_ftp"
+],
+"EUTILS": [
+"text",
+"https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
+],
+"UCSC": [
+"text",
+"https://api.genome.ucsc.edu/"
+],
+"binding": [
+"table",
+[
+6,
+4
+],
+778.0,
+[
+"type",
+"start",
+"end",
+"note"
+]
+],
+"clinvar_first": [
+"table",
+[
+8,
+4
+],
+0.0,
+[
+"id",
+"variant",
+"classification",
+"consequence"
+]
+],
+"clinvar_track": [
+"table",
+[
+1850,
+12
+],
+19337647060.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"exon_ends": [
+"array",
+[
+3
+],
+3,
+5226532.0,
+580.6450436
+],
+"exon_starts": [
+"array",
+[
+3
+],
+3,
+5226322.667,
+624.725184
+],
+"features": [
+"table",
+[
+325,
+4
+],
+47428.0,
+[
+"type",
+"start",
+"end",
+"note"
+]
+],
+"gtex": [
+"table",
+[
+54,
+7
+],
+629.975358,
+[
+"median",
+"tissueSiteDetailId",
+"ontologyId",
+"datasetId",
+"gencodeId",
+"geneSymbol",
+"unit"
+]
+],
+"phylop": [
+"table",
+[
+1700,
+4
+],
+17769252430.0,
+[
+"chrom",
+"start",
+"end",
+"value"
+]
+],
+"protein_seq": [
+"text",
+"MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH"
+],
+"runs": [
+"table",
+[
+32,
+9
+],
+67797209160.0,
+[
+"run_accession",
+"sample_title",
+"library_strategy",
+"read_count",
+"base_count",
+"fastq_bytes",
+"fastq_ftp",
+"files",
+"GB to download"
+]
+],
+"text: &gt;NC_000011.10:5225001-5228000 Homo sa": [
+"numbers in text",
+[
+"5225001",
+"5228000",
+"11,",
+"3,000"
+]
+],
+"text: 18 · Public data APIs: from an accession": [
+"numbers in text",
+[
+"18",
+"80"
+]
+],
+"text: 2. ENA: from a study accession to FASTQ ": [
+"numbers in text",
+[
+"2.",
+"06",
+"15."
+]
+],
+"text: 5. UniProt: what is known about a protei": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 8. PRIDE and MetaboLights: proteomics an": [
+"numbers in text",
+[
+"8."
+]
+],
+"text: A PDB file is fixed-width text: the colu": [
+"numbers in text",
+[
+"1",
+"0.1",
+"1.5"
+]
+],
+"text: Always look at the size before you downl": [
+"numbers in text",
+[
+"200,000",
+"400,000",
+"003",
+"800000",
+"3."
+]
+],
+"text: HBB (NM_000518.5), strand - , transcript": [
+"numbers in text",
+[
+"5,225,463",
+"5,227,071,",
+"5,225,597",
+"5,227,021,",
+"3",
+"1,850",
+"1,700",
+"135,086,622"
+]
+],
+"text: Read the rewritten query. The tag [Clini": [
+"numbers in text",
+[
+"1"
+]
+],
+"text: Rules of the house. Without a key NCBI a": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: System Start End Length 1-based, closed ": [
+"numbers in text",
+[
+"1",
+"4",
+"6",
+"1",
+"3",
+"0",
+"3",
+"6",
+"3"
+]
+],
+"text: The bands parallel to the diagonal of th": [
+"numbers in text",
+[
+"4",
+"2.5",
+"87",
+"92",
+"93",
+"64"
+]
+],
+"text: The crystal structure of human deoxyhaem": [
+"numbers in text",
+[
+"1.74",
+"1.74",
+"1984",
+"03",
+"07.",
+"2",
+"2",
+"4,779"
+]
+],
+"text: The median of a mixed tissue sits betwee": [
+"numbers in text",
+[
+"17",
+"8,",
+"200.",
+"7.",
+"4"
+]
+],
+"text: Three tracks, one picture, and a result:": [
+"numbers in text",
+[
+"100",
+"19",
+"0",
+"0",
+"1"
+]
+],
+"text: Within reach: HIS63 (4.2 Å), VAL67 (4.2 ": [
+"numbers in text",
+[
+"4.2",
+"4.2",
+"2.2"
+]
+],
+"text: fields= chooses the columns and format= ": [
+"numbers in text",
+[
+"25",
+"6."
+]
+],
+"uniprot_search": [
+"text",
+"Entry\tEntry Name\tGene Names\tLength\tMass\nP68871\tHBB_HUMAN\tHBB\t147\t15998\n"
+]
+}

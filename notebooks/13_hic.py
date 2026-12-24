@@ -289,5 +289,24 @@ def _(mo, ui):
     """)})])
 
 
+@app.cell
+def _():
+    from seqlab.projects import panel
+
+    return (panel,)
+
+
+@app.cell(hide_code=True)
+def _(panel):
+    form13, view13 = panel.editor("P13")
+    view13
+    return (form13,)
+
+
+@app.cell(hide_code=True)
+def _(form13, panel):
+    panel.result("P13", form13)
+
+
 if __name__ == "__main__":
     app.run()

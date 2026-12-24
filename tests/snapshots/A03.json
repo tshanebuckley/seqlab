@@ -1,0 +1,47 @@
+{
+"text: 1. Two graphs, one good idea A sequencer": [
+"numbers in text",
+[
+"1.",
+"1",
+"1",
+"1736."
+]
+],
+"text: 2. What breaks an assembly: real sequenc": [
+"numbers in text",
+[
+"2.",
+"20"
+]
+],
+"text: That is the whole story of assembly in o": [
+"numbers in text",
+[
+"20",
+"2022.",
+"4."
+]
+],
+"text: Things to try, in this order: k = 31, co": [
+"numbers in text",
+[
+"31,",
+"20,",
+"4.",
+"1",
+"0.01",
+"91.",
+"3.",
+"700"
+]
+],
+"text: def _euler ( graph , start ): left = { u": [
+"numbers in text",
+[
+"1",
+"1",
+"1"
+]
+]
+}

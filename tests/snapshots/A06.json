@@ -1,0 +1,79 @@
+{
+"P": [
+"array",
+[
+11
+],
+11,
+6.0,
+6.694021015
+],
+"cycle_sizes": [
+"array",
+[
+3
+],
+3,
+2.0,
+0.8164965809
+],
+"saturation": [
+"table",
+[
+50,
+3
+],
+8515.0,
+[
+"reversals applied",
+"2-break distance",
+"breakpoints"
+]
+],
+"text: 1. Genomes as permutations Over millions": [
+"numbers in text",
+[
+"1.",
+"1",
+"4",
+"3",
+"2",
+"4",
+"2",
+"3"
+]
+],
+"text: 100.0% of the shared words lie on one di": [
+"numbers in text",
+[
+"100.0%"
+]
+],
+"text: 3. What the distance can and cannot tell": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: A permutation with no breakpoints is alr": [
+"numbers in text",
+[
+"2.",
+"2",
+"2",
+"2"
+]
+],
+"text: One unbroken diagonal means one synteny ": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: The estimate tracks the truth while the ": [
+"numbers in text",
+[
+"4."
+]
+]
+}

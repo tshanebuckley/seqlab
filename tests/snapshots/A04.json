@@ -1,0 +1,157 @@
+{
+"MASSES": [
+"array",
+[
+18
+],
+18,
+118.5555556,
+31.56689937
+],
+"TYROCIDINE": [
+"text",
+"VKLFPWFNQY"
+],
+"branch_table": [
+"table",
+[
+5,
+4
+],
+2001283.0,
+[
+"length",
+"all extensions",
+"survive the check",
+"without pruning"
+]
+],
+"cyclic": [
+"array",
+[
+14
+],
+14,
+242.0,
+129.6032407
+],
+"hidden": [
+"text",
+"MYRD"
+],
+"linear": [
+"array",
+[
+11
+],
+11,
+222.7272727,
+136.5424282
+],
+"noisy_spectrum": [
+"array",
+[
+94
+],
+94,
+657.5319149,
+347.8699531
+],
+"text: 1. A different kind of sequencing Most a": [
+"numbers in text",
+[
+"1.",
+"1"
+]
+],
+"text: 3. Real spectra are noisy A real spectro": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: A04 · How do we sequence an antibiotic? ": [
+"numbers in text",
+[
+"55"
+]
+],
+"text: NQEL , mass 484 Da. Its cyclic spectrum ": [
+"numbers in text",
+[
+"484",
+"14",
+"11",
+"0",
+"113",
+"114",
+"128",
+"129",
+"227",
+"242",
+"242",
+"257",
+"355",
+"356",
+"370",
+"371",
+"484",
+"0",
+"113",
+"114",
+"128",
+"129",
+"242",
+"242",
+"257",
+"370",
+"371",
+"484",
+"3"
+]
+],
+"text: The ten most frequent differences are 14": [
+"numbers in text",
+[
+"147,",
+"128,",
+"114,",
+"186,",
+"113,",
+"97,",
+"163,",
+"99,",
+"57,",
+"148",
+"97,",
+"99,",
+"113,",
+"114,",
+"128,",
+"147,",
+"163,",
+"186"
+]
+],
+"text: Two different failures hide behind one w": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: convolution_sequencing (BA4I) takes the ": [
+"numbers in text",
+[
+"5."
+]
+],
+"truth_masses": [
+"array",
+[
+10
+],
+10,
+132.2,
+27.12489631
+]
+}

@@ -1,0 +1,216 @@
+{
+"alt_events": [
+"table",
+[
+19,
+7
+],
+33794.0,
+[
+"gene",
+"type",
+"shift (nt)",
+"reads 1",
+"reads 2",
+"junction 1",
+"junction 2"
+]
+],
+"cluster_res": [
+"table",
+[
+9,
+7
+],
+34.80091839,
+[
+"gene",
+"junctions",
+"reads GBR",
+"reads YRI",
+"largest change",
+"p",
+"FDR"
+]
+],
+"ds_res": [
+"table",
+[
+1932,
+5
+],
+4064.573934,
+[
+"dPSI",
+"p",
+"p_pooled",
+"FDR",
+"FDR_pooled"
+]
+],
+"ds_rho": [
+"number",
+0.04983214809
+],
+"ds_truth": [
+"array",
+[
+1932
+],
+1932,
+0.1035196687,
+0.3046364176
+],
+"em_path": [
+"array",
+[
+201,
+3
+],
+603,
+0.3333333333,
+0.241760174
+],
+"em_share": [
+"array",
+[
+4,
+3
+],
+12,
+0.3333333333,
+0.3763558287
+],
+"gene_span": [
+"table",
+[
+80,
+3
+],
+345444780.0,
+[
+"lo",
+"hi",
+"strand"
+]
+],
+"gtf": [
+"table",
+[
+5260,
+9
+],
+23104170840.0,
+[
+"chrom",
+"feature",
+"start",
+"end",
+"strand",
+"frame",
+"gene_id",
+"gene_name",
+"transcript_id"
+]
+],
+"introns": [
+"table",
+[
+154,
+8
+],
+699699187.6,
+[
+"gene",
+"start",
+"end",
+"length",
+"spliced reads",
+"mean depth",
+"fraction covered",
+"retention"
+]
+],
+"pooled_depth": [
+"array",
+[
+3400020
+],
+3400020,
+0.694176799,
+24.08446223
+],
+"psi": [
+"table",
+[
+5,
+7
+],
+84.26832156,
+[
+"sample",
+"I1",
+"I2",
+"skip",
+"PSI",
+"low",
+"high"
+]
+],
+"real_rho": [
+"number",
+0.01650602437
+],
+"text: 2. Real junction reads RNA-seq from four": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 4. The five event types PSI is always re": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: Find them in the real data Two junctions": [
+"numbers in text",
+[
+"5"
+]
+],
+"text: Look for DDX3X , whose two acceptors lie": [
+"numbers in text",
+[
+"3"
+]
+],
+"text: No intron here is retained. Most have no": [
+"numbers in text",
+[
+"50",
+"110"
+]
+],
+"text: Now the real data: two against two Two s": [
+"numbers in text",
+[
+"1"
+]
+],
+"text: Read this as a demonstration of the meth": [
+"numbers in text",
+[
+"8,000",
+"2",
+"6."
+]
+],
+"text: Try it where the truth is known 2,000 si": [
+"numbers in text",
+[
+"2,000",
+"10%"
+]
+]
+}

@@ -1,0 +1,88 @@
+{
+"B": [
+"array",
+[
+50000,
+101
+],
+5050000,
+73.00893703,
+8.031645093
+],
+"C_hat": [
+"number",
+39.3993603
+],
+"K": [
+"number",
+25.0
+],
+"L": [
+"number",
+101.0
+],
+"Q": [
+"array",
+[
+50000,
+101
+],
+5050000,
+35.21213644,
+5.041969904
+],
+"gc": [
+"array",
+[
+50000
+],
+50000,
+0.4024934653,
+0.0624886184
+],
+"i": [
+"number",
+49999.0
+],
+"mapped": [
+"number",
+40247.0
+],
+"n_dir": [
+"number",
+728.0
+],
+"n_pos": [
+"number",
+540.0
+],
+"n_reads": [
+"number",
+55197.0
+],
+"n_umi": [
+"number",
+879.0
+],
+"q": [
+"text",
+"BBBBBFFFFFFBFFFFFFFFFFFFFFFFFFFBFFBFFFFFFFFFFFFFFFFFFBFBFFFFFFFFFFFFFFFFFFFFBBFFFFFFFFFFFB/FF<FBFFFFF"
+],
+"s": [
+"text",
+"CCAGGGTCACAATGTCGTTTGCCTCTTGGGTATCAGATTGCATTTTTTCAATACTTTTGGAAAGAATTTTCATGATATCCGTATAATCAACGGATAGGATG"
+],
+"text: 2. Quality control across all reads Thes": [
+"numbers in text",
+[
+"2.",
+"12"
+]
+],
+"text: Score 12 read GA-TTACA || ||||| ref GATT": [
+"numbers in text",
+[
+"12"
+]
+]
+}

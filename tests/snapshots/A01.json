@@ -1,0 +1,76 @@
+{
+"box_density": [
+"array",
+[
+946
+],
+946,
+0.9217758985,
+0.9602079895
+],
+"box_edges": [
+"array",
+[
+947
+],
+947,
+946000.0,
+546750.4001
+],
+"origin": [
+"number",
+436620.0
+],
+"skew": [
+"array",
+[
+1890469
+],
+1890469,
+4276.32319,
+4872.181567
+],
+"text: 1. The biological question A bacterial c": [
+"numbers in text",
+[
+"1.",
+"2.",
+"1",
+"-1"
+]
+],
+"text: 4. An honest result In Vibrio cholerae ,": [
+"numbers in text",
+[
+"4.",
+"500"
+]
+],
+"text: 5. The bench Chapter 1 has fourteen prob": [
+"numbers in text",
+[
+"5.",
+"1"
+]
+],
+"text: Most frequent 9-mers in 2,000 bp around ": [
+"numbers in text",
+[
+"9",
+"2,000"
+]
+],
+"text: The shape is unmistakable, and it costs ": [
+"numbers in text",
+[
+"3.",
+"9"
+]
+],
+"text: Three lessons, and the third is the one ": [
+"numbers in text",
+[
+"1"
+]
+]
+}

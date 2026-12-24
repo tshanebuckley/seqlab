@@ -17,7 +17,7 @@ def _(mo):
     mo.md(r"""
     # Seqlab: sequencing analysis and the mathematics behind it
 
-    Twenty-four notebooks take you from raw reads to finished figures and on to proteins, metabolites and public databases; twelve more take the algorithms apart. Notebooks 18 to 23 each end with a small graded project. Each one follows the same path:
+    Twenty-four notebooks take you from raw reads to finished figures and on to proteins, metabolites and public databases; twelve more take the algorithms apart. Notebooks 01 to 23 each end with a small graded project. Each one follows the same path:
 
     1. **Download** a small public dataset (or simulate one when knowing the truth teaches more).
     2. **Preprocess** it with short, readable code.

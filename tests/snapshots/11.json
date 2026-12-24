@@ -1,0 +1,244 @@
+{
+"K6": [
+"number",
+6.0
+],
+"acc": [
+"table",
+[
+1378,
+12
+],
+1237621464.0,
+[
+"name",
+"chrom",
+"lo",
+"hi",
+"strand",
+"log2 change",
+"p",
+"FDR",
+"0 min, A",
+"0 min, B",
+"15 min, A",
+"15 min, B"
+]
+],
+"acc_counts": [
+"array",
+[
+1378,
+4
+],
+5512,
+18.89441219,
+11.91997193
+],
+"acc_log": [
+"array",
+[
+1378,
+4
+],
+5512,
+3.974793466,
+0.8817160928
+],
+"fp_exp": [
+"array",
+[
+201
+],
+201,
+92.30845771,
+21.28718967
+],
+"fp_obs": [
+"array",
+[
+201
+],
+201,
+92.30845771,
+36.26360617
+],
+"frac_mito": [
+"number",
+0.03606691914
+],
+"frac_xii": [
+"number",
+0.3054788548
+],
+"frags": [
+"table",
+[
+294509,
+4
+],
+273667410900.0,
+[
+"chrom",
+"start",
+"end",
+"len"
+]
+],
+"gtf": [
+"table",
+[
+7553,
+9
+],
+6787465056.0,
+[
+"chrom",
+"feature",
+"start",
+"end",
+"strand",
+"frame",
+"gene_id",
+"gene_name",
+"transcript_id"
+]
+],
+"promoters": [
+"table",
+[
+7071,
+7
+],
+12866747290.0,
+[
+"name",
+"chrom",
+"start",
+"end",
+"strand",
+"lo",
+"hi"
+]
+],
+"sites": [
+"table",
+[
+418,
+3
+],
+195688948.0,
+[
+"chrom",
+"pos",
+"strand"
+]
+],
+"starts": [
+"table",
+[
+5243,
+3
+],
+2384022605.0,
+[
+"chrom",
+"pos",
+"strand"
+]
+],
+"text: 1. Cut sites, not coverage Tn5 transposa": [
+"numbers in text",
+[
+"1.",
+"9",
+"4",
+"-5",
+"500,000"
+]
+],
+"text: Compare Reb1 with the control, a scrambl": [
+"numbers in text",
+[
+"6.",
+"15",
+"2015,",
+"100,000",
+"24"
+]
+],
+"text: Counting. Cut sites in the 400 bp upstre": [
+"numbers in text",
+[
+"400",
+"07."
+]
+],
+"text: Look at the names near the top: TPS2 mak": [
+"numbers in text",
+[
+"100,000"
+]
+],
+"text: Notice how much is lost. In yeast the ri": [
+"numbers in text",
+[
+"150",
+"2.",
+"150",
+"200",
+"330,"
+]
+],
+"text: The fine ripple with a period of about 1": [
+"numbers in text",
+[
+"10",
+"3."
+]
+],
+"tn5_bias": [
+"array",
+[
+4096
+],
+4096,
+1.133836351,
+0.9865388838
+],
+"tss_bg": [
+"number",
+235.915
+],
+"tss_mono": [
+"array",
+[
+2001
+],
+2001,
+49.25987006,
+25.81416759
+],
+"tss_nfr": [
+"array",
+[
+2001
+],
+2001,
+72.46626687,
+52.77642761
+],
+"tss_profile": [
+"array",
+[
+2001
+],
+2001,
+339.5592204,
+202.0062953
+],
+"tss_score": [
+"number",
+3.112060777
+]
+}
