@@ -160,3 +160,34 @@ def test_susie_against_exhaustive_search_on_a_small_region():
         best = min(itertools.combinations(range(X.shape[1]), 2), key=lambda p: np.linalg.lstsq(X[:, p], y, rcond=None)[1][0] if np.linalg.matrix_rank(X[:, p]) == 2 else np.inf)
         sets = p32.credible_sets(p32.susie(X, y), X); hits += all(any(b in s for s in sets) for b in best)
     assert hits >= 7
+
+
+def test_notebook_33_claims_on_real_data():
+    """Protein-positive cells mostly lack the RNA; the runs do not mix uncorrected; centring fails when composition differs and mutual nearest neighbours does not."""
+    from seqlab.projects import p33
+    d = p33.load_cite(); adt = p33.clr(d["protein"]); proteins, genes, batch = list(d["proteins"]), list(d["genes"]), d["batch"]
+    seen = {}
+    for p, g in p33.RNA_OF.items():
+        on = adt[:, proteins.index(p)] > p33.otsu(adt[:, proteins.index(p)]); r = d["rna"][:, genes.index(g)]; seen[p] = (r[on] > 0).mean()
+        assert np.median(d["protein"][~on, proteins.index(p)]) > 0                                         # background: cells without the protein still have tags
+    assert seen["CD4"] < 0.5 and seen["CD56"] < 0.5 and seen["CD19"] < 0.5 and seen["CD3"] > 0.9 and seen["CD14"] > 0.9 and sum(v < 0.5 for v in seen.values()) >= 5
+    types = p33.gate(adt, d["proteins"], batch); assert (types != "other").mean() > 0.9
+    sub = slice(None, None, 2); rna, b, t = d["rna"][sub], batch[sub], types[sub]; E = p33.embed(rna); Ec = p33.embed(rna, batch=b); Em = E.copy(); Em[b == 1] = p33.mnn_correct(E[b == 0], E[b == 1], 20)
+    mix = [p33.mixing(x, b) for x in (E, Ec, Em)]; pur = [p33.purity(x, t) for x in (E, Ec, Em)]
+    assert mix[0] < 0.08 and mix[0] < mix[1] < mix[2] and mix[2] > 0.3 and min(pur) > max(pur) - 0.02 and min(pur) > 0.9
+    keep = ~((b == 0) & np.isin(t, ["CD14 monocyte", "B"])); rk, bk, tk = rna[keep], b[keep], t[keep]; shared = ~((bk == 1) & np.isin(tk, ["CD14 monocyte", "B"]))
+    def mix_shared(X):
+        from sklearn.neighbors import NearestNeighbors
+        idx = NearestNeighbors(n_neighbors=31).fit(X).kneighbors(X)[1][:, 1:]; other = (bk[idx] != bk[:, None]).mean(1); return (other / (np.array([(bk != v).sum() for v in bk]) / (len(bk) - 1)))[shared].mean()
+    Ek = p33.embed(rk); Ekc = p33.embed(rk, batch=bk); Ekm = Ek.copy(); Ekm[bk == 1] = p33.mnn_correct(Ek[bk == 0], Ek[bk == 1], 20)
+    assert mix_shared(Ekc) < 0.6 * mix[1] and mix_shared(Ekm) > 0.3
+
+
+def test_mutual_neighbours_against_brute_force():
+    from seqlab.projects import p33
+    r = np.random.default_rng(0); A, B = r.normal(0, 1, (40, 3)), r.normal(0.3, 1, (55, 3)); D = ((A[:, None] - B[None]) ** 2).sum(2); k = 4
+    brute = sorted((i, j) for i in range(40) for j in range(55) if j in np.argsort(D[i])[:k] and i in np.argsort(D[:, j])[:k])
+    assert p33.mutual_neighbours(A, B, k) == brute
+    cells = np.c_[r.normal(0, 1, (400, 3)), r.normal(0, 0.01, 400)]; across = np.array([0, 0, 0, 3.0]); along = np.array([0.3, 0, 0, 0])
+    assert np.abs(p33.mnn_correct(cells, cells + across, 20) - cells)[:, 3].mean() < 0.1                 # a shift across the cells' spread is removed
+    assert (p33.mnn_correct(cells, cells + along, 20) - cells)[:, 0].mean() > 0.2                        # a shift within their spread is not seen: the method's stated assumption

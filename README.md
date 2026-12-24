@@ -69,6 +69,7 @@ internet connection to draw; without one, open the text version below each.
 | 30 | [LC-MS features](notebooks/30_lcms_features.py) | Mass traces, peak width and area, comparison with OpenMS, RANSAC alignment | Two LC-MS runs with OpenMS feature lists |
 | 31 | [Reproducible workflows](notebooks/31_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
 | 32 | [Several causal variants, polygenic scores, Mendelian randomisation](notebooks/32_susie_scores_mr.py) | Sum of single effects, credible sets with purity, clumping and ridge scores out of sample and across populations, Wald ratio | GEUVADIS genotypes and expression |
+| 33 | [CITE-seq and the integration of batches](notebooks/33_cite_seq_integration.py) | Antibody tags against RNA, centred log-ratio, gating, mixing and purity, mutual nearest neighbours | Two 10x runs of blood cells with 14 shared antibodies |
 
 ## Algorithms: the textbook track
 
@@ -139,6 +140,7 @@ implementation, so a different but sound method earns full marks.
 | P30 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
 | P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
 | P32 Beyond one causal variant | Single-effect regression, sum of single effects, clumping, ridge, Wald ratio, inverse-variance weighting | Planted causal variants on real genotypes |
+| P33 Proteins on the cell surface, and two batches | Centred log-ratio, mixing, purity, mutual nearest neighbours, correction | Two real runs: mixing must rise while protein-defined types stay apart |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
