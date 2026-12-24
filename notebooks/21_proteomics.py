@@ -251,7 +251,7 @@ def _(mo):
 
     Identification says what is there. Most questions are about how much, and how it changes. In **label-free quantification** the amount of a peptide is the area under its MS1 peak as it elutes.
 
-    The CPTAC study 6 dataset is a benchmark with a known answer: the same yeast lysate in every sample, plus 48 human proteins (UPS1) spiked in at different concentrations. We compare the two lowest concentrations, about threefold apart by design, three runs each. Every yeast protein is unchanged by construction; every UPS protein should be up by about $\log_2 3\approx1.6$.
+    The CPTAC study 6 dataset is a benchmark with a known answer: the same yeast lysate in every sample, plus 48 human proteins (UPS1) spiked in at different concentrations. We compare the two lowest concentrations, 0.25 and 0.74 fmol per microlitre (samples 6A and 6B), a threefold step, three runs each. Every yeast protein is unchanged by construction; every UPS protein should be up by about $\log_2 3\approx1.6$.
     """)
 
 

@@ -137,6 +137,8 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
   Data Bank and AlphaFold DB were fetched with the notebook's own code. The UCSC, PRIDE and MetaboLights answers were fetched
   through other tools and saved, so the notebook's live calls to those three are **untested**, as are the examples for Ensembl,
   ENCODE, gnomAD, GDC and CELLxGENE, which are marked as such.
+  `pixi run test-live` asks every one of these services for real from your machine, one small request each, and prints which
+  calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
 - **Ambient RNA in notebook 20 is simulated** on top of real cells, because the public file has no empty droplets.
 - Data come from public GitHub repositories, pinned to exact commits and checked by checksum. They are cached in `data/`,
   which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. The data belong to their authors: see
