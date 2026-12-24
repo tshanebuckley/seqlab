@@ -228,6 +228,6 @@ tools/       notebook runner, widget stress test, snapshot check, live service c
   book. The book and its free online lectures are the place to learn the material properly, and this track is meant to be
   used alongside them.
 - **The data belong to their authors.** Every dataset is downloaded from its public source, never redistributed here.
-  `src/seqlab/datasets.csv` names the source of each file, and `pixi run data` prints the list.
+  `src/seqlab/datasets.csv` names the source of each file.
 - **Methods are credited where they are taught.** Each notebook names the papers and tools its method comes from, and its
   last exercise lists the real tools to use in practice.
