@@ -146,3 +146,8 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Co-expression networks.
 - Chromatin states from histone marks with a hidden Markov model.
 - Heritability from summary statistics.
+
+## Fourteenth round
+
+- Done: notebook 37 and project P37, immune repertoires on real data (immunarch example repertoires of 12 people; Dash et al. receptors of known epitope). Findings kept as they are: no diversity difference between the groups; sharing differs by group, but group and sequencing lane coincide, so it cannot be interpreted; leaving out whole mice costs the nearest-neighbour prediction only a few points.
+- Next, in order: cell-cell communication on real data, Perturb-seq on real data, single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.

@@ -269,3 +269,31 @@ def test_principal_coordinates_equal_principal_components_for_euclidean_distance
     r = np.random.default_rng(0); X = r.normal(0, 1, (25, 4)) * [3, 2, 1, 0.5]; D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); Y, share = p36.pcoa(D, 4)
     Xc = X - X.mean(0); s = np.linalg.svd(Xc, compute_uv=False); assert np.allclose(share, s ** 2 / (s ** 2).sum()) and np.allclose(np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(2)), D)
     assert np.isclose(p36.shannon(np.ones((1, 7)))[0], np.log(7)) and p36.bray_curtis(np.array([[1.0, 0], [0, 1]]))[0, 1] == 1
+
+
+def test_notebook_37_claims_on_real_data():
+    """Richness follows depth, public receptors have few insertions, disease coincides with lane, and the nearest neighbour predicts the epitope across mice."""
+    from scipy import stats
+    from seqlab.projects import p37
+    reps, meta = p37.load_repertoires(); assert len(reps) == 12 and all(r.clones.sum() == 8500 for r in reps.values()) and meta.status.value_counts().to_dict() == dict(C=6, MS=6)
+    assert set(meta.lane[meta.status == "MS"]) == {"C"} and "C" not in set(meta.lane[meta.status == "C"])
+    d0 = np.array([len(r) for r in reps.values()]); d2 = np.array([p37.hill(r.clones, 2) for r in reps.values()]); assert d0.max() / d0.min() < 1.6 and d2.max() / d2.min() > 20
+    assert stats.mannwhitneyu(d2[meta.status == "MS"], d2[meta.status == "C"]).pvalue > 0.5
+    r0 = next(iter(reps.values())); assert np.isclose(p37.expected_richness(r0.clones, 8500), len(r0)) and p37.expected_richness(r0.clones, 2000) / len(r0) < 0.35
+    g = np.random.default_rng(0); sim = np.mean([np.count_nonzero(g.multivariate_hypergeometric(r0.clones.to_numpy(), 1000)) for _ in range(40)]); assert abs(sim - p37.expected_richness(r0.clones, 1000)) < 5
+    pooled = pd.concat([r.assign(sample=n) for n, r in reps.items()]); n = pooled.groupby("cdr3_aa")["sample"].nunique(); pooled["found"] = pooled.cdr3_aa.map(n).to_numpy()
+    assert (n == 1).mean() > 0.97 and pooled.insertions[pooled.found == 1].mean() > 7 and pooled.insertions[pooled.found >= 4].mean() < 2
+    sets = {k: set(r.cdr3_aa) for k, r in reps.items()}; names = list(sets); share = lambda a, b: len(sets[a] & sets[b])
+    cc = np.mean([share(a, b) for i, a in enumerate(names) for b in names[i + 1:] if meta.status[a] == meta.status[b] == "C"]); mm = np.mean([share(a, b) for i, a in enumerate(names) for b in names[i + 1:] if meta.status[a] == meta.status[b] == "MS"]); assert cc > 1.4 * mm
+    t = p37.load_epitopes(); assert len(t) == 1924 and t.subject.nunique() == 78 and t.epitope.nunique() == 7
+    D = p37.edit_distances(t.cdr3_a) + p37.edit_distances(t.cdr3_b); ep, mouse = t.epitope.to_numpy(), t.subject.to_numpy()
+    for i, j in g.integers(0, len(t), (30, 2)): assert p37.edit_distance(t.cdr3_a[i], t.cdr3_a[j]) + p37.edit_distance(t.cdr3_b[i], t.cdr3_b[j]) == D[i, j]
+    loo = (ep[p37.nearest_outside(D, np.arange(len(t)))] == ep).mean(); other = (ep[p37.nearest_outside(D, mouse)] == ep).mean(); assert 0.7 < other <= loo < 0.82 and loo - other < 0.06
+    assert (mouse[p37.nearest_outside(D, mouse)] != mouse).all() and pd.Series(ep).value_counts(normalize=True).iloc[0] < 0.35
+
+
+def test_hill_numbers_and_overlap_have_their_known_values():
+    from seqlab.projects import p37
+    assert all(np.isclose(p37.hill(np.ones(9), q), 9) for q in (0, 0.5, 1, 2, 3)) and np.isclose(p37.hill([1, 1, 2], 1.000001), p37.hill([1, 1, 2], 1), atol=1e-4)
+    assert np.isclose(p37.morisita_horn([3, 1, 0], [30, 10, 0]), 1) and p37.morisita_horn([1, 0], [0, 1]) == 0 and p37.edit_distance("kitten", "sitting") == 3
+    assert np.isclose(p37.expected_richness([3, 1], 1), 1) and np.isclose(p37.expected_richness([3, 1], 2), 1.5)
