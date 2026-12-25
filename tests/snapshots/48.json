@@ -1,0 +1,284 @@
+{
+"active": [
+"array",
+[
+14714
+],
+14714,
+0.002038874541,
+0.04510784335
+],
+"actives_index": [
+"array",
+[
+30
+],
+30,
+7298.166667,
+3309.229891
+],
+"bits": [
+"array",
+[
+14714,
+2048
+],
+30134272,
+0.02083597706,
+0.1428350066
+],
+"comparison": [
+"table",
+[
+6,
+7
+],
+74641.34119,
+[
+"assay",
+"molecules",
+"actives",
+"hit_rate",
+"similarity_ef",
+"model_ef",
+"model_auc"
+]
+],
+"cost_per_test": [
+"number",
+20.0
+],
+"discoveries": [
+"table",
+[
+9,
+6
+],
+3009.0,
+[
+"ranking",
+"fraction",
+"molecules_tested",
+"actives_found",
+"scaffolds_found",
+"of_scaffolds"
+]
+],
+"found_model": [
+"number",
+21.0
+],
+"found_random": [
+"number",
+0.8498198382
+],
+"found_sim": [
+"number",
+10.0
+],
+"k": [
+"number",
+500.0
+],
+"measures": [
+"table",
+[
+2,
+5
+],
+48.81739407,
+[
+"ranking",
+"auc",
+"ef_1",
+"ef_5",
+"bedroc"
+]
+],
+"model_score": [
+"array",
+[
+14714
+],
+14714,
+0.002121788773,
+0.01343360302
+],
+"n_active": [
+"number",
+30.0
+],
+"n_molecules": [
+"number",
+14714.0
+],
+"n_scaffolds": [
+"number",
+24.0
+],
+"query": [
+"array",
+[
+5
+],
+5,
+7481.2,
+1548.455024
+],
+"random_curve": [
+"array",
+[
+14710
+],
+14710,
+12.5,
+7.217368992
+],
+"random_score": [
+"array",
+[
+14709
+],
+14709,
+0.4983338734,
+0.2895368194
+],
+"rest": [
+"array",
+[
+14709
+],
+14709,
+7356.457611,
+4248.191242
+],
+"runs": [
+"table",
+[
+20,
+5
+],
+3290.850978,
+[
+"ef_01",
+"ef_1",
+"ef_5",
+"bedroc",
+"scaffolds"
+]
+],
+"sim_curve": [
+"array",
+[
+14710
+],
+14710,
+21.49789259,
+4.443171149
+],
+"sim_score": [
+"array",
+[
+14709
+],
+14709,
+0.1894034955,
+0.05531701992
+],
+"text: 1. Ranking by similarity to what is know": [
+"numbers in text",
+[
+"1.",
+"42"
+]
+],
+"text: 2. Measures that look at the top The AUC": [
+"numbers in text",
+[
+"2.",
+"46"
+]
+],
+"text: 3. Using the inactives A similarity sear": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. Counting discoveries, not compounds A": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 5. How many to test? A ranking becomes a": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 6. What this does not cover Docking. Whe": [
+"numbers in text",
+[
+"6.",
+"17"
+]
+],
+"text: Enrichment is the share of actives in th": [
+"numbers in text",
+[
+"1%",
+"22",
+"1%",
+"0.1%",
+"124",
+"627",
+"7,354.",
+"20",
+"1%",
+"4",
+"32."
+]
+],
+"text: MUV-846: 14,714 molecules, 30 active (0.": [
+"numbers in text",
+[
+"846",
+"14,714",
+"30",
+"0.20%",
+"24",
+"490",
+"3",
+"4"
+]
+],
+"text: Notebook 42 predicted a property of a mo": [
+"numbers in text",
+[
+"42",
+"2009",
+"3%",
+"16%"
+]
+],
+"text: Testing 500 compounds from the top of th": [
+"numbers in text",
+[
+"500",
+"10",
+"25",
+"21",
+"0.8",
+"20",
+"10,000",
+"10",
+"147,090",
+"42"
+]
+],
+"total_actives": [
+"number",
+25.0
+]
+}

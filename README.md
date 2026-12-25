@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Forty-eight interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Forty-nine interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 47 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 48 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -89,6 +89,7 @@ internet connection to draw; without one, open the text version below each.
 | 45 | [Heritability](notebooks/45_heritability.py) | Variance components and relatedness between strangers, Haseman-Elston regression and maximum likelihood, a shuffled control, ancestry faking heritability, why sample size matters, LD score regression | Cis-heritability of 301 genes on chromosome 18 (GEUVADIS); simulated traits on the real genotypes for LD score regression |
 | 46 | [Diagnostic tests](notebooks/46_diagnostic_tests.py) | Thresholds, ROC curves, bootstrap intervals and paired comparison of markers, optimism of a chosen threshold, predictive values and prevalence, calibration in new patients, overfitting, decision curves | S100B and NDKA after brain haemorrhage (Turck et al. 2010); diabetes in Pima women (Smith et al. 1988) |
 | 47 | [Trials and subgroups](notebooks/47_trials_and_subgroups.py) | What randomisation buys, absolute and relative effects, re-randomisation test, forest plot of subgroups, interaction tests, how often chance produces a subgroup finding, baseline risk, predictive biomarkers | Randomised trial of indomethacin to prevent pancreatitis after ERCP (Elmunzer et al. 2012) |
+| 48 | [Virtual screening](notebooks/48_virtual_screening.py) | Ranking a library by similarity or by a model, enrichment and BEDROC against AUC, how much the query set matters, discoveries counted by scaffold, turning a ranking into a testing budget | MUV screens (Rohrer and Baumann 2009) and Tox21 assays |
 
 ## Algorithms: the textbook track
 
@@ -174,6 +175,7 @@ implementation, so a different but sound method earns full marks.
 | P45 Estimating heritability | Relatedness matrix, Haseman-Elston regression, maximum likelihood on a grid, LD scores, LD score regression | Genotypes and expression of chromosome 18 in 445 people (GEUVADIS) |
 | P46 Is this test any good? | Sensitivity and specificity, ROC curve and AUC, predictive values, calibration table, prevalence shift, net benefit | Blood biomarkers in 113 patients; a diabetes model developed in 200 women and validated in 332 |
 | P47 Reading a randomised trial | Risk difference, relative risk with interval, standardised difference, interaction test, Holm correction | Indomethacin against placebo in 602 patients (Elmunzer et al. 2012) |
+| P48 Ranking a compound library | Enrichment factor, similarity search, hit curve, BEDROC, scaffold counts, and a scoring function graded on a real screen | MUV and Tox21 screens with 30 actives among 15,000 molecules |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -195,7 +197,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 128 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 129 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -234,10 +236,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-47 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-48 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 58 graded projects (p01.py to p47.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 59 graded projects (p01.py to p48.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

@@ -486,3 +486,21 @@ def test_notebook_47_claims_on_real_data():
             g = G[:, j]; d1, s1 = p47.risk_difference(tp[g == 1], y[g == 1]); d0, s0 = p47.risk_difference(tp[g == 0], y[g == 0]); ben |= (d1 / s1 < -1.96) or (d0 / s0 < -1.96); inter |= abs((d1 - d0) / np.hypot(s1, s0)) > 1.96
         hits.append((ben, inter))
     hits = np.array(hits); assert 0.15 < hits[:, 0].mean() < 0.45 and 0.4 < hits[:, 1].mean() < 0.7
+
+
+def test_notebook_48_claims_on_real_data():
+    """Virtual screening: similarity enriches the top of the library, varies widely with the query set, and finds fewer scaffolds than compounds."""
+    from scipy.stats import rankdata
+    from seqlab.projects import p48
+    d = p48.load_assay("MUV-846"); y, F, sc = d["active"], d["fingerprints"], d["scaffold"]; assert len(y) == 14714 and y.sum() == 30 and F.shape[1] == 2048 and y.mean() < 0.003
+    assert len(set(sc[y == 1])) < int(y.sum()) and p48.scaffold_hits(np.ones(len(y)), y, sc, 1.0) == (len(set(sc[y == 1])), len(set(sc[y == 1])))
+    runs = p48.similarity_runs("MUV-846", 5, 20); assert len(runs) == 20 and runs.ef_1.mean() > 10 and runs.ef_1.max() > 3 * runs.ef_1.min() and runs.ef_01.mean() > runs.ef_1.mean() > runs.ef_5.mean()
+    q = np.random.default_rng(0).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = p48.similarity_search(F[rest], F[q]); yr = y[rest]
+    curve = p48.hit_curve(s, yr); assert curve[0] == 0 and curve[-1] == yr.sum() and len(curve) == len(rest) + 1 and curve[int(0.01 * len(rest))] >= 5
+    auc = lambda v, l: (rankdata(v)[l == 1].sum() - l.sum() * (l.sum() + 1) / 2) / (l.sum() * (len(l) - l.sum()))
+    assert 0.7 < auc(s, yr) < 0.95 and p48.enrichment(s, yr, 0.01) > 10 and p48.bedroc(s, yr, 20.0) > 3
+    r = np.random.default_rng(3).random(len(rest)); assert abs(p48.bedroc(r, yr, 20.0) - 1) < 1.2 and p48.enrichment(r, yr, 1.0) == 1
+    found, total = p48.scaffold_hits(s, yr, sc[rest], 0.01); assert found < total and found <= int(yr[np.argsort(-s, kind="stable")[:int(round(0.01 * len(rest)))]].sum())
+    for name in ("MUV-846", "NR-AR"):
+        p = p48.model_scores(name); yy = p48.load_assay(name)["active"]; assert len(p) == len(yy) and p48.enrichment(p, yy, 0.01) > p48.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
+    tox = p48.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p48.enrichment(p48.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15

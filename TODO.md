@@ -196,3 +196,9 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - Done: notebook 47 and project P47, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
 - Still open: single-cell ATAC proper; virtual screening, ChEMBL.
+
+## Twenty-third round
+
+- Done: notebook 48 and project P48, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
+- Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
+- Still open: single-cell ATAC proper; ChEMBL drug-target data.
