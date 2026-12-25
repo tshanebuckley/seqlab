@@ -448,3 +448,21 @@ def test_notebook_45_claims_on_real_data():
     for _ in range(12):
         beta = np.zeros(m); c = r.choice(m, 2000, replace=False); beta[c] = r.normal(0, 1, 2000); gen = Z @ beta; y = np.sqrt(0.5) * (gen - gen.mean()) / gen.std() + np.sqrt(0.5) * r.normal(0, 1, n); y = (y - y.mean()) / y.std(); est.append(p45.ldsc(n * (Z.T @ y / n) ** 2, ld, n)[1])
     assert 0.1 < np.mean(est) < 0.9 and np.std(est) > 0.2
+
+
+def test_notebook_46_claims_on_real_data():
+    """Diagnostic tests: AUCs and their uncertainty, threshold optimism, predictive values, a model that validates and one that overfits."""
+    import statsmodels.api as sm
+    from scipy.stats import rankdata
+    from seqlab.projects import p46
+    a = p46.load_asah(); y = a.poor.to_numpy(); s, k, w = a.s100b.to_numpy(), a.ndka.to_numpy(), a.wfns.to_numpy(float); assert len(a) == 113 and y.sum() == 41
+    auc = lambda m, o: (rankdata(m)[o == 1].sum() - o.sum() * (o.sum() + 1) / 2) / (o.sum() * (len(o) - o.sum())); assert np.isclose(p46.roc(s, y)[2], auc(s, y)) and 0.7 < auc(s, y) < 0.76 and auc(k, y) < auc(s, y) < auc(w, y)
+    r = np.random.default_rng(0); b = np.array([(auc(s[i], y[i]), auc(k[i], y[i])) for i in (r.integers(0, 113, 113) for _ in range(600))]); d = b[:, 0] - b[:, 1]; assert np.quantile(d, 0.025) < 0 < np.quantile(d, 0.975) and np.quantile(b[:, 0], 0.975) - np.quantile(b[:, 0], 0.025) > 0.12
+    cand = np.unique(s); J = [sum(p46.sens_spec(s, y, t)) - 1 for t in cand]; best = cand[int(np.argmax(J))]; se, sp = p46.sens_spec(s, y, best); assert abs(best - 0.22) < 1e-9 and 0.6 < se < 0.68 and 0.78 < sp < 0.84
+    assert p46.predictive_values(se, sp, 0.02)[0] < 0.1 < 0.55 < p46.predictive_values(se, sp, y.mean())[0] and np.isclose(p46.predictive_values(0.9, 0.9, 0.01)[0], 9 / 108)
+    dev, val = p46.load_pima(); assert (len(dev), len(val)) == (200, 332); beta = p46.logistic(dev[p46.PIMA], dev.diabetes); assert np.allclose(beta, sm.Logit(dev.diabetes, sm.add_constant(dev[p46.PIMA])).fit(disp=0).params, atol=1e-6)
+    p = p46.predict(beta, val[p46.PIMA]); yv = val.diabetes.to_numpy(); slope = p46.logistic(np.log(p / (1 - p))[:, None], yv)[1]; assert auc(p, yv) > 0.83 and 0.8 < slope < 1.15 and np.mean((p - yv) ** 2) < 0.16 and auc(p, yv) > auc(val.glu.to_numpy(float), yv)
+    Xd = np.c_[dev[p46.PIMA].to_numpy(float), r.normal(0, 1, (200, 25))]; Xv = np.c_[val[p46.PIMA].to_numpy(float), r.normal(0, 1, (332, 25))]; big = p46.logistic(Xd, dev.diabetes); pb = np.clip(p46.predict(big, Xv), 1e-6, 1 - 1e-6)
+    assert auc(p46.predict(big, Xd), dev.diabetes.to_numpy()) > auc(p46.predict(beta, dev[p46.PIMA]), dev.diabetes.to_numpy()) and auc(pb, yv) < auc(p, yv) and p46.logistic(np.log(pb / (1 - pb))[:, None], yv)[1] < 0.7
+    wgt = np.where(yv == 1, 0.08 / yv.mean(), 0.92 / (1 - yv.mean())); assert np.average(p, weights=wgt) > 0.2 and abs(np.average(p46.shift_prevalence(p, dev.diabetes.mean(), 0.08), weights=wgt) - 0.08) < 0.03
+    assert p46.net_benefit(p, yv, 0.2) > p46.net_benefit(np.ones(len(yv)), yv, 0.2) > 0 and p46.net_benefit(np.ones(len(yv)), yv, 0.5) < 0 < p46.net_benefit(p, yv, 0.5)

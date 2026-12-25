@@ -186,3 +186,8 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - Done: notebook 45 and project P45, heritability. Real: cis-heritability of 301 chromosome-18 genes (mean 0.17; shuffled control 0.00 with spread 0.04; an invented ancestry-only trait gets 0.52 without correction). Simulated and labelled as such: traits on the real genotypes for LD score regression, which is right on average and useless per trait at n = 445.
 - Still open: single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
+
+## Twenty-first round
+
+- Done: notebook 46 and project P46, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
+- Still open: single-cell ATAC proper; subgroup analysis in trials, virtual screening, ChEMBL.
