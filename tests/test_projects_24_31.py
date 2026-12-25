@@ -323,3 +323,26 @@ def test_communication_score_uses_the_scarcest_subunit_and_the_shuffle_is_calibr
     assert np.allclose(p38.scores(np.array([[1.0], [3.0]]), np.array([[10.0], [20.0]]))[0], [[5.5, 10.5], [6.5, 11.5]])
     r = np.random.default_rng(0); E = r.gamma(0.5, 1, (300, 6)); lab = np.array(["a", "b", "c"])[r.integers(0, 3, 300)]; p = p38.shuffle_test(E, lab, np.array(["a", "b", "c"]), [[0], [1], [2]], [[3], [4], [5]], 199, r)[1]; assert (p < 0.05).mean() < 0.2
     assert p38.jaccard([True, True, False], [False, True, True]) == 1 / 3 and p38.jaccard([False], [False]) == 0
+
+
+def test_notebook_39_claims_on_real_data():
+    """Guide assignment, on-target RNA, the miscalibrated t-test, the interferon pathway block and the escaper cells of the Perturb-seq screen."""
+    from scipy import stats
+    from seqlab.projects import p39
+    d = p39.load_screen(); assert d["counts"].shape == (20729, 299) and len(d["guides"]) == 110 and (d["guide_target"] == p39.CONTROL).sum() == 9 and len(set(d["guide_target"])) == 27
+    G = d["guide_counts"]; assert ((G > 0).sum(1) == 1).mean() < 0.1 and np.median(G.max(1) / G.sum(1)) > 0.9
+    guide = p39.assign_guides(G, 5); assert 0.78 < (guide >= 0).mean() < 0.84; target = np.where(guide >= 0, d["guide_target"][np.maximum(guide, 0)], ""); control = target == p39.CONTROL; assert 1800 < control.sum() < 2100
+    L = p39.log_normalise(d["counts"], d["total"]); genes = list(d["genes"])
+    def relative(t): j = genes.index(t); a = target == t; return (d["counts"][a, j].sum() / d["total"][a].sum()) / (d["counts"][control, j].sum() / d["total"][control].sum())
+    assert relative("STAT1") < 0.35 and relative("JAK2") < 0.35 and relative("IFNGR2") > 0.55 and all(relative(t) < 1 for t in ("STAT2", "STAT3", "CMTM6", "NFKBIA", "UBE2L6", "TNFRSF14"))
+    controls = np.flatnonzero(d["guide_target"] == p39.CONTROL); tested = (d["counts"][control] > 0).mean(0) >= 0.02; pt = p39.control_pvalues(L, guide, controls)[:, tested].ravel()
+    pr = np.stack([stats.mannwhitneyu(L[guide == c], L[control & (guide != c)], axis=0).pvalue for c in controls])[:, tested].ravel()
+    assert (pt < 0.001).mean() > 0.005 and (pr < 0.001).mean() < 0.004 and 0.04 < (pr < 0.05).mean() < 0.065 and (pt < 0.05).mean() < 0.09
+    E = pd.DataFrame({t: p39.effect_profile(L, target == t, control) for t in ("IFNGR1", "IFNGR2", "JAK2", "STAT1", "ATF2", "BRD4")}).loc[tested]; r = E.corr()
+    assert r.loc[["IFNGR1", "IFNGR2", "JAK2", "STAT1"], ["IFNGR1", "IFNGR2", "JAK2", "STAT1"]].to_numpy().min() > 0.9 and abs(r.loc["BRD4", "JAK2"]) < 0.5
+    from seqlab import ui
+    n_changed = lambda t: int((ui.bh(stats.mannwhitneyu(L[target == t], L[control], axis=0).pvalue[tested]) < 0.05).sum()); assert n_changed("JAK2") > 60 and n_changed("ATF2") <= 2
+    score = p39.pathway_score(L, p39.effect_profile(L, target == "JAK2", control), control, target == "JAK2", 30); assert abs(np.median(score[control])) < 1e-9 and abs(np.median(score[target == "JAK2"]) - 1) < 1e-9
+    for t in ("IFNGR1", "IFNGR2", "STAT1"): assert 0.55 < (score[target == t] > 0.5).mean() < 0.9
+    assert (score[control] > 0.5).mean() < 0.08 and (score[target == "ATF2"] > 0.5).mean() < 0.1
+    by = {g: (score[guide == i] > 0.5).mean() for i, g in enumerate(d["guides"]) if d["guide_target"][i] == "IFNGR1"}; assert max(by.values()) - min(by.values()) > 0.2

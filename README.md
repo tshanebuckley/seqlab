@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Thirty-nine interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Forty interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 38 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 39 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -80,6 +80,7 @@ internet connection to draw; without one, open the text version below each.
 | 36 | [The gut microbiome](notebooks/36_microbiome.py) | Compositions, Shannon diversity, Bray-Curtis and principal coordinates, PERMANOVA with the person as the unit, per-species tests on log-ratios | HMP2: 1,595 stool samples from 130 people with and without inflammatory bowel disease |
 | 37 | [Immune repertoires](notebooks/37_immune_repertoires.py) | Clonality and Hill numbers, rarefaction, public receptors and convergent recombination, a disease comparison confounded with the sequencing lane, predicting a receptor's target from sequence distance | T-cell receptor repertoires of 12 people; 1,924 paired receptors of known epitope from 78 mice |
 | 38 | [Cell-cell communication](notebooks/38_cell_communication.py) | Ligand-receptor scores and the label-shuffle test, a random-pair control showing what the p-value means, agreement between two donors, receptor RNA against surface protein | Two CITE-seq blood runs; the CellPhoneDB v5 interaction table |
+| 39 | [Perturb-seq](notebooks/39_perturb_seq.py) | Assigning guides to cells, on-target RNA, testing the test on non-targeting guides, agreement between guides, a pathway recovered from knockout profiles, escaper cells and diluted effects | CRISPR knockout screen in THP-1 cells with single-cell readout (Papalexi et al. 2021, sceptre example data) |
 
 ## Algorithms: the textbook track
 
@@ -156,6 +157,7 @@ implementation, so a different but sound method earns full marks.
 | P36 A microbiome study, done carefully | Shannon, Bray-Curtis, principal coordinates, centred log-ratio, pseudo-F, permutation test between people | Simulated null studies: the test must not find effects that are not there |
 | P37 Reading an immune repertoire | Hill numbers, rarefaction by formula, Morisita-Horn overlap, edit distance, nearest neighbour from another animal | Real repertoires of 12 people; receptors of known target from 78 mice |
 | P38 Scoring who talks to whom | Means per cell type, complexes by their scarcest subunit, ligand-receptor scores, the label-shuffle test, Jaccard index | Blood cells of two donors with protein-gated cell types; CellPhoneDB pairs |
+| P39 Reading a Perturb-seq screen | Guide assignment, normalisation, calibration on non-targeting guides, effect profiles, a pathway score for single cells | Real CRISPR knockout screen, 20,729 cells (Papalexi et al. 2021) |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -177,7 +179,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 119 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 120 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -216,10 +218,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-38 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-39 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 49 graded projects (p01.py to p38.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 50 graded projects (p01.py to p39.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

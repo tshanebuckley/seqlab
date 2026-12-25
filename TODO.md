@@ -156,3 +156,9 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - Done: notebook 38 and project P38, cell-cell communication on the two CITE-seq blood runs with the CellPhoneDB v5 table. Kept as found: random ligand-receptor pairings are called significant nearly as often as curated ones; calls agree between donors with a Jaccard index near 0.6; receptor RNA is detected in a minority of the cells that carry the protein.
 - Next, in order: Perturb-seq on real data, single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
+
+## Sixteenth round
+
+- Done: notebook 39 and project P39, Perturb-seq on the Papalexi et al. 2021 screen (sceptre example data, 299 genes kept). Kept as found: Welch's t-test gives p < 0.001 about ten times too often on non-targeting guides; 16 of 26 knockouts change two genes or fewer; a fifth to a third of guided cells are escapers.
+- GEO cannot be reached from the cloud workspace in this session, so new datasets must come from GitHub-hosted files (or be developed on the user's computer).
+- Next, in order: single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
