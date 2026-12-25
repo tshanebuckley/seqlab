@@ -242,3 +242,30 @@ def test_fate_probabilities_on_a_fork_and_on_the_real_pancreas():
     a = right(short, 20)[0]; assert a["Alpha"] < 0.3 and min(a["Beta"], a["Delta"], a["Epsilon"]) > 0.9
     b, prob, end = right(diff, 10); assert min(b["Alpha"], b["Beta"], b["Delta"]) > 0.9 and b["Epsilon"] < 0.8
     assert prob[(fine == "Epsilon") & ~end].mean(0)[0] > 0.3 and right(diff, 40)[0]["Epsilon"] < 0.3                   # epsilon cells leak towards alpha, more with larger k
+
+
+def test_notebook_36_claims_on_real_data():
+    """One person's samples are far closer than different people's; counting samples instead of people inflates every test."""
+    from scipy import stats
+    from seqlab.projects import p36
+    from seqlab.ui import bh
+    T, M = p36.load_hmp2(); X = T.to_numpy(); person = M.subject.to_numpy(); dx = M.diagnosis.to_numpy(); per = M.groupby("subject").diagnosis.first()
+    assert X.shape == (1595, 87) and len(per) == 130 and per.value_counts().to_dict() == dict(CD=65, UC=38, nonIBD=27) and M.groupby("subject").diagnosis.nunique().max() == 1
+    H = p36.shannon(X); hp = M.assign(H=H).groupby("subject").H.mean(); assert np.median(H[dx == "CD"]) < np.median(H[dx == "UC"]) < np.median(H[dx == "nonIBD"])
+    assert stats.mannwhitneyu(H[dx == "CD"], H[dx == "nonIBD"]).pvalue < 1e-12 and 1e-4 < stats.mannwhitneyu(hp[per == "CD"], hp[per == "nonIBD"]).pvalue < 0.05
+    D = p36.bray_curtis(X); same = person[:, None] == person[None]; iu = np.triu_indices(len(D), 1); assert np.median(D[iu][same[iu]]) < 0.45 and np.median(D[iu][~same[iu]]) > 0.7
+    assert p36.pcoa(D, 2)[1].sum() < 0.25
+    C = p36.clr(X); a, b = dx == "CD", dx == "nonIBD"; by_sample = bh(np.array([stats.mannwhitneyu(C[a, j], C[b, j]).pvalue for j in range(87)]))
+    cp = pd.DataFrame(C).groupby(person).mean(); d = per[cp.index].to_numpy(); by_person = bh(np.array([stats.mannwhitneyu(cp[d == "CD"].to_numpy()[:, j], cp[d == "nonIBD"].to_numpy()[:, j]).pvalue for j in range(87)]))
+    assert (by_sample < 0.05).sum() > 50 and (by_person < 0.05).sum() < 15
+    thin = np.arange(0, len(D), 4); Dt, pt = D[np.ix_(thin, thin)], person[thin]; r = np.random.default_rng(0); people, inv = np.unique(pt, return_inverse=True); naive = honest = 0
+    for _ in range(8):
+        fake = r.permutation(per[people].to_numpy())[inv]; f = p36.pseudo_f(Dt, fake); naive += (1 + sum(p36.pseudo_f(Dt, r.permutation(fake)) >= f for _ in range(99))) / 100 < 0.05; honest += p36.permanova(Dt, fake, pt, 99, r) < 0.05
+    assert naive >= 6 and honest <= 2
+
+
+def test_principal_coordinates_equal_principal_components_for_euclidean_distances():
+    from seqlab.projects import p36
+    r = np.random.default_rng(0); X = r.normal(0, 1, (25, 4)) * [3, 2, 1, 0.5]; D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); Y, share = p36.pcoa(D, 4)
+    Xc = X - X.mean(0); s = np.linalg.svd(Xc, compute_uv=False); assert np.allclose(share, s ** 2 / (s ** 2).sum()) and np.allclose(np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(2)), D)
+    assert np.isclose(p36.shannon(np.ones((1, 7)))[0], np.log(7)) and p36.bray_curtis(np.array([[1.0, 0], [0, 1]]))[0, 1] == 1

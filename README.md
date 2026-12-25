@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Thirty-six interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Thirty-seven interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 35 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 36 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -77,6 +77,7 @@ internet connection to draw; without one, open the text version below each.
 | 33 | [CITE-seq and the integration of batches](notebooks/33_cite_seq_integration.py) | Antibody tags against RNA, centred log-ratio, gating, mixing and purity, mutual nearest neighbours | Two 10x runs of blood cells with 14 shared antibodies |
 | 34 | [Protein inference](notebooks/34_protein_inference.py) | Shared peptides, protein groups, parsimony, error rate at the protein level, summarising peptides | CPTAC study 6 peptide table with decoys and spiked proteins |
 | 35 | [Spatial deconvolution](notebooks/35_spatial_deconvolution.py) | Mixture model per bead, least squares against a Poisson fit, accuracy against depth, a reference that lacks the tissue's cell types | Slide-seq beads (cerebellum) and a single-cell reference (hippocampus) |
+| 36 | [The gut microbiome](notebooks/36_microbiome.py) | Compositions, Shannon diversity, Bray-Curtis and principal coordinates, PERMANOVA with the person as the unit, per-species tests on log-ratios | HMP2: 1,595 stool samples from 130 people with and without inflammatory bowel disease |
 
 ## Algorithms: the textbook track
 
@@ -150,6 +151,7 @@ implementation, so a different but sound method earns full marks.
 | P33 Proteins on the cell surface, and two batches | Centred log-ratio, mixing, purity, mutual nearest neighbours, correction | Two real runs: mixing must rise while protein-defined types stay apart |
 | P34 Which proteins were in the sample? | Unique peptides, protein groups, parsimony, protein error rate, protein ratio | Real peptide table: any cover no larger than the greedy one |
 | P35 What is in each spot? | Reference profiles, least squares, Poisson fit by EM, spatial coherence | Beads of known content made from real cells |
+| P36 A microbiome study, done carefully | Shannon, Bray-Curtis, principal coordinates, centred log-ratio, pseudo-F, permutation test between people | Simulated null studies: the test must not find effects that are not there |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -171,7 +173,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 116 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 117 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -210,10 +212,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-35 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-36 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 46 graded projects (p01.py to p35.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 47 graded projects (p01.py to p36.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

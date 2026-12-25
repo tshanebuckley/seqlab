@@ -17,7 +17,7 @@ def _(mo):
     mo.md(r"""
     # Seqlab: sequencing analysis and the mathematics behind it
 
-    Thirty-six notebooks take you from experimental design and raw reads to finished figures, and on to proteins, metabolites, public databases and reproducible workflows; twelve more take the algorithms apart. Notebooks 01 to 31 each end with a small graded project. Each one follows the same path:
+    Thirty-seven notebooks take you from experimental design and raw reads to finished figures, and on to proteins, metabolites, public databases and reproducible workflows; twelve more take the algorithms apart. Notebooks 01 to 31 each end with a small graded project. Each one follows the same path:
 
     1. **Download** a small public dataset (or simulate one when knowing the truth teaches more).
     2. **Preprocess** it with short, readable code.
@@ -123,6 +123,7 @@ def _(mo):
       N20 --> N33[33 CITE-seq, integration]
       N21 --> N34[34 Protein inference]
       N09 --> N35[35 Spatial deconvolution]
+      N05 --> N36[36 The gut microbiome]
     """)
     return
 

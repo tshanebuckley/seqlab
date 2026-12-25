@@ -130,3 +130,19 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Still open after the twelfth round
 
 - (Done: MIT licence added.)
+
+## Thirteenth round
+
+- **Notebook 36 with project P36 (done):** the gut microbiome on real HMP2 data (1,595 samples, 130 people).
+- **A correction to the list of proposed additions.** Several topics proposed as new were already taught: RNA velocity (notebook 09), CRISPR screens and Perturb-seq power (16), ribosome profiling (15), mutational signatures and copy number (04), a GWAS section (05). They are not being added again.
+
+## Candidates that are really new or only simulated so far
+
+- Immune repertoires (TCR and BCR) on real data; notebook 09 has a simulated section.
+- Cell-cell communication on real data; simulated in notebook 09.
+- Perturb-seq on real data; notebook 16 treats only the number of cells needed.
+- Single-cell ATAC and multiome.
+- Survival analysis with omics predictors (needs a dataset with follow-up times; the TCGA breast table in the repository has none).
+- Co-expression networks.
+- Chromatin states from histone marks with a hidden Markov model.
+- Heritability from summary statistics.
