@@ -174,3 +174,10 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Done at the user's request (clinical and chemoinformatics): notebook 41 and project P41, survival analysis on the TRANSBIG breast cancer series; notebook 42 and project P42, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
+
+## Nineteenth round
+
+- Done: notebook 43 and project P43, co-expression networks on GEUVADIS expression. Kept as found: correlations are 4.6 times wider than chance; known complexes are recovered with AUROC 0.94, but removing even one principal component drops that to 0.78 and erases the mitochondrial ribosome; module membership agrees poorly between halves of the samples.
+- Still open: chromatin states, heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
+- Done in the same round: notebook 44 and project P44, chromatin states with a from-scratch hidden Markov model on the ChromHMM sample data. Kept as found: BIC never stops improving with more states; two random starts agree on about half of the marked bins.
+- Still open: heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.

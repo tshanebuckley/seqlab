@@ -1,0 +1,360 @@
+{
+"R_k": [
+"array",
+[
+2673,
+2673
+],
+7144929,
+0.1416343871,
+0.1860461184
+],
+"R_raw": [
+"array",
+[
+2673,
+2673
+],
+7144929,
+0.1659239976,
+0.2192357445
+],
+"adjacency": [
+"array",
+[
+2673,
+2673
+],
+7144929,
+0.0007665235556,
+0.008658030249
+],
+"auroc_direct": [
+"number",
+0.7686403691
+],
+"auroc_overlap": [
+"number",
+0.8008099227
+],
+"both_known": [
+"array",
+[
+3571128
+],
+3571128,
+0.01141236046,
+0.1062173173
+],
+"connectivity": [
+"array",
+[
+2673
+],
+2673,
+2.048917464,
+3.551940588
+],
+"eigen_r": [
+"table",
+[
+8,
+8
+],
+24.76596596,
+[
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
+]
+],
+"expr": [
+"array",
+[
+2673,
+445
+],
+1189485,
+0.7902172397,
+0.9838651302
+],
+"half_a": [
+"array",
+[
+222
+],
+222,
+204.8648649,
+124.0257883
+],
+"half_b": [
+"array",
+[
+223
+],
+223,
+239.058296,
+130.5116912
+],
+"hubs": [
+"table",
+[
+10,
+3
+],
+238.881229,
+[
+"gene",
+"group",
+"connectivity"
+]
+],
+"ladder": [
+"table",
+[
+6,
+4
+],
+51.17345079,
+[
+"removed",
+"overall",
+"among_known",
+"repeatability"
+]
+],
+"machinery_between": [
+"number",
+0.3911053707
+],
+"means_k": [
+"table",
+[
+8,
+8
+],
+8.302418103,
+[
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
+]
+],
+"means_raw": [
+"table",
+[
+8,
+8
+],
+13.62446584,
+[
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
+]
+],
+"module": [
+"array",
+[
+2673
+],
+2673,
+11.41863075,
+4.330118474
+],
+"module_sizes": [
+"array",
+[
+25
+],
+25,
+106.92,
+168.1518171
+],
+"n_genes": [
+"number",
+2673.0
+],
+"n_samples": [
+"number",
+445.0
+],
+"off_raw": [
+"array",
+[
+56
+],
+56,
+0.1671320539,
+0.1847391639
+],
+"overlap": [
+"array",
+[
+2673,
+2673
+],
+7144929,
+0.001815248057,
+0.02125665614
+],
+"placement": [
+"table",
+[
+8,
+7
+],
+279.0,
+[
+"6",
+"7",
+"12",
+"13",
+"14",
+"17",
+"19"
+]
+],
+"r_raw": [
+"array",
+[
+3571128
+],
+3571128,
+0.1656118434,
+0.2184389343
+],
+"r_shuffled": [
+"array",
+[
+179700
+],
+179700,
+0.03788882049,
+0.04748793881
+],
+"same_family": [
+"array",
+[
+3571128
+],
+3571128,
+0.002081415172,
+0.04557502477
+],
+"shared_home": [
+"number",
+3.0
+],
+"stability": [
+"number",
+0.1646158852
+],
+"text: 1. A yardstick To judge a network, take ": [
+"numbers in text",
+[
+"1.",
+"0.5",
+"1"
+]
+],
+"text: 2,673 genes × 445 samples , of which 286": [
+"numbers in text",
+[
+"2,673",
+"445",
+"286",
+"445",
+"1",
+"444",
+"0.047",
+"4.6",
+"16%",
+"0.3"
+]
+],
+"text: 2. Broad components: remove them or not?": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. From correlations to a network A hard": [
+"numbers in text",
+[
+"3.",
+"0.5",
+"0.51",
+"0.95"
+]
+],
+"text: 4. Modules Cluster the genes on their co": [
+"numbers in text",
+[
+"4.",
+"25"
+]
+],
+"text: 5. What a module does and does not show ": [
+"numbers in text",
+[
+"5.",
+"1"
+]
+],
+"text: Every group is co-expressed: the mean co": [
+"numbers in text",
+[
+"0.43",
+"0.68",
+"0.01",
+"0.94",
+"0.39",
+"0.80"
+]
+],
+"text: Genes that work together tend to be swit": [
+"numbers in text",
+[
+"445",
+"15%"
+]
+],
+"together": [
+"array",
+[
+8
+],
+8,
+0.7346045138,
+0.2941769074
+],
+"top_share": [
+"number",
+0.5349892749
+],
+"variance_share": [
+"array",
+[
+445
+],
+445,
+0.002247191011,
+0.0102196087
+]
+}

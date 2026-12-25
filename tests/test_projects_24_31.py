@@ -402,3 +402,33 @@ def test_notebook_42_claims_on_real_data():
                                                                                  bits=rmse(RandomForestRegressor(100, random_state=0, n_jobs=2).fit(F[tr], y[tr]).predict(F[te]), y[te]), near=np.median(S[np.ix_(te, tr)].max(1)))
         assert not set(sc[tr]) & set(sc[te]) if name == "scaffold" else True
     assert out["random"]["desc"] < out["random"]["lin"] < out["random"]["bits"] and all(out["scaffold"][k] > out["random"][k] for k in ("lin", "desc", "bits")) and out["scaffold"]["near"] < out["random"]["near"]
+
+
+def test_notebook_43_claims_on_real_data():
+    """Co-expression: correlations far wider than chance, known complexes recovered, component removal trades specificity for signal, modules unstable."""
+    from sklearn.metrics import adjusted_rand_score
+    from seqlab.projects import p43
+    d = p43.load_lcl(); X, fam = d["X"], d["family"]; assert X.shape[1] == 445 and 2000 < len(X) < 3500 and (fam == "Cytosolic ribosome").sum() > 60 and (fam == "MCM helicase").sum() == 6
+    iu = np.triu_indices(len(X), 1); same = ((fam[:, None] == fam[None, :]) & (fam[:, None] != ""))[iu]; known = ((fam[:, None] != "") & (fam[None, :] != ""))[iu]; R = p43.correlation_matrix(X); v = R[iu]
+    assert v.std() > 3.5 / np.sqrt(444) and (np.abs(v) > 0.3).mean() > 0.1 and p43.auroc(v, same) > 0.9 and 0.7 < p43.auroc(v[known], same[known]) < 0.88
+    mito, ribo, prot = fam == "Mitochondrial ribosome", fam == "Cytosolic ribosome", fam == "Proteasome"; within = lambda M, a: M[np.ix_(a, a)][np.triu_indices(a.sum(), 1)].mean(); assert within(R, mito) > 0.35 and R[np.ix_(mito, prot)].mean() > 0.3
+    R2 = p43.correlation_matrix(p43.remove_components(X, 2)); assert within(R2, mito) < 0.15 and abs(R2[np.ix_(mito, prot)].mean()) < 0.1 and within(R2, ribo) > 0.45 and within(R2, fam == "Histones") > 0.4 and p43.auroc(R2[iu], same) < p43.auroc(v, same) - 0.1
+    A, k = p43.soft_network(np.clip(R2, 0, None), 6); T = p43.topological_overlap(A); assert p43.auroc(T[iu], same) > p43.auroc(R2[iu], same) and np.allclose(T, T.T) and T.max() <= 1 + 1e-9
+    h = np.random.default_rng(1).permutation(445); a, b = h[:222], h[222:]; rep = lambda kk: np.corrcoef(p43.correlation_matrix(p43.remove_components(X[:, a], kk))[iu], p43.correlation_matrix(p43.remove_components(X[:, b], kk))[iu])[0, 1]; assert rep(0) > 0.85 > rep(10)
+    lab = p43.modules(R2, 25); hist = lab[fam == "Histones"]; assert np.bincount(hist).max() >= 20 and adjusted_rand_score(p43.modules(p43.correlation_matrix(p43.remove_components(X[:, a], 2)), 25), p43.modules(p43.correlation_matrix(p43.remove_components(X[:, b], 2)), 25)) < 0.6
+    e = p43.eigengene(X[ribo]); assert np.corrcoef(e, X[ribo].mean(0))[0, 1] > 0.9
+
+
+def test_notebook_44_claims_on_real_data():
+    """Chromatin states: the model finds a promoter state enriched at start sites, smooths the segmentation, and its states are shared unequally between cell lines."""
+    from seqlab.projects import p44
+    d = p44.load_marks(); X = d["X"]; assert X.shape == (2, 672261, 9) and "WCE" not in d["marks"] and 0.8 < (X.sum(2) == 0).mean() < 0.92
+    m = p44.fitted(8); E = pd.DataFrame(m["emission"], columns=d["marks"]); assert np.all(np.diff(m["loglik"]) > -1e-6) and np.allclose(m["transition"].sum(1), 1) and E.iloc[0].max() < 0.05
+    z = [p44.decode(X[c], m) for c in range(2)]; ann = p44.load_annotation(X.shape[1]); tss = p44.enrichment(z[0], ann.tss.to_numpy(), 8); prom = int(tss.argmax())
+    assert tss[prom] > 10 and E.H3K4me3[prom] > 0.7 and p44.enrichment(z[0], ann.cpg_island.to_numpy(), 8)[prom] > 10 and E.CTCF.max() > 0.8
+    tx = int(E.H3K36me3.to_numpy().argmax()); assert p44.enrichment(z[0], ann.gene_body.to_numpy(), 8)[tx] > 1.5 and tss[tx] < 1
+    piece = slice(100000, 101000); assert (p44.viterbi(p44.log_emission(X[0][piece], m["emission"]), np.log(m["transition"]), np.log(m["start"])) == z[0][piece]).all()
+    alone = p44.log_emission(X[0], m["emission"]).argmax(1); assert p44.mean_run(z[0]) > 2.5 * p44.mean_run(alone)
+    enh = int(np.argmax(E.H3K4me1 - E.H3K4me3)); shared = lambda s: (z[1][z[0] == s] == s).mean(); assert shared(prom) > 1.5 * shared(enh) and (z[0] == z[1])[(z[0] != 0) | (z[1] != 0)].mean() < 0.5 < (z[0] == z[1]).mean()
+    ll = [p44.fitted(k)["loglik"][-1] for k in (4, 8, 12)]; assert ll[0] < ll[1] < ll[2]
+    T = np.array([[0.9, 0.1], [0.2, 0.8]]); B = np.log(np.array([[0.5, 0.1], [0.4, 0.3]])); brute = sum(0.5 * np.exp(B[0, i]) * T[i, j] * np.exp(B[1, j]) for i in range(2) for j in range(2)); assert np.isclose(p44.forward_loglik(B, np.log(T), np.log([0.5, 0.5])), np.log(brute))

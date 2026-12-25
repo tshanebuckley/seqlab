@@ -1,0 +1,290 @@
+{
+"agree": [
+"table",
+[
+8,
+5
+],
+672436.8344,
+[
+"state",
+"bins_in_first",
+"same_state_in_second",
+"expected_by_chance",
+"times_chance"
+]
+],
+"alone": [
+"array",
+[
+672261
+],
+672261,
+0.5206430241,
+1.457629882
+],
+"annotation": [
+"table",
+[
+672261,
+4
+],
+0.0,
+[
+"tss",
+"near_tss",
+"cpg_island",
+"gene_body"
+]
+],
+"emission": [
+"table",
+[
+8,
+9
+],
+11.30974314,
+[
+"CTCF",
+"H3K27ac",
+"H3K27me3",
+"H3K36me3",
+"H3K4me1",
+"H3K4me2",
+"H3K4me3",
+"H3K9ac",
+"H4K20me1"
+]
+],
+"empty_share": [
+"number",
+0.8679106775
+],
+"enhancer_shared": [
+"array",
+[
+1
+],
+1,
+0.1727894062,
+0.0
+],
+"enrich": [
+"table",
+[
+8,
+3
+],
+83.74420863,
+[
+"tss",
+"cpg_island",
+"gene_body"
+]
+],
+"ladder": [
+"table",
+[
+5,
+4
+],
+2981791.418,
+[
+"states",
+"log_likelihood",
+"parameters",
+"bic"
+]
+],
+"mark_share": [
+"table",
+[
+2,
+9
+],
+0.5179164045,
+[
+"CTCF",
+"H3K27ac",
+"H3K27me3",
+"H3K36me3",
+"H3K4me1",
+"H3K4me2",
+"H3K4me3",
+"H3K9ac",
+"H4K20me1"
+]
+],
+"marked": [
+"array",
+[
+672261
+],
+672261,
+0.5313873629,
+0.499013861
+],
+"marked_same": [
+"number",
+0.3375238991
+],
+"match": [
+"table",
+[
+8,
+2
+],
+7.029263027,
+[
+"state",
+"best_match_in_second_run"
+]
+],
+"n_bins": [
+"number",
+672261.0
+],
+"n_states": [
+"number",
+8.0
+],
+"n_train": [
+"number",
+336000.0
+],
+"overall_same": [
+"number",
+0.6479685717
+],
+"path_other": [
+"array",
+[
+672261
+],
+672261,
+1.069055025,
+1.703002558
+],
+"pattern_counts": [
+"array",
+[
+347
+],
+347,
+1937.351585,
+31424.64201
+],
+"promoter_shared": [
+"number",
+0.4861346916
+],
+"promoter_state": [
+"number",
+5.0
+],
+"run_alone": [
+"number",
+8.502529532
+],
+"run_hmm": [
+"number",
+39.13272018
+],
+"same_call": [
+"number",
+0.7863642246
+],
+"same_call_marked": [
+"number",
+0.5157242593
+],
+"share": [
+"table",
+[
+8,
+2
+],
+2.0,
+[
+"GM12878",
+"K562"
+]
+],
+"stay": [
+"array",
+[
+8
+],
+8,
+0.8574101213,
+0.1348518433
+],
+"text: 1. The model Each bin is in one hidden s": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 2. What the transitions add Why a hidden": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. Two cell types, one model Because bot": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. How many states? The number of states": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 5. What a state is, and is not A state i": [
+"numbers in text",
+[
+"5.",
+"16,",
+"39",
+"1.",
+"200",
+"10"
+]
+],
+"text: 672,261 bins of 200 bp per cell line (13": [
+"numbers in text",
+[
+"672,261",
+"200",
+"134",
+"87%",
+"2",
+"512",
+"347",
+"46",
+"99%"
+]
+],
+"text: Assigning each bin on its own gives runs": [
+"numbers in text",
+[
+"9",
+"39",
+"7.8",
+"0.58",
+"0.99"
+]
+],
+"text: Notebook 10 called peaks for one protein": [
+"numbers in text",
+[
+"10",
+"11",
+"200",
+"1"
+]
+]
+}

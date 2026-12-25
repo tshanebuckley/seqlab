@@ -17,7 +17,7 @@ def _(mo):
     mo.md(r"""
     # Seqlab: sequencing analysis and the mathematics behind it
 
-    Forty-three notebooks take you from experimental design and raw reads to finished figures, and on to proteins, metabolites, public databases and reproducible workflows; twelve more take the algorithms apart. Notebooks 01 to 31 each end with a small graded project. Each one follows the same path:
+    Forty-five notebooks take you from experimental design and raw reads to finished figures, and on to proteins, metabolites, public databases and reproducible workflows; twelve more take the algorithms apart. Notebooks 01 to 31 each end with a small graded project. Each one follows the same path:
 
     1. **Download** a small public dataset (or simulate one when knowing the truth teaches more).
     2. **Preprocess** it with short, readable code.
@@ -130,6 +130,8 @@ def _(mo):
       N11 --> N40[40 Linking peaks to genes]
       N23 --> N41[41 Survival analysis]
       N19 --> N42[42 Chemoinformatics]
+      N24 --> N43[43 Co-expression networks]
+      N10 --> N44[44 Chromatin states]
     """)
     return
 
