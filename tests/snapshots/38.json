@@ -1,0 +1,373 @@
+{
+"S_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.1298848994,
+0.3002991043
+],
+"S_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.1432854025,
+0.3127477775
+],
+"S_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.1322765303,
+0.296629406
+],
+"both_shown": [
+"array",
+[
+450,
+5,
+5
+],
+11250,
+0.04595555556,
+0.2093887353
+],
+"call_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.02589118199,
+0.1588106693
+],
+"call_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.0326129666,
+0.177621398
+],
+"call_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.01762183236,
+0.1315724264
+],
+"clear": [
+"table",
+[
+10,
+7
+],
+35.1637593,
+[
+"protein",
+"gene",
+"most_protein_on",
+"contrast",
+"rna_most_detected_in",
+"rna_detected_there",
+"passes_filter"
+]
+],
+"control": [
+"table",
+[
+2,
+5
+],
+28711.20301,
+[
+"pairs",
+"tests",
+"pass_filter",
+"significant",
+"share_of_tested"
+]
+],
+"ia": [
+"array",
+[
+450
+],
+450,
+274.8555556,
+154.4218293
+],
+"ib": [
+"array",
+[
+450
+],
+450,
+255.7888889,
+145.547342
+],
+"in_both": [
+"number",
+281.0
+],
+"n_complex": [
+"number",
+2009.0
+],
+"only_a": [
+"number",
+64.0
+],
+"only_b": [
+"number",
+134.0
+],
+"p_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.6344834925,
+0.439031743
+],
+"p_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.6310389115,
+0.4350443341
+],
+"p_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.6292591623,
+0.4409176271
+],
+"pairs": [
+"table",
+[
+533,
+4
+],
+0.0,
+[
+"interaction",
+"ligand",
+"receptor",
+"classification"
+]
+],
+"pairs_all": [
+"table",
+[
+2506,
+4
+],
+0.0,
+[
+"interaction",
+"ligand",
+"receptor",
+"classification"
+]
+],
+"pairs_b": [
+"table",
+[
+509,
+4
+],
+0.0,
+[
+"interaction",
+"ligand",
+"receptor",
+"classification"
+]
+],
+"repeat": [
+"number",
+0.5866388309
+],
+"repeat_filter": [
+"number",
+0.6865869854
+],
+"score_r": [
+"number",
+0.9350742849
+],
+"shown_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.04142589118,
+0.199273146
+],
+"shown_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.05642436149,
+0.2307393615
+],
+"shown_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.03048732943,
+0.1719239721
+],
+"tag_table": [
+"table",
+[
+16,
+7
+],
+38.69183426,
+[
+"protein",
+"gene",
+"most_protein_on",
+"contrast",
+"rna_most_detected_in",
+"rna_detected_there",
+"passes_filter"
+]
+],
+"text: 1. The score and the test For a ligand L": [
+"numbers in text",
+[
+"1.",
+"10%"
+]
+],
+"text: 2. What does the test reject? The shuffl": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. Does it repeat in another donor? The ": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. RNA is not the receptor A receptor si": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 5. What is still missing Even with perfe": [
+"numbers in text",
+[
+"5.",
+"28",
+"35"
+]
+],
+"text: Cells signal to each other with ligands ": [
+"numbers in text",
+[
+"09",
+"33",
+"5."
+]
+],
+"text: Of 13,325 tests (533 pairs × 5 senders ×": [
+"numbers in text",
+[
+"13,325",
+"533",
+"5",
+"5",
+"552",
+"345",
+"62%"
+]
+],
+"text: Over the 450 pairs measured in both runs": [
+"numbers in text",
+[
+"450",
+"281",
+"64",
+"134",
+"0.59",
+"0.94",
+"10%",
+"0.69",
+"0.05"
+]
+],
+"text: The table holds 2,506 ligand-receptor pa": [
+"numbers in text",
+[
+"2,506",
+"1,590",
+"533",
+"6,589",
+"5",
+"509",
+"1,686",
+"2,352",
+"1,105",
+"937"
+]
+],
+"type_sizes": [
+"array",
+[
+5
+],
+5,
+1317.8,
+640.2485143
+]
+}

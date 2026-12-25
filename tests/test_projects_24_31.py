@@ -297,3 +297,29 @@ def test_hill_numbers_and_overlap_have_their_known_values():
     assert all(np.isclose(p37.hill(np.ones(9), q), 9) for q in (0, 0.5, 1, 2, 3)) and np.isclose(p37.hill([1, 1, 2], 1.000001), p37.hill([1, 1, 2], 1), atol=1e-4)
     assert np.isclose(p37.morisita_horn([3, 1, 0], [30, 10, 0]), 1) and p37.morisita_horn([1, 0], [0, 1]) == 0 and p37.edit_distance("kitten", "sitting") == 3
     assert np.isclose(p37.expected_richness([3, 1], 1), 1) and np.isclose(p37.expected_richness([3, 1], 2), 1.5)
+
+
+def test_notebook_38_claims_on_real_data():
+    """The label-shuffle test passes random gene pairs nearly as often as curated ones; calls repeat only partly between donors; receptor RNA is sparse where the protein is."""
+    from seqlab.projects import p38
+    pairs_all = p38.load_pairs(); assert 2400 < len(pairs_all) < 2600; a = p38.load_run("cite_pbmc10k", pairs_all); pairs, lig, rec = p38.members(pairs_all, a["genes"]); assert 450 < len(pairs) < 600 and len(a["types"]) == 5
+    S, p = p38.shuffle_test(a["E"], a["labels"], a["types"], lig, rec, 200, np.random.default_rng(0)); shown = p38.expressed(a["E"], a["labels"], a["types"], lig, rec); call = (p < 0.05) & shown; share = call.sum() / shown.sum(); assert 0.5 < share < 0.75
+    i, m, t = list(pairs.interaction).index("CD86-CD28"), list(a["types"]).index("CD14 monocyte"), list(a["types"]).index("CD4 T"); assert call[i, m, t]
+    for seed in (1, 2):
+        r = np.random.default_rng(seed); order = r.permutation(len(pairs)); real = set(zip(pairs.ligand, pairs.receptor)); keep = [k for k, j in enumerate(order) if (pairs.ligand[k], pairs.receptor[j]) not in real]
+        l2, r2 = [lig[k] for k in keep], [rec[order[k]] for k in keep]; p2 = p38.shuffle_test(a["E"], a["labels"], a["types"], l2, r2, 200, np.random.default_rng(0))[1]; s2 = p38.expressed(a["E"], a["labels"], a["types"], l2, r2)
+        assert abs(((p2 < 0.05) & s2).sum() / s2.sum() - share) < 0.12 and s2.mean() < shown.mean()
+    b = p38.load_run("cite_pbmc5k", pairs_all); pb, lb, rb = p38.members(pairs_all, b["genes"]); assert list(b["types"]) == list(a["types"])
+    Sb, pv = p38.shuffle_test(b["E"], b["labels"], b["types"], lb, rb, 200, np.random.default_rng(0)); sb = p38.expressed(b["E"], b["labels"], b["types"], lb, rb); at = {k: n for n, k in enumerate(pb.interaction)}; common = [k for k in pairs.interaction if k in at]
+    ia = [list(pairs.interaction).index(k) for k in common]; ib = [at[k] for k in common]; both = shown[ia] & sb[ib]
+    assert 0.45 < p38.jaccard(call[ia], ((pv < 0.05) & sb)[ib]) < 0.72 and np.corrcoef(S[ia][both], Sb[ib][both])[0, 1] > 0.85
+    lab, prot, names = b["labels"], b["protein"], list(b["proteins"]); cd4p = [prot[lab == t, names.index("CD4")].mean() for t in b["types"]]; cd4r = [(b["tag_rna"]["CD4"].to_numpy()[lab == t] > 0).mean() for t in b["types"]]
+    assert b["types"][int(np.argmax(cd4p))] == "CD4 T" and b["types"][int(np.argmax(cd4r))] == "CD14 monocyte" and (b["tag_rna"]["PDCD1"].to_numpy()[lab == "CD8 T"] > 0).mean() < 0.1
+
+
+def test_communication_score_uses_the_scarcest_subunit_and_the_shuffle_is_calibrated():
+    from seqlab.projects import p38
+    M = np.array([[3.0, 0.1, 2.0], [1.0, 1.0, 0.0]]); assert np.allclose(p38.partner_levels(M, [[0, 1], [2]]), [[0.1, 2.0], [1.0, 0.0]])
+    assert np.allclose(p38.scores(np.array([[1.0], [3.0]]), np.array([[10.0], [20.0]]))[0], [[5.5, 10.5], [6.5, 11.5]])
+    r = np.random.default_rng(0); E = r.gamma(0.5, 1, (300, 6)); lab = np.array(["a", "b", "c"])[r.integers(0, 3, 300)]; p = p38.shuffle_test(E, lab, np.array(["a", "b", "c"]), [[0], [1], [2]], [[3], [4], [5]], 199, r)[1]; assert (p < 0.05).mean() < 0.2
+    assert p38.jaccard([True, True, False], [False, True, True]) == 1 / 3 and p38.jaccard([False], [False]) == 0
