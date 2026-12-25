@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Forty-one interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Forty-three interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 40 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 42 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -82,6 +82,8 @@ internet connection to draw; without one, open the text version below each.
 | 38 | [Cell-cell communication](notebooks/38_cell_communication.py) | Ligand-receptor scores and the label-shuffle test, a random-pair control showing what the p-value means, agreement between two donors, receptor RNA against surface protein | Two CITE-seq blood runs; the CellPhoneDB v5 interaction table |
 | 39 | [Perturb-seq](notebooks/39_perturb_seq.py) | Assigning guides to cells, on-target RNA, testing the test on non-targeting guides, agreement between guides, a pathway recovered from knockout profiles, escaper cells and diluted effects | CRISPR knockout screen in THP-1 cells with single-cell readout (Papalexi et al. 2021, sceptre example data) |
 | 40 | [Linking peaks to genes](notebooks/40_linking_peaks_to_genes.py) | Accessibility and expression in the same samples, promoter and distal correlations, why related samples break the textbook p-value, an empirical null, false links by distance, nearest gene against best-correlated gene | ATAC-seq (451,283 peaks) and RNA-seq of 16 sorted human blood cell types (Corces et al. 2016) |
+| 41 | [Survival analysis](notebooks/41_survival_analysis.py) | Censoring and Kaplan-Meier, log-rank test, Cox regression, the best-cut-off trap, a 76-gene signature judged by cross-validation, effects that change over follow-up | Breast cancer series with time to metastasis (Desmedt et al. 2007) |
+| 42 | [Chemoinformatics](notebooks/42_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
 
 ## Algorithms: the textbook track
 
@@ -160,6 +162,8 @@ implementation, so a different but sound method earns full marks.
 | P38 Scoring who talks to whom | Means per cell type, complexes by their scarcest subunit, ligand-receptor scores, the label-shuffle test, Jaccard index | Blood cells of two donors with protein-gated cell types; CellPhoneDB pairs |
 | P39 Reading a Perturb-seq screen | Guide assignment, normalisation, calibration on non-targeting guides, effect profiles, a pathway score for single cells | Real CRISPR knockout screen, 20,729 cells (Papalexi et al. 2021) |
 | P40 Linking regulatory elements to genes | Counts per million, nearest start site, row-wise correlation, empirical p-values, share of false links | Matched ATAC-seq and RNA-seq of 16 sorted blood cell types |
+| P41 Survival analysis with omics predictors | Kaplan-Meier, log-rank test, Cox partial likelihood, concordance index, the cut-point search | 198 breast cancer patients with follow-up, clinical variables and 76 genes |
+| P42 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -181,7 +185,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 121 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 123 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -220,10 +224,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-40 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-42 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 51 graded projects (p01.py to p40.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 53 graded projects (p01.py to p42.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

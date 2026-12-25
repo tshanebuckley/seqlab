@@ -369,3 +369,36 @@ def test_nearest_start_site_and_empirical_p_have_their_known_values():
     i, d = p40.nearest_tss(np.array([5, 10, 15, 100]), np.array([0, 10, 20])); assert list(i) == [0, 1, 1, 2] and list(d) == [5, 0, 5, 80]
     assert np.allclose(p40.empirical_p(np.array([0.0, 1.0, 2.0]), np.array([0.5, 1.0, 1.5])), [1.0, 0.75, 0.25]) and p40.false_share(np.array([0.1]), np.array([0.5]), 0.3) == 1.0
     x = np.random.default_rng(0).normal(0, 1, (5, 16)); y = np.random.default_rng(1).normal(0, 1, (5, 16)); assert np.allclose(p40.row_correlation(x, y), [np.corrcoef(a, c)[0, 1] for a, c in zip(x, y)])
+
+
+def test_notebook_41_claims_on_real_data():
+    """Survival: our Cox fit equals statsmodels'; best cut-offs inflate; the signature validates modestly; effects fade after five years."""
+    import statsmodels.api as sm
+    from scipy import stats
+    from seqlab import ui
+    from seqlab.projects import p41
+    c, g = p41.load_breast(); t, e = c.years.to_numpy(), c.event.to_numpy(); assert len(c) == 198 and e.sum() == 51 and g.shape[1] == 76
+    X = np.c_[c.age / 10, c["size"], c.grade3, c.er_positive].astype(float); b, se = p41.cox_fit(X, t, e); ref = sm.PHReg(t, X, status=e, ties="breslow").fit(); assert np.allclose(b, ref.params, atol=1e-5) and np.allclose(se, ref.bse, atol=1e-4)
+    km = p41.kaplan_meier(t, e); assert np.allclose(km[1], sm.SurvfuncRight(t, e).surv_prob) and 0.78 < km[1][km[0] <= 5][-1] < 0.86
+    assert np.isclose(p41.logrank(t, e, c.er_positive.to_numpy())[0], sm.duration.survdiff(t, e, c.er_positive.to_numpy())[0]) and np.exp(b[3]) < 0.7 < np.exp(p41.cox_fit(c.grade3.to_numpy(float), t, e)[0][0])
+    Z = ((g - g.mean()) / g.std()).to_numpy(); p = np.array([2 * stats.norm.sf(abs(bb[0] / ss[0])) for bb, ss in (p41.cox_fit(Z[:, [j]], t, e) for j in range(76))]); assert 8 <= (p < 0.05).sum() <= 20 and (ui.bh(p) < 0.05).sum() == 0
+    x = g.iloc[:, int(np.argsort(np.abs(p - 0.5))[2])].to_numpy(); cuts = np.quantile(x, np.linspace(0.2, 0.8, 25)); r = np.random.default_rng(0); null = np.array([p41.smallest_p(r.permutation(x), t, e, cuts) for _ in range(100)]); assert (null < 0.05).mean() > 0.12
+    inside = p41.concordance(Z @ p41.cox_fit(Z, t, e, 30.0)[0], t, e); cv = np.mean([p41.concordance(p41.cross_validated_risk(g.to_numpy(), t, e, 30.0, seed=s), t, e) for s in range(3)]); assert inside > 0.85 and 0.6 < cv < 0.75 and inside - cv > 0.12
+    er = c.er_positive.to_numpy(float); early = p41.cox_fit(er, np.minimum(t, 5), e * (t <= 5)); late = p41.cox_fit(er[t > 5], t[t > 5], e[t > 5]); assert np.exp(early[0][0]) < 0.55 and np.exp(late[0][0] + 1.96 * late[1][0]) > 1 and early[0][0] + 1.96 * early[1][0] < 0
+
+
+def test_notebook_42_claims_on_real_data():
+    """Chemoinformatics: logP tracks solubility, similar molecules are more alike on average with many cliffs, descriptors beat fingerprints, scaffold splits are harder."""
+    from sklearn.ensemble import RandomForestRegressor
+    from seqlab.projects import p42
+    d = p42.load_esol(); y = d.logS.to_numpy(); assert len(d) == 1128 and all(p42.molecule(s) is not None for s in d.smiles[:50]) and p42.molecule("C1CC") is None
+    X = p42.describe(d.smiles); cols = ["logp", "mw", "rotatable", "aromatic_share"]; assert np.corrcoef(X.logp, y)[0, 1] < -0.75; b = p42.least_squares(X[cols].to_numpy(), y); fit = b[0] + X[cols].to_numpy() @ b[1:]; assert 0.7 < 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum() < 0.85 and b[1] < 0
+    caffeine = p42.describe(["Cn1cnc2c1c(=O)n(C)c(=O)n2C"]).iloc[0]; assert abs(caffeine.mw - 194.2) < 0.1 and caffeine.donors == 0
+    F = p42.fingerprints(d.smiles); S = p42.tanimoto(F, F); i, j = np.triu_indices(len(d), 1); s, dy = S[i, j], np.abs(y[i] - y[j]); assert np.allclose(np.diag(S), 1) and np.median(dy[s < 0.1]) > 1.5 * np.median(dy[(s >= 0.6) & (s < 0.8)])
+    assert p42.count_cliffs(S, y, 0.8, 2.0) > 30 and S[list(d.name).index("Tetradecane"), list(d.name).index("Nonane")] == 1
+    rmse = lambda a, c: float(np.sqrt(np.mean((a - c) ** 2))); order = np.random.default_rng(0).permutation(len(d)); cut = int(0.8 * len(d)); sc = p42.scaffolds(d.smiles); out = {}
+    for name, (tr, te) in dict(random=(order[:cut], order[cut:]), scaffold=p42.scaffold_split(sc, 0.2)).items():
+        lin = p42.least_squares(X.iloc[tr][cols].to_numpy(), y[tr]); out[name] = dict(lin=rmse(lin[0] + X.iloc[te][cols].to_numpy() @ lin[1:], y[te]), desc=rmse(RandomForestRegressor(200, random_state=0, n_jobs=2).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]), y[te]),
+                                                                                 bits=rmse(RandomForestRegressor(100, random_state=0, n_jobs=2).fit(F[tr], y[tr]).predict(F[te]), y[te]), near=np.median(S[np.ix_(te, tr)].max(1)))
+        assert not set(sc[tr]) & set(sc[te]) if name == "scaffold" else True
+    assert out["random"]["desc"] < out["random"]["lin"] < out["random"]["bits"] and all(out["scaffold"][k] > out["random"][k] for k in ("lin", "desc", "bits")) and out["scaffold"]["near"] < out["random"]["near"]
