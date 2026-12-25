@@ -1,131 +1,219 @@
 {
-"ADAPTER": [
-"text",
-"TGGAATTCTCGG"
-],
-"d_mrna": [
+"BASE": [
 "array",
 [
-6000
+256
 ],
-6000,
-2.121541667,
-0.9023451381
+256,
+1.0078125,
+0.3400906072
 ],
-"d_pre": [
-"array",
-[
-6000
-],
-6000,
-3.0005,
-1.732050784
-],
-"i": [
+"END": [
 "number",
-32.0
+10100000.0
 ],
-"is_exon": [
-"array",
-[
-6000
-],
-6000,
-0.5833333333,
-0.4930066486
-],
-"mir_counts": [
-"array",
-[
-35
-],
-35,
-1.742857143,
-1.441088024
-],
-"mrna_len": [
+"START": [
 "number",
-3500.0
+10000000.0
 ],
-"mrna_pos": [
+"alt_i": [
 "array",
 [
-6000
+100000
 ],
-6000,
-1378.458333,
-902.3451381
+100000,
+0.33874,
+0.5215507764
 ],
-"spike_demo": [
+"bed": [
 "table",
 [
-2005,
+11,
+3
+],
+220150503.0,
+[
+"0",
+"1",
+"2"
+]
+],
+"confident": [
+"array",
+[
+100000
+],
+100000,
+0.08999,
+0.2861674333
+],
+"depth": [
+"array",
+[
+100000,
 4
 ],
-2906461.309,
-[
-"mean",
-"lfc_median",
-"lfc_spike",
-"spike"
-]
+400000,
+12.7778575,
+22.64471429
 ],
-"strand_counts": [
-"table",
+"genotype": [
+"array",
 [
-2,
+100000
+],
+100000,
+0.00317,
+0.06870190026
+],
+"is_true": [
+"array",
+[
+100000
+],
+100000,
+0.00045,
+0.02120842993
+],
+"loglik": [
+"array",
+[
+100000,
+4,
 2
 ],
-2120.0,
-[
-"true",
-"counted"
-]
+800000,
+0.0,
+0.0
 ],
-"text: Flip the switch: the peak moves from 30 ": [
-"numbers in text",
+"loglik_het": [
+"array",
 [
-"30",
-"22"
-]
+100000,
+4,
+4
 ],
-"text: Switch to the 3' tag prep. Each molecule": [
-"numbers in text",
+1600000,
+190.7910513,
+240.3640362
+],
+"logpost": [
+"array",
 [
-"3",
-"07",
-"3."
-]
+100000,
+3
 ],
-"text: The same problem appears in ChIP-seq (lo": [
-"numbers in text",
+300000,
+180.3454424,
+232.4537316
+],
+"mut_k": [
+"array",
 [
-"5."
-]
+368
 ],
-"text: The same thing as a chain of formulas. T": [
-"numbers in text",
+368,
+32.71467391,
+20.26355161
+],
+"mut_n": [
+"array",
 [
-"2",
-"1",
-"1"
-]
+368
 ],
-"units": [
+368,
+121.3804348,
+11.28325268
+],
+"qual": [
+"array",
+[
+100000
+],
+100000,
+2.550067147,
+62.91520006
+],
+"ref_i": [
+"array",
+[
+100000
+],
+100000,
+1.48327,
+1.21363096
+],
+"snv_truth": [
 "table",
 [
-3,
-7
+186,
+5
 ],
-6000000.0,
+1868395407.0,
 [
-"gene",
-"true share A",
-"CPM A",
-"TPM A",
-"true share B",
-"CPM B",
-"TPM B"
+"chrom",
+"pos",
+"ref",
+"alt",
+"n_alt"
 ]
+],
+"text: 1. Data: a well-known genome NA12878 is ": [
+"numbers in text",
+[
+"1.",
+"100",
+"20",
+"50"
+]
+],
+"text: 2. The pileup Turn the reads sideways: f": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 4. Call the whole region and compare wit": [
+"numbers in text",
+[
+"4."
+]
+],
+"theta": [
+"number",
+0.001
+],
+"total": [
+"array",
+[
+100000
+],
+100000,
+51.11143,
+9.779717448
+],
+"truth": [
+"table",
+[
+221,
+5
+],
+2219885494.0,
+[
+"chrom",
+"pos",
+"ref",
+"alt",
+"n_alt"
+]
+],
+"usable": [
+"array",
+[
+100000
+],
+100000,
+0.08999,
+0.2861674333
 ]
 }

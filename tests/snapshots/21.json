@@ -1,353 +1,140 @@
 {
-"accepted": [
+"classes": [
 "table",
 [
-87,
-7
-],
-314443.523,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"covered": [
-"array",
-[
-607
-],
-607,
-0.3855024712,
-0.4867137926
-],
-"cutoff": [
-"number",
-2.0
-],
-"d_scores": [
-"array",
-[
-5
-],
 5,
-2.2,
-0.9797958971
+4
 ],
-"dfree": [
+2131.0,
+[
+"K562 direct RNA",
+"MCF7 direct RNA",
+"K562 direct cDNA",
+"MCF7 direct cDNA"
+]
+],
+"known_ends": [
 "array",
 [
-1222
+263
 ],
-1222,
-3.822422259,
-0.4942100362
+263,
+15840662.74,
+1729172.829
 ],
-"hits": [
+"known_starts": [
 "array",
 [
-1222
+256
 ],
-1222,
-0.01145662848,
-0.1064207411
+256,
+15826233.66,
+1773674.584
 ],
-"keep_pep": [
-"array",
-[
-11357
-],
-11357,
-0.4937923747,
-0.4999614639
-],
-"lfc": [
-"array",
-[
-1222
-],
-1222,
-0.2132026622,
-0.3397862057
-],
-"lost_ups": [
-"number",
-15.0
-],
-"n_a": [
-"array",
-[
-1222
-],
-1222,
-2.912438625,
-0.28265594
-],
-"n_b": [
-"array",
-[
-1222
-],
-1222,
-2.909983633,
-0.2862052067
-],
-"norm": [
+"lib_table": [
 "table",
 [
-5608,
+4,
 6
 ],
-50047.06623,
+44404.0,
 [
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
+"library",
+"reads",
+"median length",
+"N50",
+"longest",
+"reads with introns"
 ]
 ],
-"pep": [
-"table",
-[
-11357,
-6
-],
-684552.3412,
-[
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
-]
-],
-"pep_ups": [
+"novel_len": [
 "array",
 [
-11357
+525
 ],
-11357,
-0.05106982478,
-0.2201401776
+525,
+27277.97714,
+48903.9691
 ],
-"prot": [
-"table",
-[
-1222,
-6
-],
-9460.765906,
-[
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
-]
-],
-"prot_ups": [
+"novel_support": [
 "array",
 [
-1222
+525
 ],
-1222,
-0.02373158756,
-0.1522116924
+525,
+1.733333333,
+3.33028432
 ],
-"psm": [
-"table",
-[
-93,
-7
-],
-339942.4874,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"psm_run": [
-"table",
-[
-93,
-7
-],
-339942.4874,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"psm_target": [
-"table",
-[
-88,
-7
-],
-318485.8876,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"pval": [
-"array",
-[
-1222
-],
-1222,
-0.5478790398,
-0.2842358998
-],
-"qval": [
-"array",
-[
-1222
-],
-1222,
-0.9778437049,
-0.131766939
-],
-"rt1": [
-"array",
-[
-564
-],
-564,
-33.21661382,
-4.957965257
-],
-"shrunk": [
-"array",
-[
-1222
-],
-1222,
-0.1176230218,
-0.262374099
-],
-"t_scores": [
-"array",
-[
-88
-],
-88,
-6.602272727,
-2.428709781
-],
-"text: 11,357 peptides × 6 runs (log2 intensiti": [
+"text: 1. Read lengths and the N50 Read lengths": [
 "numbers in text",
 [
-"11,357",
-"6",
-"580",
-"45%"
+"1."
 ]
 ],
-"text: 2. Digestion Trypsin cuts after lysine (": [
+"text: 2. From an alignment to an intron chain ": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: 5,608 peptides pass the filter, giving 1": [
+"text: 3. Known, fragment, or new? Compare each": [
 "numbers in text",
 [
-"5,608",
-"1,222",
-"29",
-"15"
-]
-],
-"text: 564 MS1 and 1120 MS2 spectra over 25 to ": [
-"numbers in text",
-[
-"564",
-"1120",
-"25",
-"42",
-"545",
-"109."
-]
-],
-"text: A value is missing mostly because the si": [
-"numbers in text",
-[
-"07"
-]
-],
-"text: Move the seed. The threshold and the num": [
-"numbers in text",
-[
-"5%",
-"1%",
-"1%"
-]
-],
-"text: Of 1120 MS2 spectra, 93 have a precursor": [
-"numbers in text",
-[
-"1120",
-"93",
-"10"
-]
-],
-"text: Short peptides are not unique and long o": [
-"numbers in text",
-[
-"0",
-"5",
 "3."
 ]
 ],
-"tic": [
+"text: Direct RNA agrees with the annotation al": [
+"numbers in text",
+[
+"5.",
+"08."
+]
+],
+"text: Notebook 08 had to infer isoforms from s": [
+"numbers in text",
+[
+"08",
+"17.5",
+"22.",
+"3",
+"50",
+"150"
+]
+],
+"text: Read the middle and right panels before ": [
+"numbers in text",
+[
+"70",
+"22",
+"3",
+"4.",
+"5"
+]
+],
+"text: The 3′ end is reached more often than th": [
+"numbers in text",
+[
+"3",
+"5",
+"5",
+"5"
+]
+],
+"text: The read is 3,265 bases long with 12 int": [
+"numbers in text",
+[
+"3,265",
+"12",
+"0"
+]
+],
+"toy_lengths": [
 "array",
 [
-564
+5
 ],
-564,
-7610831.775,
-3103465.162
-],
-"tstat": [
-"array",
-[
-1222
-],
-1222,
-0.8366000809,
-1.322248525
-],
-"var": [
-"array",
-[
-1222
-],
-1222,
-0.162971462,
-0.579362968
+5,
+4.0,
+2.28035085
 ]
 }

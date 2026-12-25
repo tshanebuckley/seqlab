@@ -1,53 +1,63 @@
-"""P10: peaks and motifs."""
+"""P10: allele frequencies, equilibrium, linkage and population structure in real genotypes."""
 import numpy as np
 from scipy import stats
 
+from .. import data, io
 from .core import cases, project
 
-P = project("P10", "Peaks and motifs",
-            "The two calculations inside a peak caller, and the two inside a motif scanner.", "10_chipseq_motifs")
+P = project("P10", "Population genetics on real genotypes",
+            "445 people from the GEUVADIS study, chromosome 18. Compute allele frequencies, test Hardy-Weinberg equilibrium, measure linkage disequilibrium, "
+            "and find the population structure with a principal component analysis you write yourself.", "10_populations_assembly_metagenomics")
 
 
-@P.task(2, "A window holds `k` ChIP reads where `lam` are expected by chance. Return the Poisson probability of `k` or more.", "scipy.stats.poisson.sf(k − 1, lam): sf is the probability of strictly more.",
-        cases(lambda *a: enrichment_p(*a), [(10, 2.0), (0, 3.0), (3, 3.0), (60, 12.5), (1, 0.01)], same=lambda x, y: abs(np.log(x) - np.log(y)) < 1e-6))
-def enrichment_p(k, lam):
-    return float(stats.poisson.sf(k - 1, lam))
+def load_genotypes(n=3000):
+    """Genotypes (variants × samples, 0/1/2 copies of the alternative allele, NaN if missing) of evenly spaced variants, and the sample names."""
+    g = io.Pgen(data.fetch("geuvadis_pgen")); G = np.asarray(g.read(np.linspace(0, g.n_variants - 1, n).astype(int)), float)
+    names = np.array([l.split()[0] for l in open(data.fetch("geuvadis_psam")) if not l.startswith("#")])
+    if G.shape[0] == len(names) and G.shape[1] != len(names): G = G.T
+    G[(G < 0) | (G > 2)] = np.nan
+    return G, names
 
 
-@P.task(3, "Return the expected number of reads in a window of `window` bases under the local background of MACS: the largest of three rates, each scaled to the window. "
-           "The rates are the genome-wide average (`genome_rate`, reads per base), the control reads in the surrounding 1 kb (`control_1k`) and in the surrounding 10 kb (`control_10k`).",
-        "max(genome_rate · window, control_1k · window / 1000, control_10k · window / 10000). Taking the largest guards against local biases such as amplified regions.",
-        cases(lambda *a: local_lambda(*a), [(200, 0.01, 5, 30), (200, 0.01, 40, 100), (200, 0.01, 2, 400), (300, 0.002, 0, 0), (150, 0.05, 30, 310)]))
-def local_lambda(window, genome_rate, control_1k, control_10k):
-    return max(genome_rate * window, control_1k * window / 1000, control_10k * window / 10000)
+def _G(k=400): G, _ = load_genotypes(k); return G
 
 
-def _count_matrices():
-    r = np.random.default_rng(0); return [(r.multinomial(20, [0.7, 0.1, 0.1, 0.1], 8).T.astype(float), 1.0, 0.25), (np.array([[10, 0], [0, 10], [0, 0], [0, 0.0]]), 0.5, 0.25), (r.multinomial(50, [0.25] * 4, 6).T.astype(float), 1.0, 0.25)]
+@P.task(2, "`G` holds genotypes (variants × samples; 0, 1 or 2 copies of the alternative allele; NaN where missing). Return the alternative allele frequency of every variant.",
+        "Each person has two alleles, so it is half the mean genotype. np.nanmean ignores the missing ones.", cases(lambda G: allele_frequency(G), lambda: [(_G(),), (np.array([[0, 1, 2, np.nan], [2, 2, 2, 2.0]]),)], label=lambda a: f"{a[0].shape[0]} variants × {a[0].shape[1]} people"))
+def allele_frequency(G):
+    return np.nanmean(G, axis=1) / 2
 
 
-@P.task(3, "`counts` is 4 × L (rows A, C, G, T): how often each base occurs at each motif position. Return the log-odds matrix: log2 of (count + pseudocount) / (column total + 4·pseudocount), divided by `background`.",
-        "The pseudocount keeps a base never seen from scoring minus infinity.", cases(lambda *a: log_odds_matrix(*a), _count_matrices, label=lambda a: f"motif of length {a[0].shape[1]}"))
-def log_odds_matrix(counts, pseudocount=1.0, background=0.25):
-    return np.log2((counts + pseudocount) / (counts.sum(0) + 4 * pseudocount) / background)
+@P.task(3, "Given the numbers of people with genotypes AA, AB and BB, return the p-value of a chi-square test (1 degree of freedom) for Hardy-Weinberg equilibrium.",
+        "p = (2·n_AA + n_AB) / 2n. Expected counts are n·p², 2n·p·(1 − p) and n·(1 − p)². Sum (observed − expected)² / expected, then scipy.stats.chi2.sf(x, 1).",
+        cases(lambda *a: hwe_p_value(*a), [(250, 500, 250), (300, 400, 300), (90, 420, 490), (10, 0, 990), (120, 180, 145)]))
+def hwe_p_value(n_aa, n_ab, n_bb):
+    n = n_aa + n_ab + n_bb; p = (2 * n_aa + n_ab) / (2 * n); exp = np.array([n * p * p, 2 * n * p * (1 - p), n * (1 - p) ** 2])
+    return float(stats.chi2.sf(((np.array([n_aa, n_ab, n_bb]) - exp) ** 2 / exp).sum(), 1))
 
 
-def _scan_cases():
-    r = np.random.default_rng(1); pwm = log_odds_matrix(np.array([[9, 0, 0, 1, 0, 9], [0, 9, 0, 0, 1, 0], [0, 0, 9, 8, 0, 0], [0, 0, 0, 0, 8, 0.0]])); out = []
-    for site in ("ACGGTA", "TACCGT"):
-        s = "".join(r.choice(list("ACGT"), 60)); k = int(r.integers(5, 50)); out.append((s[:k] + site + s[k + 6:], pwm))
-    return out + [("ACGGT", pwm), ("".join(r.choice(list("ACGT"), 200)), pwm)]
+def _ld_cases():
+    G = _G(); return [(G[i], G[j]) for i, j in ((0, 1), (10, 11), (50, 300), (120, 121), (7, 8))] + [(np.array([0, 1, 2, np.nan, 1, 0.0]), np.array([0, 1, 2, 2, np.nan, 1.0]))]
 
 
-@P.task(5, "Scan a DNA sequence with a log-odds matrix (4 × L, rows A, C, G, T) on both strands. Return (position, strand, score) of the best hit: position is the 0-based start on the forward strand, "
-           "strand is '+' or '-', and a '-' hit means the reverse complement of the window matches. Prefer the leftmost, then '+', among equal scores. Return None if the sequence is shorter than the motif.",
-        "For each window, score it and its reverse complement by adding the matrix entries of its letters.",
-        cases(lambda *a: best_motif_hit(*a), _scan_cases, same=lambda x, y: (x is None and y is None) or (x is not None and y is not None and x[0] == y[0] and x[1] == y[1] and abs(x[2] - y[2]) < 1e-9), label=lambda a: f"sequence of {len(a[0])} bases"))
-def best_motif_hit(sequence, pwm):
-    L = pwm.shape[1]; row = dict(A=0, C=1, G=2, T=3); comp = str.maketrans("ACGT", "TGCA"); best = None
-    for i in range(len(sequence) - L + 1):
-        w = sequence[i:i + L]
-        for strand, s in (("+", w), ("-", w[::-1].translate(comp))):
-            score = float(sum(pwm[row[c], j] for j, c in enumerate(s)))
-            if best is None or score > best[2] + 1e-12: best = (i, strand, score)
-    return best
+@P.task(3, "Return the linkage disequilibrium r² between two variants: the squared Pearson correlation of their genotype vectors, using only people with both genotypes.",
+        "Mask the pairs where either is NaN, then np.corrcoef.", cases(lambda *a: ld_r2(*a), _ld_cases, label=lambda a: f"two variants in {len(a[0])} people"))
+def ld_r2(g1, g2):
+    ok = ~(np.isnan(g1) | np.isnan(g2)); return float(np.corrcoef(g1[ok], g2[ok])[0, 1] ** 2)
+
+
+def _pca(fn):
+    G, names = load_genotypes(3000); pcs = np.asarray(fn(G.copy(), 2), float)
+    if pcs.shape != (G.shape[1], 2): return 0.0, f"Expected one row per person and 2 columns ({G.shape[1]} × 2), got {pcs.shape}."
+    african = np.char.startswith(names, "NA18") | np.char.startswith(names, "NA19"); v = pcs[:, 0]
+    eta = 1 - (((v[african] - v[african].mean()) ** 2).sum() + ((v[~african] - v[~african].mean()) ** 2).sum()) / ((v - v.mean()) ** 2).sum()
+    return (1.0 if eta > 0.9 else 0.5 if eta > 0.6 else 0.0), f"PC 1 puts {eta:.0%} of its variance between the {african.sum()} Yoruba samples and the {(~african).sum()} European ones (full marks above 90%)."
+
+
+@P.task(5, "Return the first `k` principal components of the people (samples × k). Before the decomposition, centre each variant and divide it by sqrt(2p(1 − p)), with p its allele frequency; "
+           "set missing genotypes to the variant's mean; drop variants with p of 0 or 1.",
+        "After scaling, np.linalg.svd(Z, full_matrices=False) gives u, s, vt with variants as rows: the people's coordinates are vt[:k].T * s[:k].", _pca)
+def genotype_pca(G, k):
+    p = np.nanmean(G, axis=1) / 2; keep = (p > 0) & (p < 1); G, p = G[keep], p[keep]
+    Z = (np.where(np.isnan(G), 2 * p[:, None], G) - 2 * p[:, None]) / np.sqrt(2 * p * (1 - p))[:, None]
+    u, s, vt = np.linalg.svd(Z, full_matrices=False); return vt[:k].T * s[:k]

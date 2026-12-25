@@ -1,217 +1,131 @@
 {
-"frame_all": [
+"ADAPTER": [
+"text",
+"TGGAATTCTCGG"
+],
+"d_mrna": [
 "array",
 [
-2
+6000
 ],
-2,
-80.0,
-31.0
+6000,
+2.121541667,
+0.9023451381
 ],
-"frame_p": [
+"d_pre": [
 "array",
 [
-2
+6000
 ],
-2,
-0.2074256207,
-0.1960188396
+6000,
+3.0005,
+1.732050784
 ],
-"frame_unique": [
+"i": [
+"number",
+32.0
+],
+"is_exon": [
 "array",
 [
-2
+6000
 ],
-2,
-40.0,
-19.0
+6000,
+0.5833333333,
+0.4930066486
 ],
-"n_ribo": [
+"mir_counts": [
+"array",
+[
+35
+],
+35,
+1.742857143,
+1.441088024
+],
+"mrna_len": [
 "number",
-400000.0
+3500.0
 ],
-"n_rna": [
-"number",
-200000.0
+"mrna_pos": [
+"array",
+[
+6000
 ],
-"naive_ntr": [
-"number",
-0.2833333333
+6000,
+1378.458333,
+902.3451381
 ],
-"ntr_hat": [
-"number",
-0.4304351764
-],
-"ribo": [
+"spike_demo": [
 "table",
 [
-11444,
-7
-],
-64390138.0,
-[
-"gene",
-"pos",
-"len",
-"cds0",
-"cds1",
-"rel",
-"P"
-]
-],
-"rnaq": [
-"table",
-[
-166685,
-6
-],
-865650155.0,
-[
-"gene",
-"pos",
-"len",
-"cds0",
-"cds1",
-"rel"
-]
-],
-"rt_bins": [
-"array",
-[
-250
-],
-250,
-6490.0,
-7216.82063
-],
-"rt_counts": [
-"array",
-[
-250
-],
-250,
-19.72,
-19.48808867
-],
-"rt_index": [
-"number",
-0.1199034982
-],
-"rt_rate": [
-"number",
-0.135578331
-],
-"rt_truth": [
-"number",
-0.1204762277
-],
-"slam_grid": [
-"array",
-[
-401
-],
-401,
-0.5,
-0.2893959226
-],
-"slam_k": [
-"array",
-[
-300
-],
-300,
-0.5,
-0.9363047937
-],
-"slam_post": [
-"array",
-[
-401
-],
-401,
-0.002493765586,
-0.006028154231
-],
-"slam_tab": [
-"table",
-[
-1045,
-79
-],
-201621953.0,
-[
-"Gene",
-"Symbol",
-"Mock.no4sU.A Readcount",
-"Mock.1h.A Readcount",
-"Mock.2h.A Readcount",
-"Mock.2h.B Readcount",
-"Mock.3h.A Readcount",
-"Mock.4h.A Readcount",
-"SARS.no4sU.A Readcount",
-"SARS.1h.A Readcount",
-"SARS.2h.A Readcount",
-"SARS.2h.B Readcount"
-]
-],
-"stops": [
-"table",
-[
-372,
-11
-],
-1100426.0,
-[
-"gene",
-"stop context",
-"extension nt",
-"CDS reads",
-"CDS nt",
-"ext reads",
-"in frame",
-"distinct positions",
-"beyond reads",
-"beyond nt",
-"where"
-]
-],
-"te": [
-"table",
-[
-169,
+2005,
 4
 ],
-90776.74101,
+2906461.309,
 [
-"ribo",
-"rna",
-"log2TE",
-"se"
+"mean",
+"lfc_median",
+"lfc_spike",
+"spike"
 ]
 ],
-"text: At 2% read-through even a gene with thou": [
-"numbers in text",
+"strand_counts": [
+"table",
 [
-"2%"
+2,
+2
+],
+2120.0,
+[
+"true",
+"counted"
 ]
 ],
-"text: The three-nucleotide rhythm Ribosomes st": [
+"text: Flip the switch: the peak moves from 30 ": [
 "numbers in text",
 [
-"5"
+"30",
+"22"
 ]
 ],
-"text: This is a trap, and the data set it for ": [
+"text: Switch to the 3' tag prep. Each molecule": [
 "numbers in text",
 [
-"1%"
+"3",
+"07",
+"3."
 ]
 ],
-"text: What TE is not. It is ribosome occupancy": [
+"text: The same problem appears in ChIP-seq (lo": [
 "numbers in text",
 [
-"1.",
-"14"
+"5."
+]
+],
+"text: The same thing as a chain of formulas. T": [
+"numbers in text",
+[
+"2",
+"1",
+"1"
+]
+],
+"units": [
+"table",
+[
+3,
+7
+],
+6000000.0,
+[
+"gene",
+"true share A",
+"CPM A",
+"TPM A",
+"true share B",
+"CPM B",
+"TPM B"
 ]
 ]
 }

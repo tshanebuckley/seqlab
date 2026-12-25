@@ -1,194 +1,400 @@
 {
-"n_shared": [
-"number",
-964.0
-],
-"per_protein": [
-"table",
-[
-1570,
-2
-],
-11466.0,
-[
-"n",
-"decoy"
-]
-],
-"protein_ratio": [
-"table",
-[
-1374,
-4
-],
-11299.10482,
-[
-"protein",
-"n",
-"ratio",
-"spiked"
-]
-],
-"rates": [
-"table",
-[
-5,
-4
-],
-5878.021356,
-[
-"min_peptides",
-"real",
-"decoys",
-"rate"
-]
-],
-"real": [
-"table",
-[
-11357,
-14
-],
-684646.4791,
-[
-"sequence",
-"razor",
-"decoy",
-"contaminant",
-"pep",
-"groups",
-"proteins",
-"spiked",
-"A1",
-"A2",
-"A3",
-"B1"
-]
-],
-"spiked_ratio": [
+"L": [
 "array",
 [
-33
+20729,
+299
 ],
-33,
-1.438892278,
-0.6292148488
+6197971,
+0.2424011302,
+0.5364909087
 ],
-"table": [
+"assigned_at": [
+"array",
+[
+20729
+],
+20729,
+40.25317188,
+34.19611167
+],
+"block_r": [
+"array",
+[
+6
+],
+6,
+0.951680117,
+0.01752380906
+],
+"by_guide": [
 "table",
 [
-11466,
-14
+11,
+5
 ],
-687078.9897,
+2501.082491,
 [
-"sequence",
-"razor",
-"decoy",
-"contaminant",
-"pep",
-"groups",
-"proteins",
-"spiked",
-"A1",
-"A2",
-"A3",
-"B1"
+"guide",
+"target",
+"cells",
+"median_score",
+"responding"
 ]
 ],
-"text: 1. One list of peptides, several possibl": [
+"calibration": [
+"table",
+[
+2,
+5
+],
+4356.163996,
+[
+"tests",
+"below 0.05",
+"below 0.01",
+"below 0.001",
+"smallest p"
+]
+],
+"cells_per_target": [
+"array",
+[
+26
+],
+26,
+645.5,
+373.6038883
+],
+"changed": [
+"array",
+[
+26
+],
+26,
+19.34615385,
+34.70418098
+],
+"control": [
+"array",
+[
+20729
+],
+20729,
+0.09368517536,
+0.2913902251
+],
+"controls": [
+"array",
+[
+9
+],
+9,
+41.66666667,
+46.92784059
+],
+"cut": [
+"number",
+0.5
+],
+"effects": [
+"table",
+[
+299,
+26
+],
+164.0942771,
+[
+"ATF2",
+"BRD4",
+"CAV1",
+"CD274",
+"CD86",
+"CMTM6",
+"CUL3",
+"ETV7",
+"IFNGR1",
+"IFNGR2",
+"IRF1",
+"IRF7"
+]
+],
+"false_rate": [
+"number",
+0.04067971164
+],
+"guide": [
+"array",
+[
+20729
+],
+20729,
+40.25317188,
+34.19611167
+],
+"guide_agreement": [
+"array",
+[
+26
+],
+23,
+0.3554793233,
+0.331117261
+],
+"has_guide": [
+"array",
+[
+20729
+],
+20729,
+0.8096386705,
+0.3925861609
+],
+"n_present": [
+"array",
+[
+20729
+],
+20729,
+1.309759274,
+0.8420550275
+],
+"n_seen": [
+"array",
+[
+20729
+],
+20729,
+7.847990738,
+6.573702643
+],
+"null_rank": [
+"array",
+[
+2178
+],
+2178,
+0.4949305798,
+0.2860776334
+],
+"null_t": [
+"array",
+[
+2178
+],
+2178,
+0.4936780118,
+0.2896722009
+],
+"on_target": [
+"table",
+[
+9,
+5
+],
+5648.642414,
+[
+"target",
+"cells",
+"rna_relative_to_control",
+"detected_in_knockout",
+"detected_in_control"
+]
+],
+"p_rank": [
+"table",
+[
+299,
+26
+],
+3269.897423,
+[
+"ATF2",
+"BRD4",
+"CAV1",
+"CD274",
+"CD86",
+"CMTM6",
+"CUL3",
+"ETV7",
+"IFNGR1",
+"IFNGR2",
+"IRF1",
+"IRF7"
+]
+],
+"profile_r": [
+"table",
+[
+7,
+7
+],
+26.00292658,
+[
+"BRD4",
+"SMAD4",
+"IRF1",
+"IFNGR2",
+"STAT1",
+"JAK2",
+"IFNGR1"
+]
+],
+"quiet": [
+"array",
+[
+16
+],
+16,
+0.3125,
+0.4635124054
+],
+"score": [
+"array",
+[
+20729
+],
+20729,
+0.3494026423,
+0.4811652936
+],
+"tested": [
+"array",
+[
+299
+],
+299,
+0.8093645485,
+0.3928022099
+],
+"text: 1. Which guide is in which cell? The gui": [
 "numbers in text",
 [
+"1.",
+"20"
+]
+],
+"text: 2. Did the knockout reach the RNA? Cas9 ": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 20,729 cells , 299 genes, 110 guides : t": [
+"numbers in text",
+[
+"20,729",
+"299",
+"110",
+"26",
+"9",
+"186",
+"106",
+"3"
+]
+],
+"text: 3. Test the test first Before asking wha": [
+"numbers in text",
+[
+"3.",
+"5%",
+"0.05",
+"0.1%",
+"0.001"
+]
+],
+"text: 4. What each knockout does": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 5. A pathway from the data Each knockout": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 6. Not every cell with a guide is pertur": [
+"numbers in text",
+[
+"6.",
+"30",
+"0",
 "1."
 ]
 ],
-"text: 11,466 peptides, of which 30 are decoys ": [
+"text: IFNGR2, JAK2, STAT1 and IFNGR1 each chan": [
 "numbers in text",
 [
-"11,466",
-"30",
-"81",
-"11,357",
-"964",
-"8%",
-"1,692"
+"88",
+"103",
+"242",
+"16",
+"26",
+"0.92",
+"0.13"
 ]
 ],
-"text: A count of proteins is therefore a state": [
+"text: If any count at all meant presence, only": [
 "numbers in text",
 [
-"2.",
-"1%",
-"21.",
-"1%"
+"6%",
+"5.",
+"94%",
+"5",
+"81%",
+"0%",
+"19%",
+"5",
+"16,783",
+"1,942",
+"531"
 ]
 ],
-"text: A, D, G each have a peptide of their own": [
+"text: Notebook 16 covered pooled CRISPR screen": [
 "numbers in text",
 [
-"5"
-]
-],
-"text: Among peptides there are 0.26% decoys. A": [
-"numbers in text",
-[
-"0.26%",
+"16",
+"2021",
 "1",
-"19",
-"1,551",
-"1.23%",
-"63%",
-"11%"
+"26",
+"20,729",
+"110",
+"299"
 ]
 ],
-"text: Notebook 21 ended with a list of identif": [
+"text: One block stands out: IFNGR2, STAT1, JAK": [
 "numbers in text",
 [
-"21",
-"6",
-"21",
-"48"
+"0.93",
+"0.99",
+"0.45"
 ]
 ],
-"text: The reason is counting. Correct peptides": [
+"text: The cells with a guide against a pathway": [
 "numbers in text",
 [
-"1%",
-"3.",
-"0.25",
-"0.74",
-"1.57"
+"0.5",
+"67%",
+"69%",
+"80%",
+"4%",
+"20%",
+"33%",
+"50%",
+"82%",
+"-0.85",
+"-1.23"
 ]
 ],
-"used": [
-"table",
-[
-11357,
-14
-],
-684646.4791,
-[
-"sequence",
-"razor",
-"decoy",
-"contaminant",
-"pep",
-"groups",
-"proteins",
-"spiked",
-"A1",
-"A2",
-"A3",
-"B1"
-]
-],
-"yeast_ratio": [
+"top_share": [
 "array",
 [
-1341
+20729
 ],
-1341,
-0.1712314469,
-0.2739435839
+20729,
+0.8694522856,
+0.1618301359
 ]
 }

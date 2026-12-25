@@ -1,112 +1,135 @@
-"""P35: what is in each spot? Deconvolution of spatial transcriptomics with a single-cell reference."""
+"""P35: identify and quantify proteins. A small search engine on real spectra, and a spike-in experiment with a known answer."""
+import random
+import re
+
 import numpy as np
-from scipy import optimize
-from sklearn.neighbors import NearestNeighbors
+import pandas as pd
+from scipy import stats
 
-from .. import data
-from .core import cases, project, threshold
+from .. import data, io, omics
+from ..ui import bh
+from .core import cases, close, project, threshold
 
-P = project("P35", "What is in each spot?",
-            "A spatial bead captures RNA from whatever lay on it, often parts of two cells. With a single-cell reference, estimate the mixture of cell types on each bead: "
-            "build the reference profiles, fit the mixture by least squares and by a Poisson model, and measure how well neighbouring beads agree.", "35_spatial_deconvolution")
+MONO = dict(G=57.02146, A=71.03711, S=87.03203, P=97.05276, V=99.06841, T=101.04768, C=160.03065, L=113.08406, I=113.08406, N=114.04293, D=115.02694,
+            Q=128.05858, K=128.09496, E=129.04259, M=131.04049, H=137.05891, F=147.06841, R=156.10111, Y=163.06333, W=186.07931)
+WATER, PROTON = 18.010565, 1.007276          # C above already carries the +57.02146 of carbamidomethylation
 
-
-def load_spatial(per_type=120):
-    """Slide-seq beads of a mouse brain section and a single-cell reference of the hippocampus. The section is cerebellum, as its marker genes show: the reference is from the wrong region,
-    which notebook 35 uses on purpose. Returns a dictionary: `beads` (beads × genes counts), `xy` (positions in micrometres), `cells` (reference cells × genes counts), `types` (cell type of each
-    reference cell), `genes` (only genes that mark a reference type: the `per_type` best for each); and for every gene the two data sets share, `all_genes`, `bead_level` (counts per 10,000 over all beads)
-    and `reference_level` (the highest mean per 10,000 in any reference type). Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / "spatial" / f"beads_and_reference_{per_type}.npz"
-    if cache.exists():
-        z = np.load(cache, allow_pickle=False); return {k: z[k] for k in z.files}
-    import warnings
-    import anndata as ad
-    warnings.simplefilter("ignore"); sp = ad.read_h5ad(data.fetch("slideseq_cerebellum")); ref = ad.read_h5ad(data.fetch("hippocampus_reference"))
-    ref = ref[ref.obs.liger_ident_coarse != "Choroid"]                              # 44 cells only
-    genes = np.array(sorted(set(sp.var_names) & set(ref.var_names))); R = ref[:, genes].X.tocsr(); types = ref.obs.liger_ident_coarse.astype(str).to_numpy().astype(str)
-    norm = R.multiply(1e4 / np.asarray(ref.X.sum(1))).tocsr(); names = np.unique(types); mean = np.array([np.asarray(norm[types == t].mean(0)).ravel() for t in names])
-    keep = np.zeros(len(genes), bool); seen = np.asarray(sp[:, genes].X.sum(0)).ravel() >= 20                                   # the gene must be seen on the beads at all
-    for k in range(len(names)):
-        score = np.log((mean[k] + 0.05) / (np.delete(mean, k, 0).max(0) + 0.05)); score[~seen | (mean[k] < 0.3)] = -np.inf; keep[np.argsort(-score)[:per_type]] = True
-    xy = np.asarray(sp.obsm["spatial"], float); xy = (xy - xy.min(0)) * 0.65                                                     # pixels to micrometres
-    bead_total = np.asarray(sp[:, genes].X.sum(0)).ravel()
-    out = dict(all_genes=genes.astype(str), bead_level=(bead_total / bead_total.sum() * 1e4).astype(np.float32), reference_level=mean.max(0).astype(np.float32), beads=sp[:, genes[keep]].X.toarray().astype(np.int16), xy=xy.astype(np.float32), cells=R[:, keep].toarray().astype(np.int16), types=np.asarray(types, dtype=str), genes=genes[keep].astype(str))
-    np.savez_compressed(cache, **out); return out
+P = project("P35", "Identify and quantify proteins",
+            "Part one: write the pieces of a peptide search engine and run it on real spectra that contain bovine serum albumin. "
+            "Part two: yeast lysate was spiked with 48 human proteins at two concentrations. Find the proteins that changed. "
+            "The truth is known, so the grader counts how many spiked proteins you find and how many yeast proteins you accuse wrongly.", "35_proteomics")
 
 
-def mixtures(cells, types, profiles_of, n=300, depth=60, seed=0):
-    """Beads of known composition, made from real reference cells: each is one cell, or two cells of different types in random proportion, thinned to about `depth` counts.
-    Returns (counts, true weights: beads × types in the order of np.unique(types))."""
-    r = np.random.default_rng(seed); names = np.unique(types); Y = np.zeros((n, cells.shape[1]), int); W = np.zeros((n, len(names)))
-    for b in range(n):
-        ks = r.choice(len(names), 2, replace=False) if b % 2 else r.choice(len(names), 1); share = [1.0] if len(ks) == 1 else [(s := r.uniform(0.2, 0.8)), 1 - s]
-        for k, s in zip(ks, share):
-            c = cells[r.choice(np.flatnonzero(types == names[k]))].astype(float); Y[b] += r.binomial(c.astype(int), min(1.0, s * depth / max(c.sum(), 1))); W[b, k] += s
-    return Y, W
+@P.task(2, "Return the monoisotopic mass of a peptide: the sum of its residue masses (MONO in seqlab.projects.p35, where cysteine already carries carbamidomethyl) plus one water.",
+        "A peptide bond releases water, so the chain has one water in total: H on one end and OH on the other.",
+        cases(lambda s: peptide_mass(s), [("PEPTIDE",), ("LVNELTEFAK",), ("C",), ("YICDNQDTISSK",)]))
+def peptide_mass(sequence):
+    return sum(MONO[a] for a in sequence) + WATER
 
 
-def _toy(seed=0, k=3, g=12, n=40):
-    r = np.random.default_rng(seed); types = np.array(["a", "b", "c"])[r.integers(0, k, n)]; base = r.gamma(1, 2, (k, g)); return r.poisson(base[np.unique(types, return_inverse=True)[1]] * 5), types
+@P.task(3, "Digest a protein with trypsin: cut after K or R, but not when the next residue is P. Return the sorted set of peptides with at most `missed` missed cleavages "
+           "and a length from `shortest` to `longest`.",
+        "Find the cut positions first. A peptide with m missed cleavages runs from one cut to the cut m + 1 places further on.",
+        cases(lambda *a: digest(*a), lambda: [("MKWVTFISLLLLFSSAYSRGVFRR", 0, 1, 50), ("AKPRAKRPGK", 1, 1, 50), (bsa(), 1, 6, 30), (bsa(), 2, 7, 25)]))
+def digest(protein, missed=1, shortest=6, longest=30):
+    cuts = [0] + [i + 1 for i in range(len(protein) - 1) if protein[i] in "KR" and protein[i + 1] != "P"] + [len(protein)]
+    return sorted({protein[cuts[i]:cuts[j]] for i in range(len(cuts) - 1) for j in range(i + 1, min(i + 2 + missed, len(cuts))) if shortest <= cuts[j] - cuts[i] <= longest})
 
 
-def _profile_cases():
-    d = load_spatial(); return [_toy(0), _toy(1, n=9), (d["cells"][::10], d["types"][::10])]
+@P.task(3, "Return the m/z of the singly charged b and y ions of a peptide, as one sorted array. b ions are prefixes (residue masses + one proton); "
+           "y ions are suffixes (residue masses + water + one proton). Leave out the whole peptide.",
+        "np.cumsum over the residue masses gives every prefix. A suffix is the total minus a prefix.",
+        cases(lambda s: fragment_mz(s), [("PEPTIDE",), ("LVNELTEFAK",), ("GK",)]))
+def fragment_mz(sequence):
+    prefix = np.cumsum([MONO[a] for a in sequence])
+    return np.sort(np.r_[prefix[:-1] + PROTON, prefix[-1] - prefix[:-1] + WATER + PROTON])
 
 
-@P.task(3, "Reference profiles. `counts` is cells × genes and `types` the cell type of each cell. For each type, in the order of np.unique(types): divide every cell by its total count, average over the cells of the type, and scale the result to sum to 1. "
-           "Return the types × genes array. (A cell with no counts contributes zeros.)",
-        "Normalise the cells first, then average: a few large cells should not decide the profile.", cases(lambda *a: type_profiles(*a), _profile_cases, label=lambda a: f"{a[0].shape[0]} cells, {a[0].shape[1]} genes"))
-def type_profiles(counts, types):
-    share = counts / np.maximum(counts.sum(1, keepdims=True), 1); mean = np.array([share[types == t].mean(0) for t in np.unique(types)])
-    return mean / mean.sum(1, keepdims=True)
+def _spectra():
+    r = np.random.default_rng(0); out = []
+    for n in (0, 1, 5, 40):
+        out.append((np.sort(r.uniform(100, 800, n)), np.sort(r.uniform(100, 800, 12)), 0.5))
+    t = fragment_mz("LVNELTEFAK"); out.append((np.sort(np.r_[t[::2] + 0.3, r.uniform(100, 1200, 30)]), t, 0.5)); return out
 
 
-def _fit_cases():
-    d = load_spatial(); M = type_profiles(d["cells"], d["types"]); Y, _ = mixtures(d["cells"], d["types"], M, 6, 60, 1); r = np.random.default_rng(0); m = r.dirichlet(np.ones(8), 3)
-    return [(np.array([10.0, 0, 10, 0]), np.array([[0.5, 0, 0.5, 0], [0, 0.5, 0, 0.5]])), (r.poisson(100 * (0.7 * m[0] + 0.3 * m[2])).astype(float), m)] + [(Y[i].astype(float), M) for i in range(6)]
+@P.task(2, "Count how many theoretical m/z values have an observed peak within `tolerance`. `observed` is sorted.",
+        "np.searchsorted finds, for each theoretical value, where it would go among the observed ones. Its neighbours on both sides are the only candidates.",
+        cases(lambda *a: count_matches(*a), _spectra, same=lambda a, b: int(a) == int(b), label=lambda a: f"{len(a[0])} peaks against {len(a[1])} ions"))
+def count_matches(observed, theoretical, tolerance):
+    if len(observed) == 0: return 0
+    i = np.clip(np.searchsorted(observed, theoretical), 1, len(observed) - 1) if len(observed) > 1 else np.zeros(len(theoretical), int)
+    nearest = np.minimum(np.abs(observed[i] - theoretical), np.abs(observed[i - 1] - theoretical))
+    return int((nearest <= tolerance).sum())
 
 
-@P.task(4, "Least squares. `y` holds one bead's counts and `profiles` the types × genes reference. Find weights w ≥ 0 that minimise the squared difference between y / sum(y) and w @ profiles. Return w scaled to sum to 1 (all zeros if nothing fits).",
-        "scipy.optimize.nnls(profiles.T, y / y.sum()).", cases(lambda *a: nnls_weights(*a), _fit_cases, same=lambda a, b: np.allclose(a, b, atol=1e-4), label=lambda a: f"{int(a[0].sum())} counts, {len(a[1])} types"))
-def nnls_weights(y, profiles):
-    w = optimize.nnls(profiles.T, y / max(y.sum(), 1))[0]; return w / w.sum() if w.sum() > 0 else w
+def _scores():
+    r = np.random.default_rng(1); out = []
+    for nt, nd in ((80, 10), (200, 100), (30, 0), (50, 50)):
+        out.append((r.integers(2, 14, nt).tolist(), r.integers(0, 6, nd).tolist(), 0.05))
+    return out + [([9, 8, 7, 3, 2], [3, 2], 0.01), ([1, 1], [5, 5, 5], 0.05)]
 
 
-def _poisson_error(fn):
-    d = load_spatial(); M = type_profiles(d["cells"], d["types"]); Y, W = mixtures(d["cells"], d["types"], M, 200, 60, 5); got = np.array([fn(y.astype(float), M.copy()) for y in Y])
-    if got.shape != W.shape or (got < -1e-9).any() or not np.allclose(got.sum(1), 1, atol=1e-6): raise ValueError("Return one weight per cell type, none negative, summing to 1.")
-    return float(np.abs(got - W).sum(1).mean() / 2)
+@P.task(3, "Target-decoy filtering. Return the lowest score threshold c for which (decoys scoring ≥ c) / (targets scoring ≥ c) is at most `alpha`. "
+           "If no threshold with at least one target passes, return None.",
+        "Try each distinct target score from the lowest up. The first that passes is the answer.",
+        cases(lambda *a: fdr_threshold(*a), _scores, same=lambda a, b: a == b, label=lambda a: f"{len(a[0])} targets, {len(a[1])} decoys, alpha {a[2]}"))
+def fdr_threshold(target_scores, decoy_scores, alpha=0.05):
+    t, d = np.asarray(target_scores), np.asarray(decoy_scores)
+    for c in sorted(set(t.tolist())):
+        if (d >= c).sum() / (t >= c).sum() <= alpha: return c
+    return None
 
 
-@P.task(7, "A Poisson model. Each count on the bead is drawn from the mixture w @ profiles. Find the weights that maximise the likelihood, by expectation-maximisation: start with equal weights; repeat 200 times: "
-           "for every gene, share its counts among the types in proportion to w[k] · profiles[k, gene]; the new w[k] is the share of all counts given to type k. Return w. "
-           "Graded on 200 beads of known content made from real cells at 60 counts each: the average share of a bead assigned to the wrong types must be below 0.27 (least squares gets about 0.39).",
-        "This is the algorithm of notebook 08 (reads shared between transcripts). Vectorised: w ← w · (profiles @ (y / (w @ profiles))) / y.sum(), with a tiny number added to the denominator.",
-        threshold(_poisson_error, 0.27, 0.33, text="{:.3f} of each bead misassigned", better="lower"))
-def poisson_weights(y, profiles):
-    w = np.full(len(profiles), 1 / len(profiles)); total = max(y.sum(), 1)
-    for _ in range(200): w = w * (profiles @ (y / (w @ profiles + 1e-12))) / total
-    return w / w.sum()
+def bsa(): return next(iter(io.read_fasta(data.fetch("bsa_fasta")).values()))
 
 
-def _agree_cases():
-    r = np.random.default_rng(0); xy = r.uniform(0, 10, (300, 2)); lab = (xy[:, 0] > 5).astype(int); d = load_spatial()
-    return [(xy, lab, 6), (xy, r.permutation(lab), 6), (d["xy"][::20], (d["beads"][::20].sum(1) > 40).astype(int), 10)]
+def shuffled_decoy(protein, seed=0):
+    """Shuffle the residues between cleavage sites, so that every decoy peptide has the mass of a real one."""
+    r = random.Random(seed); out = []
+    for piece in re.findall(r".*?[KR]|.+$", protein):
+        core = list(piece[:-1]); r.shuffle(core); out.append("".join(core) + piece[-1])
+    return "".join(out)
 
 
-@P.task(3, "Spatial coherence. `xy` holds bead positions and `labels` one label per bead. Return the average, over beads, of the share of a bead's `k` nearest neighbours (not counting itself) that carry the same label.",
-        "sklearn.neighbors.NearestNeighbors with k + 1 neighbours; drop the first column.", cases(lambda *a: neighbour_agreement(*a), _agree_cases, label=lambda a: f"{len(a[0])} beads, k = {a[2]}"))
-def neighbour_agreement(xy, labels, k=6):
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(xy).kneighbors(xy)[1][:, 1:]; return float((labels[idx] == labels[:, None]).mean())
+def search(spectra, protein, seed=0, ppm=10, tolerance=0.5, peaks=60, parts=(digest, peptide_mass, fragment_mz, count_matches)):
+    """Score every MS2 spectrum against the peptides of the protein and of one shuffled decoy. Returns one row per spectrum that had a candidate."""
+    digest_, mass_, fragments_, count_ = parts
+    target = digest_(protein, 1, 6, 30); decoy = sorted(set(digest_(shuffled_decoy(protein, seed), 1, 6, 30)) - set(target))
+    db = [(p, "target") for p in target] + [(p, "decoy") for p in decoy]; masses = np.array([mass_(p) for p, _ in db]); rows = []
+    for k, s in enumerate(spectra):
+        if s["level"] != 2 or not s["charge"]: continue
+        neutral = (s["precursor_mz"] - PROTON) * s["charge"]
+        candidates = np.flatnonzero(np.abs(masses - neutral) / neutral * 1e6 <= ppm)
+        if len(candidates) == 0: continue
+        strongest = np.sort(s["mz"][np.argsort(-s["intensity"])[:peaks]])
+        score, best = max((count_(strongest, fragments_(db[c][0]), tolerance), -c) for c in candidates)
+        rows.append(dict(spectrum=k, rt=s["rt"], peptide=db[-best][0], kind=db[-best][1], score=score, charge=s["charge"], mz=s["precursor_mz"]))
+    return pd.DataFrame(rows)
 
 
-def fit_all(Y, profiles, iterations=200):
-    """The Poisson fit of `poisson_weights` for many beads at once (rows of Y)."""
-    Y = np.asarray(Y, float); W = np.full((len(Y), len(profiles)), 1 / len(profiles)); total = np.maximum(Y.sum(1, keepdims=True), 1)
-    for _ in range(iterations): W = W * ((Y / (W @ profiles + 1e-12)) @ profiles.T) / total
-    return W / W.sum(1, keepdims=True)
+def _spike(fn):
+    X, protein, is_ups = omics.load_cptac(); q = fn(X.copy(), protein.copy())
+    q = pd.Series(q).dropna(); hits = q.index[q < 0.05]; truth = hits.str.contains("ups", case=False)
+    found, wrong = int(truth.sum()), int((~truth).sum())
+    score = 1.0 if found >= 12 and wrong <= 1 else 0.5 if found >= 8 and wrong <= 3 else 0.0
+    return score, f"{found} spiked proteins found and {wrong} yeast proteins wrongly called at q < 0.05, out of {len(q)} tested. Full marks need at least 12 and at most 1."
 
 
-def neighbour_correlation(xy, values, k=6):
-    """Correlation between a bead's value and the mean value of its k nearest neighbours: near 0 for values scattered at random, high for values that form regions."""
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(xy).kneighbors(xy)[1][:, 1:]; return float(np.corrcoef(values, values[idx].mean(1))[0, 1])
+@P.task(7, "Spike-in analysis. `log2` is a peptide table (rows peptides, columns 6A_7 6A_8 6A_9 6B_7 6B_8 6B_9, NaN where not measured) and `protein` names the protein of each peptide. "
+           "Return a pandas Series of q-values (Benjamini-Hochberg) indexed by protein, for the difference between condition 6B and 6A.",
+        "Keep peptides seen at least twice in each condition. Subtract each run's median. Summarise each protein by the median of its peptides per run. "
+        "Then a t-test per protein. With three runs a side, shrinking each protein's variance toward the typical variance helps a lot (notebook 16).",
+        _spike)
+def spike_in_analysis(log2, protein):
+    a, b = [c for c in log2 if c.startswith("6A")], [c for c in log2 if c.startswith("6B")]
+    keep = (log2[a].notna().sum(1) >= 2) & (log2[b].notna().sum(1) >= 2)
+    x = log2[keep] - log2[keep].median()                                           # same median in every run
+    prot = x.groupby(protein[keep]).median()
+    na, nb = prot[a].notna().sum(1), prot[b].notna().sum(1); ok = (na >= 2) & (nb >= 2)
+    prot, na, nb = prot[ok], na[ok], nb[ok]
+    diff = prot[b].mean(1) - prot[a].mean(1); df = na + nb - 2
+    var = ((na - 1) * prot[a].var(1) + (nb - 1) * prot[b].var(1)) / df
+    prior, prior_df = var.median(), 4                                              # moderate: pull each variance toward the median
+    shrunk = (prior_df * prior + df * var) / (prior_df + df)
+    t = diff / np.sqrt(shrunk * (1 / na + 1 / nb))
+    return pd.Series(bh(2 * stats.t.sf(np.abs(t), df + prior_df)), index=prot.index)

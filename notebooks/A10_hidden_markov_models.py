@@ -37,7 +37,7 @@ def _(mo):
     A hidden Markov model has a chain of hidden states that you cannot see, each emitting one symbol that you can. Two
     tables define it: **transition** (state to state) and **emission** (state to symbol).
 
-    That description fits a surprising number of problems in this repository: copy-number segmentation (notebook 04),
+    That description fits a surprising number of problems in this repository: copy-number segmentation (notebook 07),
     chromatin states, gene finding, and sequence families. The chapter's own question is about HIV: variants of a protein
     differ by insertions and deletions, so a motif of fixed length cannot describe them, and a **profile HMM** can.
 
@@ -321,7 +321,7 @@ def _(mo):
     How this is done properly:
     - **Compare with something.** Regions of foreign origin are usually identified by similarity to another organism, by codon usage against the genome's own genes, or by the presence of phage and transposase genes, not by composition alone.
     - **Check stability.** Change the window size and the number of states. A result that survives is worth reporting; this one does not.
-    - **Use a model with the right shape.** For copy number (notebook 04), the states are real and discrete, and an HMM is the right tool. Composition here is not."""), kind="warn")
+    - **Use a model with the right shape.** For copy number (notebook 07), the states are real and discrete, and an HMM is the right tool. Composition here is not."""), kind="warn")
 
 
 @app.cell(hide_code=True)
@@ -391,14 +391,14 @@ def _():
 
 @app.cell
 def _(bench, pick10):
-    form10, view10 = bench.editor(pick10.value)
-    view10
-    return (form10,)
+    form22, view22 = bench.editor(pick10.value)
+    view22
+    return (form22,)
 
 
 @app.cell
-def _(bench, form10, pick10):
-    bench.result(pick10.value, form10)
+def _(bench, form22, pick10):
+    bench.result(pick10.value, form22)
 
 
 @app.cell(hide_code=True)

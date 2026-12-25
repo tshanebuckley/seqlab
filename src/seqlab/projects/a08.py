@@ -9,7 +9,7 @@ P = project("A08", "Cluster real cells three ways",
 
 def cells(n=None, components=10):
     """Principal components of the PBMC 3k cells (rows: cells)."""
-    from .p20 import embed, load_pbmc
+    from .p28 import embed, load_pbmc
     X = embed(load_pbmc()[0], components); return X if n is None else X[:n]
 
 

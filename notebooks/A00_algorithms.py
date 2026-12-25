@@ -34,7 +34,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The notebooks 01 to 17 use algorithms: alignment, de Bruijn graphs, EM, hidden Markov models. This section takes
+    The notebooks 01 to 48 use algorithms: alignment, de Bruijn graphs, EM, hidden Markov models. This section takes
     them apart. It follows **Bioinformatics Algorithms: An Active Learning Approach** by Phillip Compeau and Pavel
     Pevzner ([bioinformaticsalgorithms.org](https://www.bioinformaticsalgorithms.org/)) and its exercises on
     [Rosalind](https://rosalind.info/problems/list-view/?location=bioinformatics-textbook-track).

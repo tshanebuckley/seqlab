@@ -1,106 +1,59 @@
-"""P18: from an accession to data. Build requests and read the answers of six public services, without a client library."""
-import json
-import urllib.parse
-
+"""P18: single-cell basics on real blood cells."""
 import numpy as np
 
-from .. import api
-from .core import cases, close, project
+from .core import cases, project
+from .p28 import embed, load_pbmc
 
-ENA = "https://www.ebi.ac.uk/ena/portal/api/filereport"
-EUTILS = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
-UCSC = "https://api.genome.ucsc.edu/getData/track"
-GTEX = "https://gtexportal.org/api/v2/expression/medianGeneExpression"
-ENA_FIELDS = "run_accession,sample_title,library_strategy,read_count,base_count,fastq_bytes,fastq_ftp"
-CLINVAR_TERM = 'HBB[gene] AND "pathogenic"[Clinical significance] AND "single nucleotide variant"[Type of variation]'
-
-P = project("P18", "From an accession to data",
-            "A paper gives you the accession PRJNA276699 and a gene, HBB. Using answers from ENA, NCBI, UCSC, GTEx and the Protein Data Bank (fetched once and kept in data/api_cache), "
-            "write the small functions that every data-fetching script needs: build a request, read a table, convert coordinates, pick records out of JSON, "
-            "and measure something in a structure. The grader uses real answers from each service, so nothing needs the network.", "18_public_data_apis")
+P = project("P18", "Single cells: normalise, aggregate, cluster",
+            "Normalise single-cell counts, add cells up into pseudobulk samples, measure spatial autocorrelation, and cluster 2,638 real blood cells well enough to agree with the published cell types.", "18_single_cell_spatial")
 
 
-def _same_url(got, want):
-    a, b = urllib.parse.urlparse(got), urllib.parse.urlparse(want)
-    return (a.scheme, a.netloc, a.path.rstrip("/")) == (b.scheme, b.netloc, b.path.rstrip("/")) and urllib.parse.parse_qs(a.query) == urllib.parse.parse_qs(b.query)
+def _small(seed=0, cells=30, genes=12):
+    return np.random.default_rng(seed).poisson(1.5, (cells, genes)).astype(float) + np.eye(cells, genes)
 
 
-@P.task(2, "Return the address that asks ENA's file report for the runs of a study or run accession, as a tab-separated table with the given fields. "
-           "The base is https://www.ebi.ac.uk/ena/portal/api/filereport and the parameters are accession, result=read_run, fields (comma-separated) and format=tsv.",
-        "urllib.parse.urlencode turns a dictionary into a query string and escapes what needs escaping.",
-        cases(lambda *a: ena_url(*a), [("PRJNA276699", ["run_accession", "fastq_ftp"]), ("SRR1822153", ["run_accession", "read_count", "library_strategy"]), ("ERP 1", ["run_accession"])], same=_same_url))
-def ena_url(accession, fields):
-    return ENA + "?" + urllib.parse.urlencode(dict(accession=accession, result="read_run", fields=",".join(fields), format="tsv"))
+@P.task(2, "`counts` is cells × genes. Scale every cell to a total of `target` and return log(1 + x).", "Divide each row by its sum, multiply by target, np.log1p.",
+        cases(lambda *a: log_normalise(*a), lambda: [(_small(0), 1e4), (_small(1, 8, 5), 1e6)], label=lambda a: f"{a[0].shape[0]} cells × {a[0].shape[1]} genes"))
+def log_normalise(counts, target=1e4):
+    return np.log1p(counts / counts.sum(1, keepdims=True) * target)
 
 
-def _report(): return api.get(ENA, dict(accession="PRJNA276699", result="read_run", fields=ENA_FIELDS, format="tsv"))
-
-
-@P.task(3, "Read ENA's table. Return a list with one dictionary per run: 'run' (accession), 'reads' (integer), 'paired' (True if there are two FASTQ files) "
-           "and 'urls' (the FASTQ addresses, each starting with https://). ENA separates several files with a semicolon and leaves out the scheme.",
-        "Split the text into lines and each line on tabs. The first line names the columns.",
-        cases(lambda t: parse_filereport(t), lambda: [(_report(),), ("\n".join(_report().split("\n")[:3]),), ("run_accession\tread_count\tfastq_ftp\nERR1\t10\tftp.sra.ebi.ac.uk/vol1/ERR1.fastq.gz\n",)]))
-def parse_filereport(text):
-    lines = [l.split("\t") for l in text.strip().split("\n")]; out = []
-    for row in lines[1:]:
-        r = dict(zip(lines[0], row)); files = [f for f in r.get("fastq_ftp", "").split(";") if f]
-        out.append(dict(run=r["run_accession"], reads=int(r["read_count"]), paired=len(files) == 2, urls=["https://" + f for f in files]))
+def _pb_cases():
+    r = np.random.default_rng(0); out = []
+    for cells in (40, 15): out.append((_small(cells, cells, 6), r.choice(["d1", "d2", "d3"], cells), r.choice(["T", "B"], cells)))
     return out
 
 
-@P.task(2, "UCSC counts positions from 0 and leaves the end out; Ensembl, VCF and HGVS count from 1 and include the end. "
-           "Convert a UCSC interval (chrom, start, end) to an Ensembl-style string such as '11:5225465-5227071', without the 'chr'.",
-        "Only the start moves, by one. The mitochondrial chromosome is chrM at UCSC and MT at Ensembl.",
-        cases(lambda *a: ucsc_to_ensembl(*a), [("chr11", 5225464, 5227071), ("chrX", 0, 1), ("chrM", 100, 200), ("chr1", 999, 1000)], same=lambda a, b: a == b))
-def ucsc_to_ensembl(chrom, start, end):
-    name = "MT" if chrom == "chrM" else chrom.removeprefix("chr")
-    return f"{name}:{start + 1}-{end}"
+@P.task(3, "Add up raw counts over the cells of each (sample, cell type) pair. Return (sums, keys): `sums` has one row per pair that occurs and `keys` lists the (sample, cell type) pairs in sorted order, matching the rows.",
+        "Sum counts, never normalised values: the sums are what count-based tests such as DESeq2 expect. sorted(set(zip(sample, cell_type))) gives the keys.",
+        cases(lambda *a: pseudobulk(*a), _pb_cases, same=lambda x, y: [tuple(k) for k in x[1]] == [tuple(k) for k in y[1]] and np.allclose(np.asarray(x[0], float), y[0]), label=lambda a: f"{len(a[1])} cells"))
+def pseudobulk(counts, sample, cell_type):
+    keys = sorted(set(zip(sample, cell_type)))
+    return np.array([counts[(np.asarray(sample) == s) & (np.asarray(cell_type) == c)].sum(0) for s, c in keys]), keys
 
 
-def _clinvar():
-    ids = api.get_json(EUTILS + "esearch.fcgi", dict(db="clinvar", term=CLINVAR_TERM, retmax=20, retmode="json"))["esearchresult"]["idlist"]
-    return api.get(EUTILS + "esummary.fcgi", dict(db="clinvar", id=",".join(ids[:8]), retmode="json"))
+def _moran_cases():
+    r = np.random.default_rng(0); xy = r.random((60, 2)); d = np.linalg.norm(xy[:, None] - xy[None], axis=2); W = ((d < 0.2) & (d > 0)).astype(float)
+    return [(xy[:, 0], W), (r.normal(size=60), W), (np.sin(6 * xy[:, 0]) + xy[:, 1], W)]
 
 
-@P.task(3, "Given the text of an E-utilities esummary answer for ClinVar (JSON), return a list of (title, classification, consequences) for each record, in the order of result['uids']. "
-           "The classification is germline_classification['description']; the consequences are the list molecular_consequence_list.",
-        "json.loads, then walk result[uid] for each uid. The 'uids' entry is a list, not a record.",
-        cases(lambda t: clinvar_records(t), lambda: [(_clinvar(),)], same=lambda a, b: [tuple(x[:2]) + (list(x[2]),) for x in a] == [tuple(x[:2]) + (list(x[2]),) for x in b]))
-def clinvar_records(text):
-    result = json.loads(text)["result"]
-    return [(result[u]["title"], result[u]["germline_classification"]["description"], result[u]["molecular_consequence_list"]) for u in result["uids"]]
+@P.task(4, "Return Moran's I of `values` at n spots with spatial weights `W` (n × n, zero on the diagonal): I = (n / ΣW) · Σᵢⱼ Wᵢⱼ zᵢ zⱼ / Σᵢ zᵢ², with z the values minus their mean.",
+        "z @ W @ z is the double sum.", cases(lambda *a: morans_i(*a), _moran_cases, label=lambda a: f"{len(a[0])} spots"))
+def morans_i(values, W):
+    z = values - values.mean(); return float(len(z) / W.sum() * (z @ W @ z) / (z @ z))
 
 
-def _gtex(): return api.get(GTEX, dict(gencodeId="ENSG00000229807.10", datasetId="gtex_v8"))
+def _clusters(fn):
+    from sklearn.metrics import adjusted_rand_score
+    counts, genes, label = load_pbmc(); got = np.asarray(fn(counts.copy(), 8))
+    if got.shape != (len(counts),): return 0.0, f"Expected one cluster label per cell ({len(counts)}), got shape {got.shape}."
+    ari = adjusted_rand_score(label, got)
+    return (1.0 if ari >= 0.45 else 0.5 if ari >= 0.3 else 0.0), f"Adjusted Rand index against the published cell types: {ari:.2f}, with {len(set(got.tolist()))} clusters (full marks from 0.45, half from 0.3; 0 is chance, 1 is identical)."
 
 
-@P.task(2, "Given the text of GTEx's median-expression answer for one gene (JSON), return the `n` tissues with the highest median, as (tissue, TPM) pairs, highest first.",
-        "The records are under 'data', with 'tissueSiteDetailId' and 'median'.",
-        cases(lambda t, n: top_tissues(t, n), lambda: [(_gtex(), 3), (_gtex(), 1), (_gtex(), 10)], same=lambda a, b: [x[0] for x in a] == [x[0] for x in b] and close([x[1] for x in a], [x[1] for x in b])))
-def top_tissues(text, n):
-    rows = sorted(json.loads(text)["data"], key=lambda r: -r["median"])
-    return [(r["tissueSiteDetailId"], r["median"]) for r in rows[:n]]
-
-
-def read_atoms(pdb_text):
-    """ATOM and HETATM lines of a PDB file as dictionaries. The format is fixed-width: columns matter, not spaces."""
-    out = []
-    for l in pdb_text.splitlines():
-        if l.startswith(("ATOM", "HETATM")):
-            out.append(dict(het=l.startswith("HETATM"), atom=l[12:16].strip(), residue=l[17:20].strip(), chain=l[21], number=int(l[22:26]),
-                            xyz=np.array([float(l[30:38]), float(l[38:46]), float(l[46:54])]), element=l[76:78].strip()))
-    return out
-
-
-def _pdb(): return api.get("https://files.rcsb.org/download/4HHB.pdb")
-
-
-@P.task(4, "In a PDB file, find the amino acids of one chain that have any atom within `cutoff` ångström of the iron atom (element FE) of that chain's haem group. "
-           "Return them as a sorted list of (residue number, three-letter name). Coordinates are in columns 31-38, 39-46 and 47-54 of ATOM and HETATM lines; "
-           "the chain is column 22, the residue number columns 23-26, the residue name 18-20, the atom name 13-16 and the element 77-78.",
-        "Slice by column, never split on spaces: fields run together when numbers are large. Find the FE atom of the chain first, then measure every protein atom of that chain against it.",
-        cases(lambda t, c, d: near_iron(t, c, d), lambda: [(_pdb(), "A", 3.0), (_pdb(), "B", 3.0), (_pdb(), "A", 5.0), (_pdb(), "D", 4.5)], label=lambda a: f"4HHB chain {a[1]}, {a[2]} Å"))
-def near_iron(pdb_text, chain, cutoff):
-    atoms = [a for a in read_atoms(pdb_text) if a["chain"] == chain]
-    iron = next(a["xyz"] for a in atoms if a["het"] and a["element"] == "FE")
-    return sorted({(a["number"], a["residue"]) for a in atoms if not a["het"] and np.linalg.norm(a["xyz"] - iron) <= cutoff})
+@P.task(6, "Cluster the cells of a count matrix (cells × genes) into about `k` groups and return one label per cell. Any method is allowed. The grader compares with the published cell types of 2,638 blood cells.",
+        "Normalise, take logs, keep the most variable genes, reduce to about 20 principal components (seqlab.projects.p28.embed does these four steps), then cluster the components, "
+        "for example with sklearn.cluster.KMeans or with a nearest-neighbour graph and Leiden as in notebook 18.", _clusters)
+def cluster_cells(counts, k):
+    from sklearn.cluster import KMeans
+    return KMeans(k, n_init=10, random_state=0).fit_predict(embed(counts, 20, 1000))

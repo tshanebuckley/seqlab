@@ -1,113 +1,115 @@
-"""P44: chromatin states: a hidden Markov model over combinations of histone marks along the genome."""
+"""P44: time-to-event analysis with gene expression: Kaplan-Meier, the log-rank test, Cox regression and honest evaluation."""
+import io
+
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .. import data
 from .core import cases, project
 
-P = project("P44", "Segmenting the genome into chromatin states",
-            "Nine chromatin marks, present or absent in every 200 bp bin of chromosome 11, in two cell lines. Write the pieces of a hidden Markov model with on/off emissions: the probability of a bin's marks in each state, "
-            "the forward pass, the most likely path, and the overlap enrichment used to name the states.", "44_chromatin_states")
-
-BIN = 200
+P = project("P44", "Survival analysis with omics predictors",
+            "198 women with breast cancer followed for up to 25 years, with clinical variables and 76 genes. Estimate survival under censoring, compare groups, write the likelihood behind Cox regression, "
+            "and measure how well a risk score orders patients.", "44_survival_analysis")
 
 
-def load_marks(segment=1000):
-    """Binarised ChIP-seq signal on chromosome 11 (ENCODE, as distributed with ChromHMM). Returns a dictionary: `marks` (names; the input control track is dropped), `cells`,
-    `X` (cells × bins × marks, 0 or 1), and `segments`: the same data cut into pieces of `segment` bins and stacked (pieces × segment × marks), which lets the model be trained on many pieces at once."""
-    tables = {c: pd.read_csv(data.fetch(f"chromhmm_{c.lower()}"), sep="\t", skiprows=1) for c in ("GM12878", "K562")}; marks = [m for m in tables["GM12878"].columns if m != "WCE"]
-    X = np.stack([tables[c][marks].to_numpy(np.uint8) for c in tables]); n = X.shape[1] // segment * segment
-    return dict(marks=np.array(marks), cells=np.array(list(tables)), X=X, segments=X[:, :n].reshape(-1, segment, len(marks)))
+def load_breast():
+    """The TRANSBIG validation series (Desmedt et al. 2007). Returns (clinical, genes): `clinical` has `years` (follow-up), `event` (1 = distant metastasis seen, 0 = censored), `age`, `size` (cm),
+    `grade3` (1 = poorly differentiated) and `er_positive`; `genes` is patients × 76 probe sets (log2 expression)."""
+    text = data.fetch("breast_survival").read_text(); head, body = text.split("@data"); names = [line.split()[1] for line in head.splitlines() if line.lower().startswith("@attribute")]
+    d = pd.read_csv(io.StringIO(body), header=None, names=names, quotechar="'")
+    clinical = pd.DataFrame(dict(years=d["t.tdm"] / 365.25, event=d["e.tdm"].astype(int), age=d.age.astype(float), size=d["size"].astype(float), grade3=(d.grade == "poorly differentiated").astype(int), er_positive=(d.er == "positive").astype(int)))
+    return clinical, d.iloc[:, 6:].rename(columns=lambda c: c.lstrip("X"))
 
 
-def load_annotation(n_bins):
-    """Where the bins of chromosome 11 lie relative to genes. Returns a table of boolean columns, one row per 200 bp bin: `tss` (contains a transcription start site), `near_tss` (within 2 kb of one), `cpg_island`, `gene_body`."""
-    def covered(name, pad=0):
-        b = pd.read_csv(data.fetch(name), sep="\t", header=None, usecols=[0, 1, 2], names=["chr", "start", "end"]); b = b[b.chr == "chr11"]; out = np.zeros(n_bins + 1, int)
-        np.add.at(out, np.clip((b.start - pad) // BIN, 0, n_bins), 1); np.add.at(out, np.clip((b.end - 1 + pad) // BIN + 1, 0, n_bins), -1); return np.cumsum(out)[:n_bins] > 0
-    return pd.DataFrame(dict(tss=covered("hg18_tss"), near_tss=covered("hg18_tss", 2000), cpg_island=covered("hg18_cpg"), gene_body=covered("hg18_genes")))
-
-
-def fit(segments, n_states, iterations=40, seed=0):
-    """Baum-Welch for a hidden Markov model with independent on/off emissions, run on all segments at once. Returns a dictionary: `emission` (states × marks, probability that the mark is present),
-    `transition` (states × states), `start`, and `loglik` (per iteration). States are ordered by how often they occur, most frequent first."""
-    X = np.asarray(segments, np.float64); S, L, M = X.shape; r = np.random.default_rng(seed); freq = X.reshape(-1, M).mean(0)
-    emission = np.clip(freq * np.exp(r.normal(0, 1.5, (n_states, M))), 1e-3, 0.95); transition = np.full((n_states, n_states), 0.2 / (n_states - 1)); np.fill_diagonal(transition, 0.8); start = np.full(n_states, 1 / n_states); history = []
+def cox_fit(X, time, event, ridge=0.0, iterations=100):
+    """Cox regression by Newton's method with step halving (Breslow's handling of ties) and an optional ridge penalty ridge/2·|β|². Returns (coefficients, standard errors); NaN where the fit does not converge."""
+    X = np.asarray(X, float); X = X[:, None] if X.ndim == 1 else X; time, event = np.asarray(time, float), np.asarray(event, float); order = np.argsort(-time, kind="stable"); X, t, e = X[order], time[order], event[order]
+    last = np.searchsorted(-t, -t, side="right") - 1; beta = np.zeros(X.shape[1])
+    def parts(b):
+        eta = X @ b
+        if np.abs(eta).max() > 500: return -np.inf, None, None
+        w = np.exp(eta); s0 = np.cumsum(w)[last]; s1 = np.cumsum(w[:, None] * X, 0)[last] / s0[:, None]; s2 = np.cumsum(w[:, None, None] * X[:, :, None] * X[:, None, :], 0)[last] / s0[:, None, None]
+        return (e * (eta - np.log(s0))).sum() - ridge / 2 * b @ b, (e[:, None] * (X - s1)).sum(0) - ridge * b, (e[:, None, None] * (s2 - s1[:, :, None] * s1[:, None, :])).sum(0) + ridge * np.eye(len(b))
+    value, gradient, hessian = parts(beta)
     for _ in range(iterations):
-        B = np.exp(log_emission(X.reshape(-1, M), emission)).reshape(S, L, n_states); alpha = np.empty((S, L, n_states)); scale = np.empty((S, L))
-        a = start * B[:, 0]; scale[:, 0] = a.sum(1); alpha[:, 0] = a / scale[:, :1]
-        for t in range(1, L): a = (alpha[:, t - 1] @ transition) * B[:, t]; scale[:, t] = a.sum(1); alpha[:, t] = a / scale[:, t:t + 1]
-        beta = np.ones((S, n_states)); gamma = np.empty((S, L, n_states)); gamma[:, -1] = alpha[:, -1]; counts = np.zeros((n_states, n_states))
-        for t in range(L - 2, -1, -1):
-            w = B[:, t + 1] * beta / scale[:, t + 1:t + 2]; counts += transition * (alpha[:, t].T @ w); beta = w @ transition.T; gamma[:, t] = alpha[:, t] * beta
-        history.append(float(np.log(scale).sum())); g = gamma.reshape(-1, n_states); weight = g.sum(0)
-        emission = np.clip((g.T @ X.reshape(-1, M)) / weight[:, None], 1e-4, 1 - 1e-4); transition = counts / counts.sum(1, keepdims=True); start = gamma[:, 0].mean(0)
-    order = np.argsort(-weight)
-    return dict(emission=emission[order], transition=transition[np.ix_(order, order)], start=start[order], loglik=np.array(history))
+        try: step = np.linalg.solve(hessian, gradient)
+        except np.linalg.LinAlgError: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+        scale = 1.0
+        while scale > 1e-6:
+            new = parts(beta + scale * step)
+            if new[0] >= value - 1e-12: break
+            scale /= 2
+        if scale <= 1e-6: break
+        beta = beta + scale * step; moved = np.abs(scale * step).max(); value, gradient, hessian = new
+        if moved < 1e-8: break
+    if not np.isfinite(value) or np.abs(beta).max() > 50 or np.abs(gradient).max() > 1e-4: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+    return beta, np.sqrt(np.diag(np.linalg.inv(hessian)))
 
 
-def decode(X, model, segment=1000):
-    """The most likely state of every bin (Viterbi) for a bins × marks array. The chromosome is cut into pieces of `segment` bins that are decoded side by side."""
-    X = np.asarray(X); n = len(X); pad = (-n) % segment; logB = log_emission(np.r_[X, np.zeros((pad, X.shape[1]), X.dtype)], model["emission"]).reshape(-1, segment, len(model["start"])); logT = np.log(model["transition"])
-    v = np.log(model["start"]) + logB[:, 0]; back = np.zeros(logB.shape, np.int16)
-    for t in range(1, segment): score = v[:, :, None] + logT[None]; back[:, t] = score.argmax(1); v = logB[:, t] + score.max(1)
-    path = np.empty(logB.shape[:2], int); path[:, -1] = v.argmax(1); rows = np.arange(len(path))
-    for t in range(segment - 1, 0, -1): path[:, t - 1] = back[rows, t, path[:, t]]
-    return path.reshape(-1)[:n]
+def cross_validated_risk(X, time, event, ridge, folds=5, seed=0):
+    """A risk score for every patient from a model that never saw that patient: columns are standardised and the Cox model fitted on the other folds."""
+    X = np.asarray(X, float); fold = np.random.default_rng(seed).permutation(len(time)) % folds; risk = np.zeros(len(time))
+    for k in range(folds):
+        train = fold != k; mean, sd = X[train].mean(0), X[train].std(0) + 1e-12; beta, _ = cox_fit((X[train] - mean) / sd, time[train], event[train], ridge); risk[~train] = (X[~train] - mean) / sd @ beta
+    return risk
 
 
-def fitted(n_states, seed=0, every=4, iterations=30):
-    """A model fitted on every `every`-th piece of both cell lines, kept next to the downloads so that it is computed once."""
-    cache = data.DATA_DIR / "chromatin" / f"model_{n_states}_{seed}_{every}_{iterations}.npz"
-    if not cache.exists(): np.savez(cache, **fit(load_marks()["segments"][::every], n_states, iterations, seed))
-    return dict(np.load(cache))
+def _followup(seed, n=60, ties=False):
+    r = np.random.default_rng(seed); x = r.normal(0, 1, n); t = r.exponential(np.exp(-0.7 * x)); c = r.exponential(1.5, n); time = np.minimum(t, c); event = (t <= c).astype(int)
+    return (np.ceil(time * 4) / 4 if ties else time), event, x
 
 
-def _toy(seed, n=60, m=4, k=3):
-    r = np.random.default_rng(seed); E = r.uniform(0.05, 0.9, (k, m)); T = r.dirichlet(np.ones(k) * 0.5, k) * 0.3 + 0.7 * np.eye(k); z = [0]
-    for _ in range(n - 1): z.append(r.choice(k, p=T[z[-1]]))
-    return (r.random((n, m)) < E[z]).astype(np.uint8), E, T, np.full(k, 1 / k)
+@P.task(4, "The Kaplan-Meier estimate. `time` is each patient's follow-up and `event` is 1 if the event was seen at that time, 0 if the patient was censored. Return (times, survival): the distinct times at which events happened, in increasing order, "
+           "and the estimated share still event-free just after each: the running product of (1 − d/n), with d the events at that time and n the patients still under observation just before it (follow-up ≥ that time).",
+        "times = np.unique(time[event == 1]); for each, d = ((time == t) & (event == 1)).sum() and n = (time >= t).sum(); np.cumprod(1 − d/n).",
+        cases(lambda t, e: kaplan_meier(t, e), lambda: [_followup(0)[:2], _followup(1, 200, True)[:2], (np.array([1.0, 2, 2, 3, 4]), np.array([1, 0, 1, 1, 0])), (lambda c: (c.years.to_numpy(), c.event.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[1]))} events"))
+def kaplan_meier(time, event):
+    time, event = np.asarray(time, float), np.asarray(event); times = np.unique(time[event == 1])
+    d = np.array([((time == t) & (event == 1)).sum() for t in times]); n = np.array([(time >= t).sum() for t in times])
+    return times, np.cumprod(1 - d / n)
 
 
-@P.task(3, "`X` is bins × marks (0 or 1) and `emission` is states × marks: the probability that each mark is present in each state, marks being independent given the state. "
-           "Return the bins × states array of log-probabilities of each bin's marks under each state: Σ over marks of x·log(p) + (1 − x)·log(1 − p).",
-        "X @ np.log(emission).T + (1 − X) @ np.log(1 − emission).T.", cases(lambda X, E: log_emission(X, E), lambda: [_toy(0)[:2], _toy(1, 10, 9, 5)[:2], (np.array([[1, 0], [0, 0]]), np.array([[0.9, 0.1], [0.5, 0.5]]))], label=lambda a: f"{a[0].shape[0]} bins, {a[1].shape[0]} states"))
-def log_emission(X, emission):
-    X = np.asarray(X, float); return X @ np.log(emission).T + (1 - X) @ np.log(1 - emission).T
+@P.task(4, "The log-rank test for two groups (`group` is 0 or 1). At every distinct event time, with n patients at risk (n₁ of them in group 1) and d events, group 1 is expected to have d·n₁/n events, with variance d·(n₁/n)·(1 − n₁/n)·(n − d)/(n − 1) (0 when n = 1). "
+           "Sum observed − expected and the variances over the event times; return (chi-square, p) with chi-square = (O − E)² / V and one degree of freedom.",
+        "Loop over np.unique(time[event == 1]); at_risk = time >= t. p = stats.chi2.sf(chi, 1).",
+        cases(lambda t, e, g: logrank(t, e, g), lambda: [(lambda t, e, x: (t, e, (x > 0).astype(int)))(*_followup(0)), (lambda t, e, x: (t, e, (x > 0.5).astype(int)))(*_followup(1, 200, True)), (lambda c: (c.years.to_numpy(), c.event.to_numpy(), c.er_positive.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[2]))} in group 1"))
+def logrank(time, event, group):
+    time, event, group = np.asarray(time, float), np.asarray(event), np.asarray(group); diff = var = 0.0
+    for t in np.unique(time[event == 1]):
+        at_risk = time >= t; n = at_risk.sum(); n1 = (at_risk & (group == 1)).sum(); here = (time == t) & (event == 1); d = here.sum()
+        diff += (here & (group == 1)).sum() - d * n1 / n; var += d * (n1 / n) * (1 - n1 / n) * (n - d) / (n - 1) if n > 1 else 0.0
+    chi = diff ** 2 / var
+    return float(chi), float(stats.chi2.sf(chi, 1))
 
 
-def _hmm_case(seed, n=60): X, E, T, s = _toy(seed, n); return log_emission(X, E), np.log(T), np.log(s)
+def _cox_cases():
+    out = []
+    for seed, ties in ((0, False), (1, True)): t, e, x = _followup(seed, 80, ties); X = np.c_[x, np.random.default_rng(seed).normal(0, 1, 80)]; out += [(np.array([0.5, -0.2]), X, t, e), (np.zeros(2), X, t, e)]
+    c, g = load_breast(); out.append((np.array([0.3, -0.7]), c[["size", "er_positive"]].to_numpy(float), c.years.to_numpy(), c.event.to_numpy())); return out
 
 
-@P.task(5, "The forward pass in log space. `logB` is bins × states (log emission probabilities), `logT` the log transition matrix (from row to column) and `logstart` the log starting probabilities. "
-           "Return the log-likelihood of the whole sequence: with a₀ = logstart + logB[0] and a_t[j] = logB[t, j] + logsumexp_i(a_{t−1}[i] + logT[i, j]), the answer is logsumexp(a_last).",
-        "scipy.special.logsumexp(a[:, None] + logT, axis=0) does one step.", cases(lambda B, T, s: forward_loglik(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
-def forward_loglik(logB, logT, logstart):
-    from scipy.special import logsumexp
-    a = logstart + logB[0]
-    for t in range(1, len(logB)): a = logB[t] + logsumexp(a[:, None] + logT, axis=0)
-    return float(logsumexp(a))
+@P.task(5, "The Cox partial log-likelihood (Breslow's form for tied times). With η = Xβ, return the sum over patients with an event of η_i − log(Σ exp(η_j)), the inner sum running over all patients still at risk at that patient's time (follow-up ≥ time_i).",
+        "For each i with event == 1: risk = time >= time[i]; add eta[i] − log(exp(eta[risk]).sum()). A double loop is fine at this size.",
+        cases(lambda b, X, t, e: partial_log_likelihood(b, X, t, e), _cox_cases, label=lambda a: f"{len(a[2])} patients, β = {np.round(a[0], 2).tolist()}"))
+def partial_log_likelihood(beta, X, time, event):
+    eta = np.asarray(X, float) @ np.asarray(beta, float); time = np.asarray(time, float)
+    return float(sum(eta[i] - np.log(np.exp(eta[time >= time[i]]).sum()) for i in np.flatnonzero(event)))
 
 
-@P.task(5, "The Viterbi path. With the same inputs, return the single most likely sequence of states (one integer per bin). Keep, for every bin and state, the best score of any path ending there and the previous state that achieved it; then trace back from the best final state. On ties take the lowest state index.",
-        "score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0). Trace back with path[t−1] = back[t][path[t]].", cases(lambda B, T, s: viterbi(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
-def viterbi(logB, logT, logstart):
-    n, k = logB.shape; v = logstart + logB[0]; back = np.zeros((n, k), int)
-    for t in range(1, n): score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0)
-    path = np.empty(n, int); path[-1] = int(v.argmax())
-    for t in range(n - 1, 0, -1): path[t - 1] = back[t][path[t]]
-    return path
+@P.task(4, "Harrell's concordance index. Take every pair of patients in which the one with the shorter follow-up had the event (so the order of the two event times is known; skip pairs with equal times). "
+           "Return the share of those pairs in which the patient with the earlier event has the higher `risk`, counting ties in risk as half.",
+        "For each i with event == 1: later = time > time[i]; add (risk[i] > risk[later]).sum() + 0.5·(risk[i] == risk[later]).sum(); divide by the number of pairs.",
+        cases(lambda r, t, e: concordance(r, t, e), lambda: [(lambda t, e, x: (x, t, e))(*_followup(0)), (lambda t, e, x: (-x, t, e))(*_followup(1, 150, True)), (lambda t, e, x: (np.round(x), t, e))(*_followup(2)), (np.array([3.0, 2, 1]), np.array([1.0, 2, 3]), np.array([1, 1, 0]))], label=lambda a: f"{len(a[1])} patients"))
+def concordance(risk, time, event):
+    risk, time = np.asarray(risk, float), np.asarray(time, float); pairs = 0; good = 0.0
+    for i in np.flatnonzero(event):
+        later = time > time[i]; pairs += later.sum(); good += (risk[i] > risk[later]).sum() + 0.5 * (risk[i] == risk[later]).sum()
+    return float(good / pairs)
 
 
-@P.task(3, "Naming states by what they overlap. `states` gives the state of every bin (0 … n_states − 1) and `feature` is a boolean array (for example: the bin contains a transcription start site). "
-           "Return, per state, the fold enrichment: the share of that state's bins that carry the feature, divided by the share of all bins that do. A state with no bins gets 0.",
-        "For each state s: feature[states == s].mean() / feature.mean().", cases(lambda s, f, k: enrichment(s, f, k), lambda: [(lambda r: (r.integers(0, 4, 500), r.random(500) < 0.1, 4))(np.random.default_rng(0)), (np.array([0, 0, 1, 1, 1, 2]), np.array([True, False, True, True, False, False]), 4)], label=lambda a: f"{len(a[0])} bins, {a[2]} states"))
-def enrichment(states, feature, n_states):
-    states, feature = np.asarray(states), np.asarray(feature, bool); base = feature.mean()
-    return np.array([feature[states == s].mean() / base if (states == s).any() else 0.0 for s in range(n_states)])
-
-
-@P.task(2, "How fragmented is a segmentation? Return the mean length, in bins, of the runs of identical consecutive states.",
-        "The number of runs is 1 + the number of positions where the state changes; divide the number of bins by it.", cases(lambda s: mean_run(s), lambda: [(np.array([0, 0, 0, 1, 1, 2]),), (np.random.default_rng(0).integers(0, 3, 400),), (np.zeros(7, int),)], label=lambda a: f"{len(a[0])} bins"))
-def mean_run(states):
-    states = np.asarray(states); return float(len(states) / (1 + (states[1:] != states[:-1]).sum()))
+@P.task(3, "The cut-point search. `x` is a continuous marker and `cuts` a list of thresholds. For each threshold split the patients into x > threshold and the rest, run your log-rank test, and return the smallest p-value found.",
+        "min(logrank(time, event, (x > c).astype(int))[1] for c in cuts).",
+        cases(lambda x, t, e, c: smallest_p(x, t, e, c), lambda: [(lambda t, e, x: (x, t, e, np.quantile(x, [0.3, 0.5, 0.7])))(*_followup(0)), (lambda t, e, x: (np.random.default_rng(5).normal(0, 1, len(t)), t, e, np.linspace(-0.8, 0.8, 9)))(*_followup(1, 150))], label=lambda a: f"{len(a[3])} thresholds"))
+def smallest_p(x, time, event, cuts):
+    return float(min(logrank(time, event, (np.asarray(x) > c).astype(int))[1] for c in cuts))

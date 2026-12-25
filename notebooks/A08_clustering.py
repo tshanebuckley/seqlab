@@ -167,14 +167,14 @@ def _(C, beta, mo, np, plt, points, soft_kmeans):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    This is a Gaussian mixture with all variances held equal, fitted by EM. The same EM appears in notebook 03 for
-    clonality, in notebook 08 for isoform quantification and in notebook 10 for motifs: responsibilities, then a weighted
+    This is a Gaussian mixture with all variances held equal, fitted by EM. The same EM appears in notebook 06 for
+    clonality, in notebook 17 for isoform quantification and in notebook 22 for motifs: responsibilities, then a weighted
     update.
 
     ## 3. Real cells
 
     Single-cell RNA-seq is where biologists meet clustering. Here are 2,700 immune cells from one donor (10x Genomics
-    PBMC 3k), reduced to their first principal components, as notebook 09 does before Leiden clustering.
+    PBMC 3k), reduced to their first principal components, as notebook 18 does before Leiden clustering.
     """)
 
 
@@ -243,7 +243,7 @@ def _(mo):
 
     Push k to 9 and the splitting goes further: clusters appear that no marker separates. **k-means always returns k
     clusters**, whether or not the data contain them, and the distortion always falls as k rises, so it cannot choose k
-    for you. Notebook 09 uses graph-based clustering instead, which finds its own number of groups, and the same
+    for you. Notebook 18 uses graph-based clustering instead, which finds its own number of groups, and the same
     question comes back there as the resolution parameter.
     """)
 
@@ -280,14 +280,14 @@ def _():
 
 @app.cell
 def _(bench, pick08):
-    form08, view08 = bench.editor(pick08.value)
-    view08
-    return (form08,)
+    form17, view17 = bench.editor(pick08.value)
+    view17
+    return (form17,)
 
 
 @app.cell
-def _(bench, form08, pick08):
-    bench.result(pick08.value, form08)
+def _(bench, form17, pick08):
+    bench.result(pick08.value, form17)
 
 
 @app.cell(hide_code=True)

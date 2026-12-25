@@ -1,106 +1,199 @@
-"""P28: isoforms from long reads. Real nanopore reads on the start of chromosome 22."""
+"""P28: clean a single-cell dataset. Find doublets and remove ambient RNA in 2,638 real blood cells."""
 import numpy as np
 
-from .. import data, io
-from .core import cases, project
+from .. import data
+from .core import cases, close, project, threshold
 
-P = project("P28", "Isoforms from long reads",
-            "A long read can cover a whole transcript, so its chain of introns names the isoform directly. Extract intron chains from real nanopore alignments, "
-            "compare them with the annotation, and decide which reads are known isoforms, fragments of them, or something new.", "28_long_read_isoforms")
-
-LIBRARIES = {"K562 direct RNA": "lr_k562_drna", "MCF7 direct RNA": "lr_mcf7_drna", "K562 direct cDNA": "lr_k562_cdna", "MCF7 direct cDNA": "lr_mcf7_cdna"}
-
-
-def load_reads(name):
-    """Primary alignments of one library."""
-    return [r for r in io.read_bam(data.fetch(name)) if not r.is_unmapped and not r.is_secondary and not r.flag & 0x800]
+P = project("P28", "Clean a single-cell dataset",
+            "Before clustering, two artefacts have to go: droplets that caught two cells, and the thin soup of free RNA that every droplet contains. "
+            "You will write a doublet detector and an ambient-RNA correction, and the grader will test them on real blood cells into which doublets and soup "
+            "of known size have been mixed.", "28_single_cell_cleanup")
 
 
-def load_transcripts():
-    """Transcript id -> dict(gene, name, strand, start, end, introns), with introns as (exon end, next exon start), 0-based half-open like the alignments."""
-    g = io.read_gtf(data.fetch("chr22_gtf")); g = g[g.feature == "exon"]; out = {}
-    for t, d in g.groupby("transcript_id"):
-        d = d.sort_values("start")
-        out[t] = dict(gene=d.gene_id.iloc[0], name=d.gene_name.iloc[0] if isinstance(d.gene_name.iloc[0], str) else d.gene_id.iloc[0], strand=d.strand.iloc[0], start=int(d.start.min()), end=int(d.end.max()),
-                      introns=tuple((int(a), int(b)) for a, b in zip(d.end.to_numpy()[:-1], d.start.to_numpy()[1:])))
-    return out
+def load_pbmc():
+    """Counts (cells x genes), gene names and the published cell-type label of each cell."""
+    import warnings
+    import anndata as ad
+    warnings.simplefilter("ignore", FutureWarning)
+    a = ad.read_h5ad(data.fetch("pbmc3k"))
+    return np.rint(np.expm1(a.raw.X.toarray())), np.array(a.raw.var_names), a.obs["louvain"].astype(str).to_numpy()
 
 
-def _cigars():
-    reads = load_reads("lr_mcf7_drna"); pick = [r for r in reads if r.junctions()][:6] + [r for r in reads if not r.junctions()][:2]
-    return [(r.pos, list(r.cigar)) for r in pick] + [(100, [("M", 10), ("N", 50), ("M", 5), ("D", 3), ("M", 5), ("I", 2), ("N", 20), ("M", 4)]), (0, [("S", 5), ("M", 20)])]
+def embed(counts, components=20, genes=1000):
+    """Normalise, log, keep the most variable genes, scale, and project on the first principal components."""
+    L = np.log1p(counts / counts.sum(1, keepdims=True) * 1e4)
+    Z = L[:, np.argsort(-L.var(0))[:genes]]; Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-9)
+    return Z @ np.linalg.svd(Z, full_matrices=False)[2][:components].T
 
 
-@P.task(3, "An alignment starts at 0-based position `pos` and has a CIGAR given as a list of (operation, length) pairs. Return its introns as a list of (start, end), 0-based half-open: the stretches skipped by N operations.",
-        "Walk along the reference. M, D, N, = and X advance the position; I, S, H and P do not. Each N gives one intron from the current position to the position plus its length.",
-        cases(lambda *a: introns_from_cigar(*a), _cigars, same=lambda x, y: [tuple(map(int, v)) for v in x] == [tuple(map(int, v)) for v in y], label=lambda a: f"alignment at {a[0]:,} with {len(a[1])} operations"))
-def introns_from_cigar(pos, cigar):
+@P.task(2, "Two cells in one droplet can only be recognised if they are of different types. Given the proportions of the cell types (summing to 1), "
+           "return the fraction of random doublets that are heterotypic.",
+        "A doublet is homotypic when both cells are of type i, which happens with probability p_i squared.",
+        cases(lambda p: heterotypic_fraction(p), [([0.5, 0.5],), ([1.0],), ([0.43, 0.18, 0.13, 0.12, 0.06, 0.06, 0.02],), ([0.25] * 4,)]))
+def heterotypic_fraction(proportions):
+    return 1 - float(np.sum(np.square(proportions)))
+
+
+def _sim_ok(fn):
+    r = np.random.default_rng(0); C = r.poisson(2, (50, 30)).astype(float)
+    D, pairs = fn(C, 200, np.random.default_rng(1)); D, pairs = np.asarray(D), np.asarray(pairs)
+    if D.shape != (200, 30) or pairs.shape != (200, 2): return 0.0, f"Expected 200 x 30 counts and 200 x 2 indices, got {D.shape} and {pairs.shape}."
+    if not np.array_equal(D, C[pairs[:, 0]] + C[pairs[:, 1]]): return 0.0, "A doublet must be the sum of the two cells named in `pairs`."
+    if len(np.unique(pairs)) < 40: return 0.5, "The pairs use only a few of the cells. Draw both partners at random from all cells."
+    return 1.0, "200 doublets, each the sum of its two parents."
+
+
+@P.task(2, "Make `n` artificial doublets by adding the counts of two randomly chosen cells. Return (doublet counts: n x genes, pairs: n x 2 array of the cell indices used). Use the generator `rng`.",
+        "rng.integers(0, number_of_cells, (n, 2)) draws the pairs. Fancy indexing does the rest.", _sim_ok)
+def simulate_doublets(counts, n, rng):
+    pairs = rng.integers(0, len(counts), (n, 2))
+    return counts[pairs[:, 0]] + counts[pairs[:, 1]], pairs
+
+
+def _knn_cases():
     out = []
-    for op, n in cigar:
-        if op == "N": out.append((pos, pos + n))
-        if op in "MDN=X": pos += n
+    for seed, n, k in ((0, 60, 5), (1, 200, 15), (2, 40, 39)):
+        r = np.random.default_rng(seed); out.append((r.normal(size=(n, 4)), r.random(n) < 0.4, k))
     return out
 
 
-@P.task(2, "Return the N50 of a list of read lengths: the length L such that reads of length L or longer hold at least half of all bases.", "Sort from longest to shortest, add up, and stop when the running total reaches half of the sum.",
-        cases(lambda l: n50(l), lambda: [([len(r.seq) for r in load_reads("lr_k562_cdna")],), ([10, 10, 10, 10],), ([100, 1, 1, 1],), ([5, 4, 3, 2, 1],)], same=lambda x, y: int(x) == int(y), label=lambda a: f"{len(a[0])} reads"))
-def n50(lengths):
-    l = np.sort(np.asarray(lengths))[::-1]; return int(l[np.searchsorted(np.cumsum(l), l.sum() / 2)])
+@P.task(4, "For every row of `embedding`, return the fraction of its `k` nearest neighbours (Euclidean distance, not counting itself) that are simulated doublets. `is_simulated` is a boolean array.",
+        "Squared distances from |a|² + |b|² − 2a·b. np.argpartition finds the k + 1 smallest per row without a full sort; the row itself is one of them.",
+        cases(lambda *a: knn_score(*a), _knn_cases, label=lambda a: f"{len(a[0])} points, k = {a[2]}"))
+def knn_score(embedding, is_simulated, k):
+    sq = (embedding ** 2).sum(1); out = np.empty(len(embedding))
+    for start in range(0, len(embedding), 500):                                     # in blocks, to keep memory small
+        block = slice(start, start + 500)
+        d = sq[block, None] + sq[None] - 2 * embedding[block] @ embedding.T
+        d[np.arange(d.shape[0]), np.arange(start, start + d.shape[0])] = -1          # the row itself comes first
+        nearest = np.argpartition(d, k, axis=1)[:, :k + 1]
+        out[block] = (is_simulated[nearest].sum(1) - is_simulated[block]) / k
+    return out
 
 
-def chains(transcripts): return {t: v["introns"] for t, v in transcripts.items() if v["introns"]}
+def auc(scores, truth):
+    from scipy.stats import rankdata
+    r = rankdata(scores); n1 = truth.sum(); return float((r[truth].sum() - n1 * (n1 + 1) / 2) / (n1 * (len(truth) - n1)))
 
 
-def is_subchain(part, whole):
-    """True if `part` occurs in `whole` as a run of consecutive introns."""
-    n = len(part); return any(whole[i:i + n] == part for i in range(len(whole) - n + 1))
+def planted(seed=0, n=150):
+    """Real cells with n artificial doublets appended. Returns (counts, True for the planted rows, True where the two parents differ in type)."""
+    counts, genes, label = load_pbmc(); r = np.random.default_rng(seed); i, j = r.integers(0, len(counts), (2, n))
+    return np.vstack([counts, counts[i] + counts[j]]), np.r_[np.zeros(len(counts), bool), np.ones(n, bool)], label[i] != label[j]
 
 
-def _chain_cases():
-    tx = chains(load_transcripts()); reads = load_reads("lr_k562_cdna") + load_reads("lr_mcf7_drna"); seen = {}
-    for r in reads: seen.setdefault(classify_chain(tuple(r.junctions()), tx), []).append(tuple(r.junctions()))
-    return [(c, tx) for group in seen.values() for c in group[:6]]
+def _detector(fn):
+    C, truth, hetero = planted(); s = np.asarray(fn(C.copy()), float)
+    if s.shape != (len(C),): return 0.0, f"Expected one score per cell ({len(C)}), got shape {s.shape}."
+    a = auc(s, truth); return (1.0 if a >= 0.93 else 0.5 if a >= 0.85 else 0.0), f"AUC {a:.3f} for 150 planted doublets among {len(C) - 150} real cells (full marks from 0.93, half from 0.85)."
 
 
-@P.task(6, "Classify the intron chain of a read against the annotation (`transcripts`: id → tuple of introns). Return 'unspliced' if the read has no intron; 'full match' if its chain equals a transcript's whole chain; "
-           "'fragment' if it is a run of consecutive introns of a transcript; 'novel combination' if every intron start and every intron end is annotated somewhere but the chain is none of the above; "
-           "and 'novel site' if any start or end is not annotated.",
-        "Test in that order. For the last two, collect the set of all annotated intron starts and the set of all ends. These are the SQANTI classes FSM, ISM, NIC and NNC.",
-        cases(lambda *a: classify_chain(*a), _chain_cases, same=lambda x, y: x == y, label=lambda a: f"a read with {len(a[0])} introns"))
-def classify_chain(chain, transcripts):
-    chain = tuple(chain)
-    if not chain: return "unspliced"
-    if any(chain == t for t in transcripts.values()): return "full match"
-    if any(is_subchain(chain, t) for t in transcripts.values()): return "fragment"
-    starts = {a for t in transcripts.values() for a, _ in t}; ends = {b for t in transcripts.values() for _, b in t}
-    return "novel combination" if all(a in starts and b in ends for a, b in chain) else "novel site"
+@P.task(5, "Put it together: given a count matrix (cells x genes), return a doublet score for every cell, higher meaning more likely a doublet.",
+        "Simulate about as many doublets as there are cells, embed real and simulated cells together (seqlab.projects.p28.embed), and score with knn_score. Return only the scores of the real cells.",
+        _detector)
+def doublet_scores(counts, k=30, seed=0):
+    simulated, _ = simulate_doublets(counts, len(counts), np.random.default_rng(seed))
+    is_sim = np.r_[np.zeros(len(counts), bool), np.ones(len(simulated), bool)]
+    return knn_score(embed(np.vstack([counts, simulated])), is_sim, k)[:len(counts)]
 
 
-def _compat_cases():
-    tx = chains(load_transcripts()); out = []
-    for r in load_reads("lr_k562_cdna"):
-        c = tuple(r.junctions())
-        if c and len(compatible_transcripts(c, tx)) > 1: out.append((c, tx))
-        if len(out) == 8: break
-    return out + [((), tx), (((1, 2),), tx)]
+def contaminate(counts, fraction, seed=0):
+    """Add soup to real cells: Poisson counts drawn from the average profile, so that `fraction` of each cell's final total is ambient."""
+    r = np.random.default_rng(seed); soup = counts.sum(0) / counts.sum()
+    return counts + r.poisson(np.outer(counts.sum(1) * fraction / (1 - fraction), soup)), soup
 
 
-@P.task(3, "Return the sorted list of transcript ids that a read's intron chain is compatible with: those of which the chain is the whole chain or a run of consecutive introns. An empty chain is compatible with none.",
-        "The helper is_subchain in seqlab.projects.p28 does the comparison. A fragment is often compatible with several isoforms: that ambiguity is what the EM of notebook 08 resolves.",
-        cases(lambda *a: compatible_transcripts(*a), _compat_cases, same=lambda x, y: list(x) == list(y), label=lambda a: f"a read with {len(a[0])} introns"))
-def compatible_transcripts(chain, transcripts):
-    chain = tuple(chain)
-    return sorted(t for t, c in transcripts.items() if chain and is_subchain(chain, c))
+def _amb_cases():
+    counts, genes, label = load_pbmc(); idx = np.flatnonzero(np.isin(genes, ["LYZ", "S100A8", "S100A9"])); cells = np.isin(label, ["CD4 T cells", "CD8 T cells", "B cells", "NK cells"])
+    return [(contaminate(counts, f, 1)[0], counts.sum(0) / counts.sum(), idx, cells) for f in (0.0, 0.1, 0.25)]
 
 
-@P.task(4, "Snap an intron chain to the annotation: move each intron start to the nearest annotated intron start if one lies within `tolerance` bases, and likewise each end. Return the corrected chain as a tuple. "
-           "`starts` and `ends` are sorted arrays of annotated positions.",
-        "np.searchsorted finds the neighbours of a position in a sorted array; compare the one on each side. Alignments of noisy reads often miss a splice site by a few bases, and without this step they look novel.",
-        cases(lambda *a: snap_chain(*a), [(((100, 200), (303, 398)), np.array([98, 300, 500]), np.array([201, 400]), 3), (((100, 200),), np.array([90, 110]), np.array([200]), 5), (((10, 20),), np.array([]), np.array([]), 5), (((100, 200), (300, 400)), np.array([100, 300]), np.array([200, 400]), 0)],
-              same=lambda x, y: tuple(map(tuple, x)) == tuple(map(tuple, y))))
-def snap_chain(chain, starts, ends, tolerance):
-    def nearest(x, ref):
-        if len(ref) == 0: return x
-        i = np.searchsorted(ref, x); best = min((ref[j] for j in (i - 1, i) if 0 <= j < len(ref)), key=lambda v: (abs(v - x), v))
-        return int(best) if abs(best - x) <= tolerance else x
-    return tuple((nearest(a, starts), nearest(b, ends)) for a, b in chain)
+@P.task(3, "Estimate the ambient fraction. `marker_genes` (indices) are genes that the cells in `clean_cells` (boolean) do not make themselves, so every count of them there is soup. "
+           "Return (their counts in those cells) / (all counts of those cells × the share of those genes in `soup`).",
+        "If a fraction rho of a cell's N molecules is soup, it holds rho × N × soup[g] molecules of gene g on average. Solve for rho.",
+        cases(lambda *a: ambient_fraction(*a), _amb_cases, label=lambda a: "real cells with added soup"))
+def ambient_fraction(counts, soup, marker_genes, clean_cells):
+    sub = counts[clean_cells]
+    return float(sub[:, marker_genes].sum() / (sub.sum() * soup[marker_genes].sum()))
+
+
+def _removal(fn):
+    counts, genes, label = load_pbmc(); dirty, soup = contaminate(counts, 0.15, 2)
+    fixed = np.asarray(fn(dirty.copy(), soup, 0.15), float)
+    if fixed.shape != dirty.shape or (fixed < 0).any(): return 0.0, "Return a matrix of the same shape with no negative values."
+    lyz = np.flatnonzero(genes == "LYZ")[0]; t = np.isin(label, ["CD4 T cells", "CD8 T cells"])
+    leak = lambda M: float(M[t, lyz].sum() / M[t].sum() * 1e4)
+    before, after, truth = leak(dirty), leak(fixed), leak(counts)
+    removed = (before - after) / (before - truth)
+    kept = float(fixed.sum() / dirty.sum())
+    ok = 0.7 <= removed <= 1.3 and 0.8 <= kept <= 0.92
+    return (1.0 if ok else 0.0), f"LYZ in T cells per 10,000 counts: {before:.1f} with soup, {after:.1f} after your correction, {truth:.1f} originally. {kept:.0%} of all counts kept (about 85 to 90% expected)."
+
+
+@P.task(4, "Remove the soup: subtract from each cell the counts expected from ambient RNA, `rho` × (the cell's total) × soup, and do not go below zero. Return the corrected matrix (it need not be whole numbers).",
+        "np.outer(totals * rho, soup) is the expected soup in every cell and gene. np.maximum(…, 0) keeps the result valid.", _removal)
+def remove_ambient(counts, soup, rho):
+    return np.maximum(counts - np.outer(counts.sum(1) * rho, soup), 0)
+
+
+# ------------------------------------------------------------------ which droplets hold a cell?
+def simulate_droplets(seed=0, n_empty=6000, n_small=300):
+    """Real cells mixed with simulated empty droplets (soup only) and simulated small cells (real cells thinned to 100-300 molecules).
+    Returns (counts, kind, soup profile, cell type), with kind 'cell', 'small cell' or 'empty'."""
+    counts, genes, label = load_pbmc(); r = np.random.default_rng(seed); soup = counts.sum(0) / counts.sum()
+    totals = np.clip(r.lognormal(np.log(40), 0.7, n_empty), 5, 400).astype(int)
+    empty = np.array([r.multinomial(n, soup) for n in totals])
+    pick = r.choice(len(counts), n_small, replace=False); keep = r.uniform(100, 300, n_small) / counts[pick].sum(1)
+    small = r.binomial(counts[pick].astype(int), np.clip(keep, 0, 1)[:, None]) + np.array([r.multinomial(15, soup) for _ in range(n_small)])
+    kind = np.r_[np.full(len(counts), "cell"), np.full(n_small, "small cell"), np.full(n_empty, "empty")]
+    return np.vstack([counts, small, empty]).astype(float), kind, soup, np.r_[label, label[pick], np.full(n_empty, "")]
+
+
+def split_threshold(totals):
+    """The total that best splits the droplets into two groups on a log scale (Otsu's method): the cut that makes the two groups' means differ most, weighted by their sizes."""
+    y = np.sort(np.log10(np.asarray(totals, float)[np.asarray(totals) > 0])); n = len(y); c = np.cumsum(y); k = np.arange(1, n)
+    left, right = c[:-1] / k, (c[-1] - c[:-1]) / (n - k); best = int(np.argmax(k * (n - k) * (left - right) ** 2))
+    return float(10 ** ((y[best] + y[best + 1]) / 2))
+
+
+def _calls(fn):
+    counts, kind, soup, _ = simulate_droplets(3); got = np.asarray(fn(counts.sum(1))).astype(bool)
+    if got.shape != kind.shape: return 0.0, f"Expected one True or False per droplet ({len(kind)}), got shape {got.shape}."
+    found, false = got[kind == "cell"].mean(), got[kind == "empty"].mean()
+    return (1.0 if found >= 0.97 and false <= 0.01 else 0.5 if found >= 0.9 and false <= 0.05 else 0.0), (f"Real cells mixed with simulated empty droplets: you call {found:.1%} of the {int((kind == 'cell').sum())} ordinary cells and {false:.1%} of the "
+                                                                                              f"{int((kind == 'empty').sum())} empty droplets (full marks: at least 97% and at most 1%). You also call {got[kind == 'small cell'].mean():.0%} of the small cells, which no threshold on totals can separate from empty droplets.")
+
+
+@P.task(3, "Given the total number of molecules in every droplet of a run, return a boolean array: True for droplets that hold a cell. Most droplets are empty and contain only ambient RNA.",
+        "On a log scale the totals have two humps: empty droplets and cells. Put the threshold where it separates the two groups best (seqlab.projects.p28.split_threshold does this), or at the knee of the barcode-rank plot.", _calls)
+def call_cells(totals):
+    return np.asarray(totals) > split_threshold(totals)
+
+
+def ambient_test(counts, soup, n_genes=300, draws=400, seed=0):
+    """For each droplet: is its profile unlike the soup? A likelihood-ratio statistic G on the 300 commonest soup genes plus 'all others'.
+    Its distribution for droplets of pure soup depends on their size, so it is simulated at a grid of sizes, summarised by a gamma distribution
+    with the same mean and variance, and interpolated. Returns p-values (the idea of EmptyDrops)."""
+    from scipy import stats
+    r = np.random.default_rng(seed); top = np.argsort(-soup)[:n_genes]; p = np.r_[soup[top], 1 - soup[top].sum()]; O = np.c_[counts[:, top], counts.sum(1) - counts[:, top].sum(1)]; n = O.sum(1)
+    def g(obs, size): e = np.asarray(size, float)[..., None] * p; return 2 * np.where(obs > 0, obs * np.log(np.maximum(obs, 1e-12) / e), 0).sum(-1)
+    grid = np.unique(np.round(np.logspace(np.log10(max(n.min(), 2)), np.log10(max(n.max(), 3)), 16)).astype(int)); null = np.array([[x.mean(), x.std()] for x in (g(r.multinomial(k, p, draws), k) for k in grid)])
+    mean = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 0]); sd = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 1])
+    return stats.gamma.sf(g(O, n), (mean / sd) ** 2, scale=sd ** 2 / mean)
+
+
+def load_raw_droplets(min_total=5):
+    """A real raw 10x matrix (PBMC 1k, v3 chemistry): every barcode the instrument saw, not only the ones called cells.
+    Returns a dictionary: `all_totals` (counts of every barcode with at least one count), `counts` (sparse, barcodes × genes, for the barcodes with at least `min_total` counts),
+    `total` and `called` for those barcodes (called = in Cell Ranger's filtered matrix), `genes`, and `n_barcodes` (all barcodes on the list, most never seen)."""
+    import h5py
+    from scipy import sparse
+
+    def read(path):
+        with h5py.File(path, "r") as h:
+            g = h["matrix"]; data_, idx, ptr = g["data"][:], g["indices"][:], g["indptr"][:]; shape = tuple(g["shape"][:])
+            if not ((ptr[1:] >= ptr[:-1]).all() and (len(idx) == 0 or (idx.min() >= 0 and idx.max() < shape[0]))): raise ValueError(f"{path}: the matrix positions do not fit its shape")
+            return sparse.csc_matrix((data_, idx, ptr), shape=shape), np.array([b.decode() for b in g["barcodes"][:]]), np.array([b.decode() for b in g["features"]["name"][:]])
+    raw, barcodes, genes = read(data.fetch("tenx_pbmc1k_raw")); kept = read(data.fetch("tenx_pbmc1k_filtered"))[1]
+    totals = np.asarray(raw.sum(0)).ravel(); keep = totals >= min_total
+    return dict(all_totals=totals[totals > 0], counts=raw[:, keep].T.tocsr(), total=totals[keep], called=np.isin(barcodes[keep], kept), genes=genes, n_barcodes=len(barcodes))

@@ -1,248 +1,289 @@
 {
-"E": [
-"array",
-[
-3696,
-30
-],
-110880,
-2.269828964,
-3.551802299
-],
-"alpha_before": [
-"bool",
-true
-],
-"counts": [
-"array",
-[
-3696,
-27998
-],
-103480608,
-0.2384105725,
-2.276996692
-],
-"ductal": [
-"array",
-[
-3696
-],
-3696,
-0.2478354978,
-0.4317557919
-],
-"fate_end": [
-"array",
-[
-3696
-],
-3696,
-0.01623376623,
-0.1263733796
-],
-"fate_entropy": [
-"array",
-[
-3696
-],
-3696,
-0.3505945186,
-0.2236813625
-],
-"fate_grid": [
+"agree": [
 "table",
 [
 8,
-6
+5
 ],
-174.54,
+672436.8344,
 [
-"pseudotime",
-"k",
-"Alpha",
-"Beta",
-"Delta",
-"Epsilon"
+"state",
+"bins_in_first",
+"same_state_in_second",
+"expected_by_chance",
+"times_chance"
 ]
 ],
-"fate_prob": [
+"alone": [
 "array",
 [
-3696,
+672261
+],
+672261,
+0.5206430241,
+1.457629882
+],
+"annotation": [
+"table",
+[
+672261,
 4
 ],
-14784,
-0.25,
-0.3423519321
+0.0,
+[
+"tss",
+"near_tss",
+"cpg_island",
+"gene_body"
+]
 ],
-"fate_time": [
+"emission": [
+"table",
+[
+8,
+9
+],
+11.30974314,
+[
+"CTCF",
+"H3K27ac",
+"H3K27me3",
+"H3K36me3",
+"H3K4me1",
+"H3K4me2",
+"H3K4me3",
+"H3K9ac",
+"H4K20me1"
+]
+],
+"empty_share": [
+"number",
+0.8679106775
+],
+"enhancer_shared": [
 "array",
 [
-3696
+1
 ],
-3696,
-4.459491844,
-2.991287414
-],
-"logn": [
-"array",
-[
-3696,
-27998
-],
-103480608,
-0.11516932,
-0.4114917884
-],
-"pt": [
-"array",
-[
-3696
-],
-3696,
-90.20120819,
-39.19584862
-],
-"pt_diffusion": [
-"array",
-[
-3696
-],
-3696,
-4.459491844,
-2.991287414
-],
-"pt_shortest": [
-"array",
-[
-3696
-],
-3696,
-90.20120819,
-39.19584862
-],
-"reachable": [
-"array",
-[
-3696
-],
-3696,
-1.0,
+1,
+0.1727894062,
 0.0
 ],
-"rho": [
-"number",
-0.852867526
+"enrich": [
+"table",
+[
+8,
+3
 ],
-"rho_cycle": [
-"number",
--0.6200740493
+83.74420863,
+[
+"tss",
+"cpg_island",
+"gene_body"
+]
 ],
-"rho_diffusion": [
-"number",
-0.9507821635
+"ladder": [
+"table",
+[
+5,
+4
 ],
-"rho_pc1": [
-"number",
-0.9138435271
+2981791.418,
+[
+"states",
+"log_likelihood",
+"parameters",
+"bic"
+]
 ],
-"rho_straight": [
-"number",
-0.7249246728
+"mark_share": [
+"table",
+[
+2,
+9
 ],
-"root": [
-"number",
-3261.0
+0.5179164045,
+[
+"CTCF",
+"H3K27ac",
+"H3K27me3",
+"H3K36me3",
+"H3K4me1",
+"H3K4me2",
+"H3K4me3",
+"H3K9ac",
+"H4K20me1"
+]
 ],
-"s_score": [
+"marked": [
 "array",
 [
-3696
+672261
 ],
-3696,
-0.2018162286,
-0.2269025185
+672261,
+0.5313873629,
+0.499013861
 ],
-"stage_rank": [
+"marked_same": [
+"number",
+0.3375238991
+],
+"match": [
+"table",
+[
+8,
+2
+],
+7.029263027,
+[
+"state",
+"best_match_in_second_run"
+]
+],
+"n_bins": [
+"number",
+672261.0
+],
+"n_states": [
+"number",
+8.0
+],
+"n_train": [
+"number",
+336000.0
+],
+"overall_same": [
+"number",
+0.6479685717
+],
+"path_other": [
 "array",
 [
-3696
+672261
 ],
-3696,
-2.288419913,
-1.590228581
+672261,
+1.069055025,
+1.703002558
 ],
-"text: 2. Genes along pseudotime The use of a p": [
+"pattern_counts": [
+"array",
+[
+347
+],
+347,
+1937.351585,
+31424.64201
+],
+"promoter_shared": [
+"number",
+0.4861346916
+],
+"promoter_state": [
+"number",
+5.0
+],
+"run_alone": [
+"number",
+8.502529532
+],
+"run_hmm": [
+"number",
+39.13272018
+],
+"same_call": [
+"number",
+0.7863642246
+],
+"same_call_marked": [
+"number",
+0.5157242593
+],
+"share": [
+"table",
+[
+8,
+2
+],
+2.0,
+[
+"GM12878",
+"K562"
+]
+],
+"stay": [
+"array",
+[
+8
+],
+8,
+0.8574101213,
+0.1348518433
+],
+"text: 1. The model Each bin is in one hidden s": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 2. What the transitions add Why a hidden": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: 3,696 cells × 27,998 genes, reduced to 3": [
-"numbers in text",
-[
-"3,696",
-"27,998",
-"30",
-"916,",
-"262,",
-"642,",
-"592,",
-"1284."
-]
-],
-"text: A tissue that is developing contains cel": [
-"numbers in text",
-[
-"3,696",
-"15.5",
-"2019",
-"09"
-]
-],
-"text: Among ductal cells, which are all the sa": [
-"numbers in text",
-[
-"4."
-]
-],
-"text: On these cells the average over all path": [
-"numbers in text",
-[
-"0.95",
-"0.85"
-]
-],
-"text: The order is the textbook one: the ducta": [
+"text: 3. Two cell types, one model Because bot": [
 "numbers in text",
 [
 "3."
 ]
 ],
-"text: The published \"Endocrine\" stage is four ": [
+"text: 4. How many states? The number of states": [
 "numbers in text",
 [
-"15"
+"4."
 ]
 ],
-"text: The table holds every combination, and i": [
+"text: 5. What a state is, and is not A state i": [
 "numbers in text",
 [
-"4",
-"2012",
 "5.",
-"80",
-"40"
+"16,",
+"39",
+"1.",
+"200",
+"10"
 ]
 ],
-"text: With a ductal root and 15 neighbours the": [
+"text: 672,261 bins of 200 bp per cell line (13": [
 "numbers in text",
 [
-"15",
-"09",
-"3.",
-"50",
+"672,261",
+"200",
+"134",
+"87%",
+"2",
+"512",
+"347",
+"46",
+"99%"
+]
+],
+"text: Assigning each bin on its own gives runs": [
+"numbers in text",
+[
+"9",
+"39",
+"7.8",
+"0.58",
+"0.99"
+]
+],
+"text: Notebook 10 called peaks for one protein": [
+"numbers in text",
+[
+"10",
+"11",
+"200",
 "1"
 ]
 ]

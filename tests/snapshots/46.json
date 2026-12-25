@@ -1,653 +1,355 @@
 {
-"asah": [
+"G": [
+"array",
+[
+602,
+16
+],
+9632,
+0.4441445183,
+0.4968703706
+],
+"adjusted": [
+"array",
+[
+16
+],
+16,
+1.0,
+0.0
+],
+"balance": [
 "table",
 [
-113,
-6
-],
-8353.38,
-[
-"poor",
-"s100b",
-"ndka",
-"wfns",
-"age",
-"gender"
-]
-],
-"auc_n": [
-"number",
-0.6119579946
-],
-"auc_s": [
-"number",
-0.7313685637
-],
-"auc_w": [
-"number",
-0.8236788618
-],
-"best_sens": [
-"number",
-0.6341463415
-],
-"best_spec": [
-"number",
-0.8055555556
-],
-"best_threshold": [
-"number",
-0.22
-],
-"beta": [
-"array",
-[
-8
-],
-8,
-1.482532971,
-3.380777575
-],
-"beta_big": [
-"array",
-[
-33
-],
-33,
-0.5527881421,
-2.042898312
-],
-"big_intercept": [
-"number",
--0.2471188329
-],
-"big_obs": [
-"array",
-[
-10
-],
-10,
-0.3300356506,
-0.2589625988
-],
-"big_pred": [
-"array",
-[
-10
-],
-10,
-0.3403889595,
-0.3217035746
-],
-"big_slope": [
-"number",
-0.6285102675
-],
-"boot": [
-"array",
-[
-2000,
-3
-],
-6000,
-0.7219048094,
-0.1007755441
-],
-"brier": [
-"number",
-0.139310594
-],
-"brier_null": [
-"number",
-0.2205236609
-],
-"cal_intercept": [
-"number",
--0.08817425453
-],
-"cal_obs": [
-"array",
-[
-10
-],
-10,
-0.3302139037,
-0.2946544149
-],
-"cal_pred": [
-"array",
-[
-10
-],
-10,
-0.339047625,
-0.2876070277
-],
-"cal_slope": [
-"number",
-0.9533818773
-],
-"candidates": [
-"array",
-[
-50
-],
-50,
-0.3812,
-0.3370616561
-],
-"curve_ppv": [
-"array",
-[
-120,
-2
-],
-240,
-0.6783767753,
-0.2305171147
-],
-"develop": [
-"table",
-[
-200,
-8
-],
-58647.153,
-[
-"npreg",
-"glu",
-"bp",
-"skin",
-"bmi",
-"ped",
-"age",
-"diabetes"
-]
-],
-"fpr_n": [
-"array",
-[
-110
-],
-110,
-0.4587121212,
-0.3018976359
-],
-"fpr_s": [
-"array",
-[
-51
-],
-51,
-0.2519063181,
-0.2907122002
-],
-"fpr_w": [
-"array",
-[
-6
-],
-6,
-0.3194444444,
-0.341150619
-],
-"glucose_auc": [
-"number",
-0.7970543465
-],
-"index_all": [
-"array",
-[
-50
-],
-50,
-0.2513482385,
-0.1168268498
-],
-"intervals": [
-"table",
-[
-5,
+16,
 4
 ],
-7.198063542,
+15.1709314,
 [
-"quantity",
-"estimate",
-"low",
-"high"
+"characteristic",
+"placebo",
+"indomethacin",
+"standardised_difference"
 ]
 ],
-"k": [
-"number",
-3.0
+"chance_balance": [
+"array",
+[
+300
 ],
-"mean_after": [
-"number",
-0.08518331664
+300,
+0.1636526841,
+0.04095765585
 ],
-"mean_before": [
-"number",
-0.244196735
-],
-"models": [
+"counts": [
 "table",
 [
 2,
-4
-],
-5.313969168,
-[
-"auc_development",
-"auc_validation",
-"calibration_slope",
-"brier"
-]
-],
-"nb_all": [
-"array",
-[
-12
-],
-12,
-0.245916508,
-0.2974393719
-],
-"nb_glucose": [
-"array",
-[
-12
-],
-12,
-0.1644995363,
-0.0638744052
-],
-"nb_model": [
-"array",
-[
-12
-],
-12,
-0.1914753539,
-0.06119587756
-],
-"ndka": [
-"array",
-[
-113
-],
-113,
-19.65902655,
-40.0381
-],
-"noise_dev": [
-"array",
-[
-200,
-32
-],
-6400,
-9.77837795,
-26.32032288
-],
-"noise_val": [
-"array",
-[
-332,
-32
-],
-10624,
-9.642760503,
-25.66895795
-],
-"npv": [
-"number",
-0.7965164964
-],
-"old": [
-"number",
-0.34
-],
-"optimism": [
-"table",
-[
-500,
 3
 ],
-531.2799327,
+681.2609065,
 [
-"threshold",
-"chosen_on",
-"left_out"
+"Pancreatitis",
+"Patients",
+"Risk"
 ]
 ],
-"p_big": [
-"array",
-[
-332
-],
-332,
-0.3384305625,
-0.3237349576
-],
-"p_big_dev": [
-"array",
-[
-200
-],
-200,
-0.34,
-0.3174154384
-],
-"p_dev": [
-"array",
-[
-200
-],
-200,
-0.34,
-0.284179089
-],
-"p_shifted": [
-"array",
-[
-332
-],
-332,
-0.140923723,
-0.2039598523
-],
-"p_val": [
-"array",
-[
-332
-],
-332,
-0.3372665731,
-0.2898532639
-],
-"poor": [
-"array",
-[
-113
-],
-113,
-0.3628318584,
-0.48081691
-],
-"positive": [
-"array",
-[
-113
-],
-113,
-0.3539823009,
-0.4782037553
-],
-"ppv": [
-"number",
-0.6472034419
-],
-"ppv_rare": [
-"number",
-0.06240416028
-],
-"ppv_study": [
-"number",
-0.65
-],
-"prevalence_grid": [
-"array",
-[
-120
-],
-120,
-0.3025,
-0.1731990666
-],
-"pt_grid": [
-"array",
-[
-12
-],
-12,
-0.325,
-0.1726026265
-],
-"s100b": [
-"array",
-[
-113
-],
-113,
-0.2469911504,
-0.2709533642
-],
-"sens": [
-"number",
-0.6341463415
-],
-"spec": [
-"number",
-0.8055555556
-],
-"table22": [
+"discordant": [
 "table",
 [
-2,
-2
+13,
+10
 ],
-113.0,
+7839.288752,
 [
-"Poor outcome",
-"Good outcome"
+"characteristic",
+"n_yes",
+"effect_yes",
+"se_yes",
+"p_yes",
+"n_no",
+"effect_no",
+"se_no",
+"p_no",
+"p_interaction"
 ]
 ],
-"target": [
+"expected_any": [
 "number",
-0.08
+0.5598733313
 ],
-"text: 1. One threshold, two error rates A cont": [
+"forest": [
+"table",
+[
+16,
+10
+],
+9647.294564,
+[
+"characteristic",
+"n_yes",
+"effect_yes",
+"se_yes",
+"p_yes",
+"n_no",
+"effect_no",
+"se_no",
+"p_no",
+"p_interaction"
+]
+],
+"forest_sorted": [
+"table",
+[
+16,
+10
+],
+9647.294564,
+[
+"characteristic",
+"n_yes",
+"effect_yes",
+"se_yes",
+"p_yes",
+"n_no",
+"effect_no",
+"se_no",
+"p_no",
+"p_interaction"
+]
+],
+"n_interactions": [
+"number",
+0.0
+],
+"n_patients": [
+"number",
+602.0
+],
+"null_runs": [
+"array",
+[
+400,
+3
+],
+1200,
+0.2983333333,
+0.4575265627
+],
+"p_overall": [
+"number",
+0.004212858907
+],
+"p_permutation": [
+"number",
+0.005198960208
+],
+"pancreatitis": [
+"array",
+[
+602
+],
+602,
+0.1312292359,
+0.33765089
+],
+"rd": [
+"number",
+-0.07785568376
+],
+"rd_se": [
+"number",
+0.02720545435
+],
+"risk_control": [
+"number",
+0.1693811075
+],
+"risk_treated": [
+"number",
+0.09152542373
+],
+"rr": [
+"number",
+0.5403520209
+],
+"rr_high": [
+"number",
+0.8361636829
+],
+"rr_low": [
+"number",
+0.3491903708
+],
+"score": [
+"array",
+[
+602
+],
+602,
+2.381229236,
+0.8805369571
+],
+"shuffled": [
+"array",
+[
+5000
+],
+5000,
+0.02151629437,
+0.0269852711
+],
+"strata": [
+"table",
+[
+3,
+9
+],
+648.5300469,
+[
+"stratum",
+"patients",
+"risk_on_placebo",
+"risk_difference",
+"relative_risk",
+"rr_low",
+"rr_high",
+"needed_to_treat",
+"expected_if_constant"
+]
+],
+"subgroups": [
+"table",
+[
+602,
+16
+],
+4278.0,
+[
+"Male",
+"Sphincter of Oddi dysfunction",
+"Previous pancreatitis after ERCP",
+"Recurrent pancreatitis",
+"Pancreatic sphincterotomy",
+"Difficult cannulation",
+"Contrast injected into pancreas",
+"Prophylactic stent",
+"Therapeutic stent",
+"Pancreatic duct stent",
+"Manometry done",
+"Biliary sphincterotomy"
+]
+],
+"text: 1. What randomisation buys In observatio": [
 "numbers in text",
 [
 "1."
 ]
 ],
-"text: 113 patients, 41 with a poor outcome (36": [
+"text: 2. How large is the effect? The same res": [
 "numbers in text",
 [
-"113",
-"41",
-"36%",
-"0.03",
-"2.07",
-"0.30",
-"0.11"
+"2."
 ]
 ],
-"text: 2. How sure are we? An AUC from 113 pati": [
+"text: 3. Who benefits? The natural next questi": [
 "numbers in text",
 [
-"2.",
-"113"
+"3."
 ]
 ],
-"text: 3. The 'optimal' threshold A paper usual": [
-"numbers in text",
-[
-"3.",
-"1",
-"41."
-]
-],
-"text: 4. What the patient wants to know Sensit": [
+"text: 4. The right question: do the effects di": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. A risk model in new patients Several ": [
+"text: 5. How often does chance produce a subgr": [
 "numbers in text",
 [
-"5.",
-"30%",
-"30%",
-"200",
-"332"
+"5."
 ]
 ],
-"text: 6. A different prevalence, and whether t": [
+"text: 6. A difference that is real: baseline r": [
 "numbers in text",
 [
-"6.",
-"8%",
-"4.",
-"8%"
+"6."
 ]
 ],
-"text: Much of omics is aimed at this: a measur": [
+"text: 7. Back to biomarkers A claim that a gen": [
 "numbers in text",
 [
-"113",
-"2010",
-"1",
-"5",
-"1988",
-"200",
-"332"
-]
-],
-"text: On all patients the best threshold is 0.": [
-"numbers in text",
-[
-"0.22",
-"63%",
-"81%",
-"0.44",
-"0.44",
-"0.38",
-"0.22",
-"0.41"
-]
-],
-"text: Prevalence. Applied unchanged where 8% h": [
-"numbers in text",
-[
-"8%",
-"24%",
-"3.1",
-"9%",
-"20%",
+"7.",
 "4",
-"179",
-"332",
-"0.242",
-"0.160",
-"0.206",
-"0"
+"41",
+"3.",
+"5",
+"3",
+"41"
 ]
 ],
-"text: With the threshold of section 3 and a pr": [
+"text: Every one of the 32 estimates favours in": [
 "numbers in text",
 [
-"3",
-"36%",
-"65%",
-"80%",
-"36%",
-"65%",
-"2%",
-"6%"
+"32",
+"13",
+"13",
+"16",
+"-8.7",
+"0.004",
+"-4.4",
+"0.46",
+"476",
+"126"
 ]
 ],
-"tpr_n": [
-"array",
+"text: Notebook 41 separated prognostic markers": [
+"numbers in text",
 [
-110
+"41",
+"2012",
+"602"
+]
 ],
-110,
-0.5685144124,
-0.285683971
-],
-"tpr_s": [
-"array",
+"text: Risk difference: -7.8 percentage points ": [
+"numbers in text",
 [
-51
+"-7.8",
+"95%",
+"-13.1",
+"-2.5",
+"13",
+"8",
+"41",
+"0.54",
+"0.35",
+"0.84",
+"46%",
+"13",
+"0.004",
+"5,000",
+"0.005"
+]
 ],
-51,
-0.4973696796,
-0.2731006277
-],
-"tpr_w": [
-"array",
+"text: The overall comparison is wrong at the p": [
+"numbers in text",
 [
-6
-],
-6,
-0.6138211382,
-0.3348419164
+"5%",
+"30%",
+"55%",
+"56%",
+"30%",
+"55%",
+"4"
+]
 ],
 "treated": [
 "array",
 [
-332
+602
 ],
-332,
-0.5391566265,
-0.4984644005
-],
-"validate": [
-"table",
-[
-332,
-8
-],
-95939.025,
-[
-"npreg",
-"glu",
-"bp",
-"skin",
-"bmi",
-"ped",
-"age",
-"diabetes"
-]
-],
-"weight": [
-"array",
-[
-332
-],
-332,
-1.0,
-0.5287766908
-],
-"wfns": [
-"array",
-[
-113
-],
-113,
-2.557522124,
-1.54540743
-],
-"y_dev": [
-"array",
-[
-200
-],
-200,
-0.34,
-0.4737087713
-],
-"y_val": [
-"array",
-[
-332
-],
-332,
-0.328313253,
-0.4695994686
+602,
+0.4900332226,
+0.4999006535
 ]
 }

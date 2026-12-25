@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebook 42 predicted a property of a molecule. Screening asks something narrower and more practical: given a library of a hundred thousand compounds and the budget to test a few hundred, **which ones?** The question is not "is this molecule active?" but "put the library in order, best first", and the only part of the order that matters is the top.
+    Notebook 47 predicted a property of a molecule. Screening asks something narrower and more practical: given a library of a hundred thousand compounds and the budget to test a few hundred, **which ones?** The question is not "is this molecule active?" but "put the library in order, best first", and the only part of the order that matters is the top.
 
     Two sets of real screens:
 
@@ -44,7 +44,7 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    from seqlab.projects import p48, p42
+    from seqlab.projects import p48, p47
 
     assay_ui = mo.ui.dropdown(["MUV-846", "MUV-832", "MUV-852", "MUV-548", "MUV-466", "NR-AR", "NR-AhR", "SR-MMP"], value="MUV-846", label="Assay")
     assay_ui
@@ -78,7 +78,7 @@ def _(mo):
     mo.md(r"""
     ## 1. Ranking by similarity to what is known
 
-    The oldest method, and still the first thing anyone tries. Take a few known actives as queries and score every library molecule by its largest Tanimoto similarity to any of them (notebook 42). It assumes the similar-property principle, whose limits that notebook measured.
+    The oldest method, and still the first thing anyone tries. Take a few known actives as queries and score every library molecule by its largest Tanimoto similarity to any of them (notebook 47). It assumes the similar-property principle, whose limits that notebook measured.
     """)
 
 
@@ -113,7 +113,7 @@ def _(mo):
     mo.md(r"""
     ## 2. Measures that look at the top
 
-    The AUC of notebook 46 averages over the whole ranking, and a screen only ever sees the top of it. Two measures that weigh the top more heavily:
+    The AUC of notebook 45 averages over the whole ranking, and a screen only ever sees the top of it. Two measures that weigh the top more heavily:
     """)
 
 
@@ -256,7 +256,7 @@ def _(
     _ax.axvline(k, color="k", lw=0.8); _ax.set(xlabel="Compounds tested, best first", ylabel="Actives found", title="What a budget buys"); _ax.legend(fontsize=8)
     mo.hstack([_fig, mo.md(f"Testing **{k:,}** compounds from the top of the similarity ranking finds **{found_sim}** of the {total_actives} actives; from the model's ranking, {found_model}; at random, {found_random:.1f}. "
                            f"At a nominal £{cost_per_test} per compound tested, that is £{k * cost_per_test:,} for {found_sim} hits, against £{int(len(rest) / 2 * cost_per_test):,} to reach half of them by testing the library in a random order.\n\n"
-                           "Three things this arithmetic leaves out. The library has to exist and be purchasable (notebook 42's ZINC-style catalogues). A confirmed active is the start of a project, not its end: potency, selectivity, solubility and toxicity come next, and most hits fail. "
+                           "Three things this arithmetic leaves out. The library has to exist and be purchasable (notebook 47's ZINC-style catalogues). A confirmed active is the start of a project, not its end: potency, selectivity, solubility and toxicity come next, and most hits fail. "
                            "And the actives here were **defined by the same assay** the ranking is scored against, so a compound that would have been active but was never tested counts as a miss for the method and a blank in the data.")], widths=[1, 1.3])
 
 
@@ -265,7 +265,7 @@ def _(mo):
     mo.md(r"""
     ## 6. What this does not cover
 
-    - **Docking.** Where a protein structure is known (notebook 18 fetches them), a physics-based score can rank compounds without any known actives. It is slower, needs a good structure and a sensible binding site, and its enrichment is usually in the same range as a ligand-based model when actives are available.
+    - **Docking.** Where a protein structure is known (notebook 04 fetches them), a physics-based score can rank compounds without any known actives. It is slower, needs a good structure and a sensible binding site, and its enrichment is usually in the same range as a ligand-based model when actives are available.
     - **Decoys.** Benchmarks built by pairing actives with property-matched decoys (DUD-E and relatives) flatter methods that learn the property difference. MUV was built to avoid exactly that, which is why its numbers look worse and are more honest.
     - **Everything after the hit.** Screening finds starting points. Optimising one into a compound that works in an animal is where most of the time and failure lies.
     """)
@@ -289,7 +289,7 @@ def _(mo, ui):
         mo.md("## Limits"), ui.limitations("48"),
         mo.accordion({"Exercises": mo.md("""
     1. Rank by the **mean** similarity to the queries instead of the maximum. Does enrichment improve or fall, and why?
-    2. Score the library with the seven descriptors of notebook 42 and a logistic model. How much enrichment comes from properties alone on a MUV assay, and on a Tox21 assay?
+    2. Score the library with the seven descriptors of notebook 47 and a logistic model. How much enrichment comes from properties alone on a MUV assay, and on a Tox21 assay?
     3. Split one assay by scaffold rather than at random for the cross-validation. How much does the model's enrichment drop?
     4. Take the actives of MUV-846 as queries for MUV-832. What enrichment do you get, and what does it say about assay-specific chemistry?
     5. Plot enrichment at 1% against the number of queries from 1 to 20. Where does it level off?

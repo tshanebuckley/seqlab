@@ -1,101 +1,87 @@
-"""P36: the gut microbiome: compositions, diversity, and many samples from few people."""
+"""P36: modifications, isobaric labels and data-independent acquisition."""
+from math import comb
+
 import numpy as np
-import pandas as pd
+from scipy import stats
 
-from .. import data
-from .core import cases, project, threshold
+from .. import data, io
+from .core import cases, project
+from .p35 import MONO, PROTON, WATER
 
-P = project("P36", "A microbiome study, done carefully",
-            "Stool samples from people with and without inflammatory bowel disease, about twelve per person. Compute diversity within a sample and distance between samples, lay the samples out by "
-            "principal coordinates, transform compositions so that they can be compared, and test a difference between groups in a way that respects who the samples came from.", "36_microbiome")
+P = project("P36", "Modifications, labels and mixed spectra",
+            "Count how a variable modification inflates a search, find the fragments that tell two modification sites apart and score the evidence, "
+            "measure how pure an isolated precursor is in a real scan, and correct reporter-ion ratios for what purity and isotopes do to them.", "36_proteomics_ptm_tmt_dia")
 
-
-def load_hmp2():
-    """The HMP2 gut microbiome table. Returns (abundance, meta): relative abundances (samples × 87 species; a row sums to at most 1, the rest is unclassified)
-    and one row per sample with `subject`, `diagnosis` (CD, UC or nonIBD), `antibiotics`, `age`, `site` and `collection` (visit number)."""
-    t = pd.read_csv(data.fetch("hmp2_taxonomy"), sep="\t", index_col=0); m = pd.read_csv(data.fetch("hmp2_metadata"), sep="\t", index_col=0)
-    m = m.loc[t.index]
-    return t, m[["subject", "diagnosis", "antibiotics", "age", "site", "collection"]]
+PHOSPHO = 79.96633
 
 
-def _compositions(seed, n=12, d=9, zeros=0.3):
-    r = np.random.default_rng(seed); x = r.gamma(0.5, 1, (n, d)); x[r.random((n, d)) < zeros] = 0; x[:, 0] += 0.1; return x / x.sum(1, keepdims=True)
+def load_purity_scans():
+    """One real MS1 scan and the precursors of the five MS2 scans that followed it: (mz array, intensity array, list of (precursor m/z, charge))."""
+    s = list(io.read_mzml(data.fetch("purity_mzml"))); ms1 = s[0]
+    return ms1["mz"], ms1["intensity"], [(float(x["precursor_mz"]), int(x["charge"])) for x in s[1:6]]
 
 
-def _real(n=60, step=25): return load_hmp2()[0].to_numpy()[::step][:n]
+@P.task(3, "A peptide may carry a modification on any of the residues in `residues` (for example 'STY' for phosphorylation), with at most `max_mods` modified sites. "
+           "Return the number of distinct forms the search engine must consider, including the unmodified one.",
+        "With n possible sites it is the sum of the binomial coefficients C(n, k) for k from 0 to max_mods.", cases(lambda *a: modified_forms(*a), [("LVNELTEFAK", "STY", 3), ("SSSSSSSSSS", "STY", 2), ("AAAA", "STY", 3), ("MSTYMSTYK", "STYM", 4), ("TSPSYSPTSPSYSPTSPSK", "STY", 3)], same=lambda x, y: int(x) == int(y)))
+def modified_forms(peptide, residues, max_mods):
+    n = sum(c in residues for c in peptide); return sum(comb(n, k) for k in range(max_mods + 1))
 
 
-@P.task(3, "`P` holds one sample per row and one species per column (abundances; a row need not sum to 1). Return the Shannon diversity of every sample: −Σ p·ln p over the species that are present, with p the row divided by its sum.",
-        "Renormalise each row, and treat 0·ln 0 as 0 (np.where, or mask the zeros).", cases(lambda P_: shannon(P_), lambda: [(_compositions(0),), (np.array([[1.0, 0, 0], [1, 1, 1], [2, 2, 0]]),), (_real(),)], label=lambda a: f"{a[0].shape[0]} samples, {a[0].shape[1]} species"))
-def shannon(P_):
-    p = P_ / P_.sum(1, keepdims=True); return -(np.where(p > 0, p * np.log(np.where(p > 0, p, 1)), 0)).sum(1)
+def fragments(peptide, site=None, shift=PHOSPHO):
+    """Singly charged b and y ions of a peptide (dictionary name -> m/z), with `shift` added to the residue at 0-based position `site`."""
+    m = np.array([MONO[c] for c in peptide]); m[site] += shift if site is not None else 0; pre = np.cumsum(m); n = len(peptide)
+    return {**{f"b{i}": float(pre[i - 1] + PROTON) for i in range(1, n)}, **{f"y{i}": float(pre[-1] - pre[n - i - 1] + WATER + PROTON) for i in range(1, n)}}
 
 
-@P.task(4, "Return the samples × samples matrix of Bray-Curtis dissimilarities: for two samples, Σ|a − b| / Σ(a + b) over the species, after each row has been divided by its sum. 0 means identical composition, 1 means no species in common.",
-        "Broadcast: np.abs(p[:, None, :] − p[None, :, :]).sum(2). After renormalising, the denominator is 2 for every pair.",
-        cases(lambda P_: bray_curtis(P_), lambda: [(_compositions(1),), (np.array([[1.0, 0], [0, 1], [1, 1]]),), (_real(),)], label=lambda a: f"{a[0].shape[0]} samples"))
-def bray_curtis(P_):
-    p = P_ / P_.sum(1, keepdims=True); return np.abs(p[:, None, :] - p[None, :, :]).sum(2) / 2
+@P.task(4, "A peptide has one modification, on the residue at 0-based position `site_a` or at `site_b` (site_a < site_b). Return the sorted list of the names of the b and y ions ('b3', 'y5', …) whose mass differs between the two possibilities: the site-determining ions.",
+        "A b ion contains the first i residues; a y ion the last i. An ion tells the sites apart if it contains exactly one of them: b ions with site_a < i ≤ site_b, and y ions that contain site_b but not site_a.",
+        cases(lambda *a: site_determining_ions(*a), [("LVNESTEFAK", 4, 5), ("SAAAAAAAAS", 0, 9), ("AASAATAAK", 2, 5), ("STK", 0, 1)], same=lambda x, y: list(x) == list(y)))
+def site_determining_ions(peptide, site_a, site_b):
+    n = len(peptide)
+    return sorted([f"b{i}" for i in range(site_a + 1, site_b + 1)] + [f"y{i}" for i in range(n - site_b, n - site_a) if 1 <= i < n], key=lambda s: (s[0], int(s[1:])))
 
 
-def _coords_ok(fn):
-    r = np.random.default_rng(0); X = r.normal(0, 1, (30, 5)) * [5, 3, 1, 0.5, 0.1]; flat = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); curved = bray_curtis(_real(80))
-    for name, D, k in (("distances between 30 points in 5 dimensions", flat, 5), ("Bray-Curtis between 80 real samples", curved, 3)):
-        Y, share = fn(D.copy(), k); Y = np.asarray(Y); want_Y, want_share = pcoa(D, k)
-        if Y.shape != (len(D), k): return 0.0, f"For {name}: return coordinates of shape ({len(D)}, {k})."
-        if not np.allclose(np.asarray(share), want_share, atol=1e-6): return 0.0, f"For {name}: the shares of variation should be {np.round(want_share, 3)}, you returned {np.round(share, 3)}."
-        got = np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(2)); ref = np.sqrt(((want_Y[:, None] - want_Y[None]) ** 2).sum(2))
-        if not np.allclose(got, ref, atol=1e-6): return 0.0, f"For {name}: the distances between your coordinates differ from those of the reference by up to {np.abs(got - ref).max():.3g}."
-    return 1.0, "Coordinates reproduce the distances in both cases (any rotation or sign is accepted)."
+@P.task(3, "Of `n` site-determining ions predicted for one candidate site, `k` are found in the spectrum. A random peak matches a predicted ion with probability `p`. "
+           "Return the localisation score −10·log10 of the probability of `k` or more matches by chance.", "Binomial: scipy.stats.binom.sf(k − 1, n, p). This is the idea of the Ascore.",
+        cases(lambda *a: localisation_score(*a), [(6, 5, 0.06), (6, 1, 0.06), (10, 0, 0.1), (4, 4, 0.02), (12, 6, 0.08)]))
+def localisation_score(n, k, p):
+    return float(-10 * np.log10(stats.binom.sf(k - 1, n, p)))
 
 
-@P.task(6, "Principal coordinates. `D` is a symmetric matrix of distances. Return (coordinates, share): the first `k` coordinates of every sample, and the share of the total variation each of those axes carries. "
-           "Square the distances, centre the result twice (B = −½·J·D²·J with J = I − 1/n), take the eigenvectors of B with the largest eigenvalues, and scale each by the square root of its eigenvalue. "
-           "The share of an axis is its eigenvalue divided by the sum of the positive eigenvalues. Graded by the distances between your coordinates, so signs and rotations do not matter.",
-        "np.linalg.eigh returns eigenvalues in increasing order: reverse them. Bray-Curtis is not a Euclidean distance, so some eigenvalues are negative: leave them out of the total.", _coords_ok)
-def pcoa(D, k=2):
-    n = len(D); J = np.eye(n) - 1 / n; B = -0.5 * J @ (np.asarray(D, float) ** 2) @ J; val, vec = np.linalg.eigh(B); val, vec = val[::-1], vec[:, ::-1]
-    return vec[:, :k] * np.sqrt(np.maximum(val[:k], 0)), val[:k] / val[val > 0].sum()
+def _purity_cases():
+    mz, inten, pre = load_purity_scans(); return [(mz, inten, m, z, 1.0, 10) for m, z in pre] + [(np.array([499.0, 500.0, 500.5, 501.0, 500.7]), np.array([10.0, 100, 50, 25, 80]), 500.0, 2, 1.2, 10)]
 
 
-@P.task(3, "Centred log-ratio for compositions with zeros: add `pseudo` to every entry, divide each row by its sum, take logs, and subtract each row's mean log. Return the array.",
-        "Three lines. The row means of the result are 0.", cases(lambda *a: clr(*a), lambda: [(_compositions(2), 1e-4), (np.array([[0.5, 0.5, 0.0]]), 0.01), (_real(), 1e-5)], label=lambda a: f"{a[0].shape[0]} samples, pseudo = {a[1]}"))
-def clr(P_, pseudo=1e-5):
-    L = np.log((P_ + pseudo) / (P_ + pseudo).sum(1, keepdims=True)); return L - L.mean(1, keepdims=True)
+@P.task(5, "An instrument isolates everything within `half_width` m/z of a precursor at `target_mz` with charge `charge` and fragments it together. Given the MS1 scan before (arrays `mz`, `intensity`), "
+           "return the precursor purity: the intensity that belongs to the target (its peak and its isotope peaks at target + k·1.00335/charge for k = −1, 0, 1, 2, …, each within `ppm`, as far as they fall inside the window) "
+           "divided by all intensity inside the window. Return 0 if the window is empty.",
+        "First mask the window |mz − target| ≤ half_width. Then, among those peaks, mark the ones within ppm of any isotope position. Everything else in the window is another molecule that will be fragmented along with yours.",
+        cases(lambda *a: precursor_purity(*a), _purity_cases, label=lambda a: f"precursor {a[2]:.3f}, charge {a[3]}"))
+def precursor_purity(mz, intensity, target_mz, charge, half_width=1.0, ppm=10):
+    window = np.abs(mz - target_mz) <= half_width
+    if not window.any() or intensity[window].sum() == 0: return 0.0
+    k = np.arange(-int(half_width * charge) - 1, int(half_width * charge) + 2); iso = target_mz + k * 1.00335 / charge
+    own = window & (np.abs(mz[:, None] - iso[None]) / iso[None] * 1e6 <= ppm).any(1)
+    return float(intensity[own].sum() / intensity[window].sum())
 
 
-def _f_cases():
-    r = np.random.default_rng(3); X = r.normal(0, 1, (40, 4)); lab = np.repeat(["a", "b"], 20); X[lab == "b", 0] += 1.5; D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); t, m = load_hmp2()
-    return [(D, lab), (D, r.permutation(lab)), (D, np.repeat(["a", "b", "c", "d"], 10)), (bray_curtis(t.to_numpy()[::20]), m.diagnosis.to_numpy()[::20])]
+@P.task(3, "Two samples are labelled with isobaric tags and their true ratio for a peptide is `true_ratio`. The isolated ions are only `purity` pure; the rest are other peptides present equally in both samples. "
+           "Return the ratio that the reporter ions will show.", "Each reporter is a mixture: purity·(its own amount) + (1 − purity)·1. The observed ratio is pulled towards 1: ratio compression.",
+        cases(lambda *a: compressed_ratio(*a), [(4.0, 1.0), (4.0, 0.5), (10.0, 0.7), (0.25, 0.5), (1.0, 0.3), (8.0, 0.0)]))
+def compressed_ratio(true_ratio, purity):
+    return (purity * true_ratio + (1 - purity)) / (purity + (1 - purity))
 
 
-@P.task(4, "The statistic of PERMANOVA. `D` is a distance matrix and `labels` the group of every sample (g groups, n samples). With SS_total = (1/n)·Σ over all pairs i<j of D², and SS_within = Σ over groups of (1/n_group)·Σ over pairs within the group of D², "
-           "return the pseudo-F: ((SS_total − SS_within) / (g − 1)) / (SS_within / (n − g)).",
-        "Sum the squared distances of the upper triangle once for the total, and once per group for the within part.",
-        cases(lambda *a: pseudo_f(*a), _f_cases, label=lambda a: f"{len(a[0])} samples, {len(set(a[1]))} groups"))
-def pseudo_f(D, labels):
-    D2 = np.asarray(D, float) ** 2; n = len(D2); groups = np.unique(labels); total = np.triu(D2, 1).sum() / n
-    within = sum(np.triu(D2[np.ix_(labels == g, labels == g)], 1).sum() / (labels == g).sum() for g in groups)
-    return float(((total - within) / (len(groups) - 1)) / (within / (n - len(groups))))
+def _iso_cases():
+    r = np.random.default_rng(0); out = []
+    for n in (6, 10):
+        M = np.eye(n) * 0.92 + np.eye(n, k=1) * 0.05 + np.eye(n, k=-1) * 0.03; true = r.uniform(10, 1000, n); out.append((M @ true, M))
+    return out + [(np.array([95.0, 5.0]), np.array([[0.95, 0.0], [0.05, 1.0]]))]
 
 
-def _calibration(fn):
-    """Samples cluster by person and the label belongs to the person. Under no group difference, a correct test rejects at 0.05 about one time in twenty."""
-    r = np.random.default_rng(0); rejected = 0; trials = 60
-    for _ in range(trials):
-        subject = np.repeat(np.arange(16), 8); centre = r.normal(0, 1, (16, 3))[subject]; X = centre + r.normal(0, 0.5, (len(subject), 3)); D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2))
-        label = np.array(["a", "b"])[(np.arange(16) % 2)[subject]]; p = float(fn(D, label, subject, 199, np.random.default_rng(int(r.integers(1 << 30))))); rejected += p < 0.05
-    X = r.normal(0, 0.5, (128, 3)) + r.normal(0, 1, (16, 3))[np.repeat(np.arange(16), 8)]; lab = np.array(["a", "b"])[(np.arange(16) % 2)[np.repeat(np.arange(16), 8)]]; X[lab == "b", 0] += 4.0
-    power = float(fn(np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)), lab, np.repeat(np.arange(16), 8), 199, np.random.default_rng(1)))
-    return rejected / trials if power < 0.05 else 1.0
-
-
-@P.task(7, "A permutation test for many samples from few people. Every sample of a person carries that person's label. Return the p-value of the pseudo-F: shuffle the labels **between people** (every sample of a person keeps the same label), "
-           "`n_perm` times with the generator `rng`, and return (1 + number of shuffles with F at least as large as observed) / (1 + n_perm). "
-           "Graded on 60 simulated studies with no group difference, 16 people with 8 samples each: at most 12% may come out below 0.05 (shuffling single samples gives about 80%), and a real difference must still be found.",
-        "Find one label per person (the label of their first sample), permute that short array, and expand it back to the samples by the person index (np.unique with return_inverse).",
-        threshold(_calibration, 0.12, 0.25, text="{:.0%} of null studies rejected at 0.05", better="lower"))
-def permanova(D, labels, subjects, n_perm=999, rng=None):
-    rng = rng or np.random.default_rng(0); people, first, index = np.unique(subjects, return_index=True, return_inverse=True); per_person = np.asarray(labels)[first]
-    observed = pseudo_f(D, np.asarray(labels)); hits = sum(pseudo_f(D, rng.permutation(per_person)[index]) >= observed for _ in range(n_perm))
-    return (1 + hits) / (1 + n_perm)
+@P.task(3, "Isobaric tags are not isotopically pure: channel j puts a fraction M[i, j] of its signal into channel i (the columns of `M` sum to at most 1). Given the observed reporter intensities, return the corrected ones: "
+           "the solution of M · true = observed, with negative values set to zero.", "np.linalg.solve(M, observed), then np.clip. The matrix comes from the certificate of the reagent batch.",
+        cases(lambda *a: correct_isotopes(*a), _iso_cases, label=lambda a: f"{len(a[0])} channels"))
+def correct_isotopes(observed, M):
+    return np.clip(np.linalg.solve(M, observed), 0, None)

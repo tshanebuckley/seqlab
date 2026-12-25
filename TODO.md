@@ -16,12 +16,12 @@ Tracked, not started. Roughly in order of value.
 
 ## Simulated where real data would be better
 
-- Notebook 20: ambient RNA and empty droplets are simulated around real cells, because no small public raw droplet matrix
+- Notebook 28: ambient RNA and empty droplets are simulated around real cells, because no small public raw droplet matrix
   was found.
-- Notebook 25: the second trait for colocalisation is simulated on real genotypes.
-- Notebook 29: modification sites and data-independent acquisition use simulated spectra; no small public TMT, phospho or
+- Notebook 11: the second trait for colocalisation is simulated on real genotypes.
+- Notebook 36: modification sites and data-independent acquisition use simulated spectra; no small public TMT, phospho or
   DIA file was found.
-- Notebook 26: read-pair signatures are illustrated, not called from real alignments.
+- Notebook 09: read-pair signatures are illustrated, not called from real alignments.
 
 ## Topics still not covered
 
@@ -39,7 +39,7 @@ Tracked, not started. Roughly in order of value.
 ## Found in the fifth audit round (fixed)
 
 - Pasting a reference solution into a starter file failed with a NameError in 26 of 31 projects. Starter files now import what the references use, and a test pastes every reference and grades it.
-- Notebooks 25, 27 and 30 had little worked mathematics. Added: the Bayes factor derivation, diffusion pseudotime (derivation and a real comparison), and the number of RANSAC draws.
+- Notebooks 11, 29 and 39 had little worked mathematics. Added: the Bayes factor derivation, diffusion pseudotime (derivation and a real comparison), and the number of RANSAC draws.
 
 ## Still open from that round
 
@@ -47,50 +47,50 @@ Tracked, not started. Roughly in order of value.
 
 ## Sixth round (done)
 
-- Notebooks 26, 28, 29 and 31 now have worked maths: expected evidence at a breakpoint (tested against a simulation), the N50 by hand, the localisation score term by term, and the chance of a checksum clash.
-- "Save and grade" clicked in a browser for P03, P27 and P31 (pasted references, full marks) and P28 (untouched starter, 0 with messages).
+- Notebooks 09, 21, 36 and 05 now have worked maths: expected evidence at a breakpoint (tested against a simulation), the N50 by hand, the localisation score term by term, and the chance of a checksum clash.
+- "Save and grade" clicked in a browser for P06, P29 and P05 (pasted references, full marks) and P21 (untouched starter, 0 with messages).
 
 ## Seventh round (done)
 
 - **Projects for the algorithm track:** A01 to A11, three graded tasks each, on real data where the chapter has any (bacterial genome, Zika genomes, blood cells, yeast, albumin). References are checked against the textbook track's own solutions and against brute force; plain-Python answers pass within the time limit.
 - **Data mirror:** `pixi run mirror build DIR` and `check DIR`; `SEQLAB_MIRROR` (a folder or a web address) is used when a source fails, with the same checksums. A public mirror is not set up: that needs a host of yours, and the sources' licences read first.
 - **Live service check:** `pixi run test-live` now also writes `live_check.txt`. It still has to be run on your network.
-- **Notebook 25, real second trait:** section 6 colocalises seven real pairs of neighbouring genes.
-- **Notebook 32 (new) with project P32:** fine-mapping with several causal variants (SuSiE), polygenic scores, Mendelian randomisation, all on GEUVADIS.
+- **Notebook 11, real second trait:** section 6 colocalises seven real pairs of neighbouring genes.
+- **Notebook 12 (new) with project P12:** fine-mapping with several causal variants (SuSiE), polygenic scores, Mendelian randomisation, all on GEUVADIS.
 
 ## Still open after the seventh round
 
-- **Simulated sections that need data this workspace cannot reach.** Notebook 20 (ambient RNA, empty droplets) needs a raw, unfiltered 10x matrix; the public ones are on cf.10xgenomics.com, which is blocked here. Notebook 29 (phosphosite spectra, DIA) and notebook 26 (read pairs over a real deletion) are likewise still simulated.
+- **Simulated sections that need data this workspace cannot reach.** Notebook 28 (ambient RNA, empty droplets) needs a raw, unfiltered 10x matrix; the public ones are on cf.10xgenomics.com, which is blocked here. Notebook 36 (phosphosite spectra, DIA) and notebook 09 (read pairs over a real deletion) are likewise still simulated.
 - **Read-backed phasing:** the NA12878 truth calls in the repository are mostly unphased, so there is nothing to check a phasing against.
 - **Topics not covered:** protein inference, branched trajectories, integration of batches, CITE-seq and multiome, base modifications, spatial segmentation and deconvolution.
 - SuSiE here uses a fixed prior and a simple noise estimate; its 95% sets held the planted variant 92% of the time in the notebook's check.
 
 ## Eighth round (done)
 
-- **Notebook 33 with project P33:** CITE-seq (two real 10x runs, 14 shared antibodies) and the integration of the two runs, judged with protein gates as labels that do not come from RNA. Covers two of the open topics.
-- **Notebook 34 with project P34:** protein inference on the real CPTAC peptide table, decoys included.
+- **Notebook 30 with project P30:** CITE-seq (two real 10x runs, 14 shared antibodies) and the integration of the two runs, judged with protein gates as labels that do not come from RNA. Covers two of the open topics.
+- **Notebook 37 with project P37:** protein inference on the real CPTAC peptide table, decoys included.
 
 ## Still open after the eighth round
 
-- **Notebook 20** (ambient RNA, empty droplets): needs a raw 10x matrix from cf.10xgenomics.com, blocked in the workspace where this was built.
-- **Notebook 26** (read pairs): the NA12878 reads in the repository hold no structural variant (two pairs with abnormal spacing in 52,000 reads). Still simulated.
-- **Notebook 29** (phosphosite spectra, DIA): no small real data found. Still simulated.
+- **Notebook 28** (ambient RNA, empty droplets): needs a raw 10x matrix from cf.10xgenomics.com, blocked in the workspace where this was built.
+- **Notebook 09** (read pairs): the NA12878 reads in the repository hold no structural variant (two pairs with abnormal spacing in 52,000 reads). Still simulated.
+- **Notebook 36** (phosphosite spectra, DIA): no small real data found. Still simulated.
 - **Read-backed phasing:** no phased truth in the repository.
 - **Spatial deconvolution:** data found but not built. YosefLab/scVI-data holds a Slide-seq hippocampus section (6.6 MB) and a single-cell reference (40 MB).
 - **Base modifications:** data found but not built. nanoporetech/modkit's test files include a small HG002 modified-base BAM and tumour/normal methylation pileups; they come under Oxford Nanopore's own licence, to be read first.
-- **Branched trajectories:** not built; the pancreas data of notebook 27 would serve.
+- **Branched trajectories:** not built; the pancreas data of notebook 29 would serve.
 - **A public mirror** needs a host of yours.
-- The mutual-nearest-neighbour correction in P33 is the simple form: it does not see a batch shift that lies within the spread of a cell type (tested).
+- The mutual-nearest-neighbour correction in P30 is the simple form: it does not see a batch shift that lies within the spread of a cell type (tested).
 
 ## Ninth round (done)
 
-- **Notebook 35 with project P35:** spatial deconvolution. The Slide-seq file turned out to be cerebellum (by its marker genes), and the only small reference is hippocampus. The notebook measures the methods on mixtures of real reference cells and uses the mismatch to show how a missing cell type is detected.
-- **Notebook 27, branched trajectories:** fate probabilities by a forward random walk, checked against the published alpha, beta, delta and epsilon types.
+- **Notebook 31 with project P31:** spatial deconvolution. The Slide-seq file turned out to be cerebellum (by its marker genes), and the only small reference is hippocampus. The notebook measures the methods on mixtures of real reference cells and uses the mismatch to show how a missing cell type is detected.
+- **Notebook 29, branched trajectories:** fate probabilities by a forward random walk, checked against the published alpha, beta, delta and epsilon types.
 
 ## Still open after the ninth round
 
 - **Spatial deconvolution with a matched reference**: needs a cerebellum single-cell reference small enough to download.
-- **Notebooks 20, 26 and 29** still use simulated sections (no reachable small real data; notebook 20 needs cf.10xgenomics.com).
+- **Notebooks 28, 09 and 36** still use simulated sections (no reachable small real data; notebook 28 needs cf.10xgenomics.com).
 - **Read-backed phasing:** no phased truth in the repository.
 - **Base modifications:** data found (nanoporetech/modkit test files, under Oxford Nanopore's own licence); not built.
 - **A public mirror** needs a host of yours.
@@ -102,24 +102,24 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Tenth round (done)
 
 - **Data policy made explicit and tested** (`tests/test_data.py`): only `data/.gitkeep` is in git; no dataset or data-like file is committed; a file already in `data/` is not fetched again; a cut download leaves nothing behind; and every source is asked whether its file is still there (`pixi run test-data`).
-- **Notebook 20, real raw matrix:** a new section 5 on the 10x PBMC 1k raw matrix (130 MB, from cf.10xgenomics.com). Its numbers were computed on the user's computer.
+- **Notebook 28, real raw matrix:** a new section 5 on the 10x PBMC 1k raw matrix (130 MB, from cf.10xgenomics.com). Its numbers were computed on the user's computer.
 - Tools that run every notebook now skip a notebook, and say so, when its data cannot be reached from the machine.
 
 ## Still open after the tenth round
 
-- **Notebook 20's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run test-notebooks 20` and `pixi run snapshot --update 20` on a machine that can download the file.
+- **Notebook 28's new section has not been run as a notebook on the real file.** In the cloud it ran end to end on a stand-in file of the same layout, and its computations were run on the real file as a script. Run `pixi run test-notebooks 28` and `pixi run snapshot --update 20` on a machine that can download the file.
 - (Done in the eleventh round: saved API answers are no longer in the repository.)
 
 ## Eleventh round (done)
 
 - **Web answers are fetched on first use** into `data/api_cache/` and never stored in the repository (`src/seqlab/api_cache/` is gone). `src/seqlab/api_requests.json` lists the 19 requests the course makes; `pixi run download` fetches them in advance and `pixi run test-data` checks that each still answers.
-- Checked on the user's computer with live answers: the graders of P18 and P19 give full marks to the references, and the numbers that the tests assert for notebooks 19 and 26 were the same as before (December 2026).
-- Tests that depend on ClinVar counts now check ranges, and the pinned-value tool reports a difference in notebooks 18, 19 and 26 as a note, not a failure.
+- Checked on the user's computer with live answers: the graders of P04 and P08 give full marks to the references, and the numbers that the tests assert for notebooks 08 and 09 were the same as before (December 2026).
+- Tests that depend on ClinVar counts now check ranges, and the pinned-value tool reports a difference in notebooks 04, 08 and 09 as a note, not a failure.
 
 ## Still open after the eleventh round
 
 - In the cloud workspace none of the web services answered for the reachability tests (they are skipped there); run `pixi run test-data` on an ordinary network.
-- Notebook 20's real-data section: still to be run as a notebook on the real file (`pixi run snapshot --update 20`).
+- Notebook 28's real-data section: still to be run as a notebook on the real file (`pixi run snapshot --update 20`).
 
 ## Twelfth round (done)
 
@@ -133,14 +133,14 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Thirteenth round
 
-- **Notebook 36 with project P36 (done):** the gut microbiome on real HMP2 data (1,595 samples, 130 people).
-- **A correction to the list of proposed additions.** Several topics proposed as new were already taught: RNA velocity (notebook 09), CRISPR screens and Perturb-seq power (16), ribosome profiling (15), mutational signatures and copy number (04), a GWAS section (05). They are not being added again.
+- **Notebook 40 with project P40 (done):** the gut microbiome on real HMP2 data (1,595 samples, 130 people).
+- **A correction to the list of proposed additions.** Several topics proposed as new were already taught: RNA velocity (notebook 18), CRISPR screens and Perturb-seq power (16), ribosome profiling (15), mutational signatures and copy number (04), a GWAS section (05). They are not being added again.
 
 ## Candidates that are really new or only simulated so far
 
-- Immune repertoires (TCR and BCR) on real data; notebook 09 has a simulated section.
-- Cell-cell communication on real data; simulated in notebook 09.
-- Perturb-seq on real data; notebook 16 treats only the number of cells needed.
+- Immune repertoires (TCR and BCR) on real data; notebook 18 has a simulated section.
+- Cell-cell communication on real data; simulated in notebook 18.
+- Perturb-seq on real data; notebook 41 treats only the number of cells needed.
 - Single-cell ATAC and multiome.
 - Survival analysis with omics predictors (needs a dataset with follow-up times; the TCGA breast table in the repository has none).
 - Co-expression networks.
@@ -149,29 +149,29 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Fourteenth round
 
-- Done: notebook 37 and project P37, immune repertoires on real data (immunarch example repertoires of 12 people; Dash et al. receptors of known epitope). Findings kept as they are: no diversity difference between the groups; sharing differs by group, but group and sequencing lane coincide, so it cannot be interpreted; leaving out whole mice costs the nearest-neighbour prediction only a few points.
+- Done: notebook 32 and project P32, immune repertoires on real data (immunarch example repertoires of 12 people; Dash et al. receptors of known epitope). Findings kept as they are: no diversity difference between the groups; sharing differs by group, but group and sequencing lane coincide, so it cannot be interpreted; leaving out whole mice costs the nearest-neighbour prediction only a few points.
 - Next, in order: cell-cell communication on real data, Perturb-seq on real data, single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
 
 ## Fifteenth round
 
-- Done: notebook 38 and project P38, cell-cell communication on the two CITE-seq blood runs with the CellPhoneDB v5 table. Kept as found: random ligand-receptor pairings are called significant nearly as often as curated ones; calls agree between donors with a Jaccard index near 0.6; receptor RNA is detected in a minority of the cells that carry the protein.
+- Done: notebook 33 and project P33, cell-cell communication on the two CITE-seq blood runs with the CellPhoneDB v5 table. Kept as found: random ligand-receptor pairings are called significant nearly as often as curated ones; calls agree between donors with a Jaccard index near 0.6; receptor RNA is detected in a minority of the cells that carry the protein.
 - Next, in order: Perturb-seq on real data, single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
 
 ## Sixteenth round
 
-- Done: notebook 39 and project P39, Perturb-seq on the Papalexi et al. 2021 screen (sceptre example data, 299 genes kept). Kept as found: Welch's t-test gives p < 0.001 about ten times too often on non-targeting guides; 16 of 26 knockouts change two genes or fewer; a fifth to a third of guided cells are escapers.
+- Done: notebook 34 and project P34, Perturb-seq on the Papalexi et al. 2021 screen (sceptre example data, 299 genes kept). Kept as found: Welch's t-test gives p < 0.001 about ten times too often on non-targeting guides; 16 of 26 knockouts change two genes or fewer; a fifth to a third of guided cells are escapers.
 - GEO cannot be reached from the cloud workspace in this session, so new datasets must come from GitHub-hosted files (or be developed on the user's computer).
 - Next, in order: single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
 
 ## Seventeenth round
 
-- Done: notebook 40 and project P40, linking accessible chromatin to genes on matched ATAC-seq and RNA-seq of 16 sorted blood populations. Kept as found: median promoter-gene correlation 0.29; random pairs reach r of 0.7 about eighteen times more often than the textbook formula says; the nearest gene is the best-correlated candidate in 38% of cases.
-- Not done: single-cell ATAC or multiome proper. No small dataset is hosted on GitHub; 10x-hosted files are reachable from the user's computer only. Notebook 40 covers the peak-to-gene reasoning on bulk populations and says so.
+- Done: notebook 26 and project P26, linking accessible chromatin to genes on matched ATAC-seq and RNA-seq of 16 sorted blood populations. Kept as found: median promoter-gene correlation 0.29; random pairs reach r of 0.7 about eighteen times more often than the textbook formula says; the nearest gene is the best-correlated candidate in 38% of cases.
+- Not done: single-cell ATAC or multiome proper. No small dataset is hosted on GitHub; 10x-hosted files are reachable from the user's computer only. Notebook 26 covers the peak-to-gene reasoning on bulk populations and says so.
 - Next, in order: co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
 
 ## Eighteenth round
 
-- Done at the user's request (clinical and chemoinformatics): notebook 41 and project P41, survival analysis on the TRANSBIG breast cancer series; notebook 42 and project P42, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
+- Done at the user's request (clinical and chemoinformatics): notebook 44 and project P44, survival analysis on the TRANSBIG breast cancer series; notebook 47 and project P47, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
 
@@ -179,22 +179,22 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - Done: notebook 43 and project P43, co-expression networks on GEUVADIS expression. Kept as found: correlations are 4.6 times wider than chance; known complexes are recovered with AUROC 0.94, but removing even one principal component drops that to 0.78 and erases the mitochondrial ribosome; module membership agrees poorly between halves of the samples.
 - Still open: chromatin states, heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
-- Done in the same round: notebook 44 and project P44, chromatin states with a from-scratch hidden Markov model on the ChromHMM sample data. Kept as found: BIC never stops improving with more states; two random starts agree on about half of the marked bins.
+- Done in the same round: notebook 27 and project P27, chromatin states with a from-scratch hidden Markov model on the ChromHMM sample data. Kept as found: BIC never stops improving with more states; two random starts agree on about half of the marked bins.
 - Still open: heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
 
 ## Twentieth round
 
-- Done: notebook 45 and project P45, heritability. Real: cis-heritability of 301 chromosome-18 genes (mean 0.17; shuffled control 0.00 with spread 0.04; an invented ancestry-only trait gets 0.52 without correction). Simulated and labelled as such: traits on the real genotypes for LD score regression, which is right on average and useless per trait at n = 445.
+- Done: notebook 13 and project P13, heritability. Real: cis-heritability of 301 chromosome-18 genes (mean 0.17; shuffled control 0.00 with spread 0.04; an invented ancestry-only trait gets 0.52 without correction). Simulated and labelled as such: traits on the real genotypes for LD score regression, which is right on average and useless per trait at n = 445.
 - Still open: single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
 
 ## Twenty-first round
 
-- Done: notebook 46 and project P46, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
+- Done: notebook 45 and project P45, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
 - Still open: single-cell ATAC proper; subgroup analysis in trials, virtual screening, ChEMBL.
 
 ## Twenty-second round
 
-- Done: notebook 47 and project P47, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
+- Done: notebook 46 and project P46, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
 - Still open: single-cell ATAC proper; virtual screening, ChEMBL.
 
 ## Twenty-third round
@@ -202,4 +202,10 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Done: notebook 48 and project P48, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
-- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 38 said spatial data were in notebooks 28 and 35 (28 is long-read isoforms; now 09 and 35); notebook 48 said protein structures were in notebook 17 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 48 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+
+## Twenty-fourth round
+
+- Renumbered every analysis notebook into the thematic order: Foundations 01-05, DNA 06-14, RNA 15-21, Chromatin 22-27, Single cell 28-34, Proteins/metabolites/microbes 35-40, Integration 41-43, Clinical and chemical 44-48. Projects, snapshots, tests, the analyses table, the README and the reading map follow the same numbers.
+- `tools/renumber.py` with `tools/order.json` does the whole job in one pass, so inserting a notebook later is one command. Two false positives it produced the first time (the colocalisation prior `p12` and a slider label) are fixed, and the tool now also remaps notebook ids passed to test helpers.
+- The craft notebooks were split, as asked: design and power, public data APIs and reproducible workflows sit in Foundations; "Can you trust this result?" moved to the end of the DNA group, after the variant notebooks it builds on.

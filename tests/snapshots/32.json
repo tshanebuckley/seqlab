@@ -1,433 +1,405 @@
 {
-"X": [
+"D_tcr": [
 "array",
 [
-445,
-2161
+1924,
+1924
 ],
-961645,
-0.6097232934,
-1.0
+3701776,
+15.23547454,
+3.835649566
 ],
-"Xg": [
-"array",
-[
-445,
-2760
-],
-1228200,
-0.6600906749,
-1.0
-],
-"all_sets": [
-"number",
-60.0
-],
-"alpha_one": [
-"array",
-[
-2161
-],
-2161,
-0.0004627487274,
-0.008837359402
-],
-"alpha_pick": [
-"array",
+"accuracy": [
+"table",
 [
 5,
-2161
+2
 ],
-10805,
-0.0004627487274,
-0.005936679227
-],
-"b_train": [
-"array",
+7.252598753,
 [
-2760
+"any_neighbour",
+"other_mouse"
+]
 ],
-2760,
-0.09532496162,
-0.1502058102
-],
-"european": [
-"array",
+"at_depth": [
+"table",
 [
-358
+12,
+2
 ],
-358,
-200.6145251,
-134.2376239
-],
-"expr_r": [
-"number",
-0.5267862559
-],
-"false_sets": [
-"number",
-5.0
-],
-"found_one": [
-"number",
-18.0
-],
-"found_susie": [
-"number",
-55.0
-],
-"g_inst": [
-"array",
+28848.76119,
 [
-445
+"richness",
+"hill_2"
+]
 ],
-445,
-0.826794006,
-1.0
-],
-"is_yoruba": [
-"array",
-[
-445
-],
-445,
-0.195505618,
-0.3965894241
-],
-"kept_one": [
-"number",
-0.0
-],
-"mr_table": [
+"by_kind": [
 "table",
 [
 3,
-5
+2
 ],
-36.6,
+206.3555556,
 [
-"instrument",
-"z on SS18",
-"z on TAF4B",
-"SS18 → TAF4B",
-"TAF4B → SS18"
+"size",
+"mean"
 ]
 ],
-"n_people": [
-"number",
-445.0
-],
-"n_sim": [
-"number",
-30.0
-],
-"n_variants": [
-"number",
-2161.0
-],
-"ols": [
+"by_lane": [
 "array",
 [
-300
+2
 ],
-300,
-0.3558259329,
-0.04100326449
+2,
+62.51785714,
+6.767857143
 ],
-"order_one": [
-"array",
-[
-2161
-],
-2161,
-1080.0,
-623.8268991
-],
-"own_ss18": [
-"number",
-1073.0
-],
-"own_taf4b": [
-"number",
-1661.0
-],
-"pip_pick": [
-"array",
-[
-2161
-],
-2161,
-0.002310943541,
-0.01331337116
-],
-"port": [
+"by_sharing": [
 "table",
 [
-5,
+4,
 4
 ],
-11.4,
+73985.5163,
 [
-"gene",
-"variants",
-"other_europeans",
-"yoruba"
+"clonotypes",
+"median_insertions",
+"mean_insertions",
+"mean_length"
 ]
 ],
-"pos": [
-"array",
-[
-2161
-],
-2161,
-26079969.27,
-150144.1446
-],
-"pos_g": [
-"array",
-[
-2760
-],
-2760,
-9712976.534,
-135520.2836
-],
-"purity_one": [
+"chance_same_mouse": [
 "number",
-0.1326179803
+0.02155113232
 ],
-"scores": [
+"d2": [
+"array",
+[
+12
+],
+12,
+1495.917096,
+1589.623928
+],
+"d2_p": [
+"number",
+0.9372294372
+],
+"d_alpha": [
+"array",
+[
+1924,
+1924
+],
+3701776,
+8.029162759,
+2.288062322
+],
+"d_beta": [
+"array",
+[
+1924,
+1924
+],
+3701776,
+7.206311781,
+2.46694839
+],
+"depths": [
+"array",
+[
+34
+],
+34,
+4375.0,
+2452.677109
+],
+"majority": [
+"number",
+0.3336798337
+],
+"n_people": [
+"array",
+[
+74191
+],
+74191,
+1.025798277,
+0.2327935886
+],
+"nearest_is_same_mouse": [
+"number",
+0.1205821206
+],
+"orders": [
+"array",
+[
+31
+],
+31,
+1.5,
+0.894427191
+],
+"pair_table": [
 "table",
 [
-34,
-6
+66,
+5
 ],
-47741.14735,
+2992.161825,
 [
-"method",
-"setting",
-"variants",
-"train",
-"test",
-"yoruba"
+"pair",
+"kind",
+"same_lane",
+"shared",
+"overlap"
 ]
 ],
-"se_train": [
+"people": [
+"table",
+[
+12,
+4
+],
+182.0,
+[
+"status",
+"lane",
+"age",
+"sex"
+]
+],
+"pooled": [
+"table",
+[
+76820,
+9
+],
+1913173.0,
+[
+"clones",
+"cdr3_aa",
+"cdr3_nt",
+"v",
+"j",
+"insertions",
+"sample",
+"found_in",
+"length"
+]
+],
+"rank_hill": [
+"number",
+0.993006993
+],
+"rank_richness": [
+"number",
+0.986013986
+],
+"recall": [
+"table",
+[
+7,
+4
+],
+2050.605521,
+[
+"receptors",
+"mice",
+"any_neighbour",
+"other_mouse"
+]
+],
+"same_epitope": [
 "array",
 [
-2760
+1849926
 ],
-2760,
-0.1043875158,
-0.08632520858
+1849926,
+0.1997766397,
+0.3998323823
 ],
-"set_one": [
+"same_mouse": [
 "array",
 [
-14
+1924,
+1924
 ],
-14,
-1284.142857,
-161.6070442
+3701776,
+0.02205968162,
+0.1468776772
 ],
 "shared": [
-"number",
-1448.0
-],
-"test": [
-"array",
+"table",
 [
-118
+12,
+12
 ],
-118,
-209.6101695,
-136.4018262
-],
-"text: 445 people, 2,161 variants within 250 kb": [
-"numbers in text",
+82089.0,
 [
-"445",
-"2,161",
-"250",
-"0",
-"1."
+"A2-i129",
+"A2-i131",
+"A2-i133",
+"A2-i132",
+"A4-i191",
+"A4-i192",
+"MS1",
+"MS2",
+"MS3",
+"MS4",
+"MS5",
+"MS6"
 ]
 ],
-"text: Each effect gives its own credible set. ": [
-"numbers in text",
+"summary": [
+"table",
 [
-"0.5"
+12,
+7
+],
+0.0,
+[
+"status",
+"lane",
+"reads",
+"clonotypes",
+"largest_clone",
+"hill_1",
+"hill_2"
 ]
 ],
-"text: Notebook 25 fine-mapped a region under t": [
-"numbers in text",
+"tcr": [
+"table",
 [
-"25",
-"2020",
-"445",
-"18,"
+1924,
+7
+],
+3405.0,
+[
+"subject",
+"epitope",
+"count",
+"v_a",
+"cdr3_a",
+"v_b",
+"cdr3_b"
 ]
 ],
-"text: RAB31. Clumping at |z| ≥ 5 uses 2 varian": [
+"text: 3. Receptors shared between people The n": [
 "numbers in text",
 [
-"5",
-"2",
-"0.62",
-"0.53",
-"0.45",
-"10",
-"3.5",
-"0.81",
-"0.48",
-"0.38"
+"3."
 ]
 ],
-"text: Read the rows in order. The shared varia": [
+"text: 4. What does a receptor recognise? A rep": [
 "numbers in text",
 [
-"3",
-"445"
-]
-],
-"text: Set L to 1 for SS18 : that is the single": [
-"numbers in text",
-[
-"1",
-"25.",
-"95%",
-"14",
-"0.13",
-"25",
-"95%",
-"8",
-"5,"
-]
-],
-"text: The ratio is a causal effect only if thr": [
-"numbers in text",
-[
-"0"
-]
-],
-"text: With L = 5, SS18 has 2 credible sets (4,": [
-"numbers in text",
-[
-"5,",
-"2",
-"4,",
-"13",
-"2",
-"12,",
-"1",
-"12",
-"0",
-"25"
-]
-],
-"text: With a confounder, the ordinary regressi": [
-"numbers in text",
-[
+"4.",
 "1"
 ]
 ],
-"train": [
+"text: Always answering the commonest epitope w": [
+"numbers in text",
+[
+"33%",
+"77%",
+"81%",
+"12%",
+"2%",
+"74%",
+"77%",
+"36",
+"38%",
+"84%",
+"65%"
+]
+],
+"text: At q = 0 the twelve people look alike: 5": [
+"numbers in text",
+[
+"0",
+"5,146",
+"7,447",
+"1.4",
+"2",
+"135",
+"4,573,",
+"34",
+"0.94"
+]
+],
+"text: Every T cell carries one receptor, assem": [
+"numbers in text",
+[
+"09",
+"8,500",
+"1,924",
+"78",
+"2017"
+]
+],
+"text: Of 74,191 distinct CDR3 amino-acid seque": [
+"numbers in text",
+[
+"74,191",
+"98.2%",
+"1,356",
+"33",
+"8.0",
+"2.9",
+"1.0",
+"12.3",
+"14.9",
+"1.11",
+"1.005"
+]
+],
+"text: Two people without MS share 62 sequences": [
+"numbers in text",
+[
+"62",
+"36,",
+"42.",
+"69",
+"56.",
+"0.054"
+]
+],
+"text: With 2,000 reads a person shows 1,396 to": [
+"numbers in text",
+[
+"2,000",
+"1,396",
+"1,891",
+"26%",
+"8,500",
+"77%",
+"1",
+"2,"
+]
+],
+"v_differs": [
 "array",
 [
-240
+1924,
+1924
 ],
-240,
-196.1916667,
-132.9376292
+3701776,
+1.861672343,
+0.3756578337
 ],
-"wald": [
-"array",
+"versions": [
+"table",
 [
-300
+76105,
+4
 ],
-300,
-0.1248240261,
-0.1557537916
-],
-"y_pick": [
-"array",
+76820.0,
 [
-445
-],
-445,
-0.783069679,
-1.0
-],
-"y_ss18": [
-"array",
-[
-445
-],
-445,
-0.783069679,
-1.0
-],
-"y_taf4b": [
-"array",
-[
-445
-],
-445,
-0.7910918848,
-1.0
-],
-"yg": [
-"array",
-[
-445
-],
-445,
-0.8053414833,
-1.0
-],
-"yoruba": [
-"array",
-[
-87
-],
-87,
-310.0,
-25.1130776
-],
-"z_pick": [
-"array",
-[
-2161
-],
-2161,
-2.267949944,
-2.638983438
-],
-"z_ss18": [
-"array",
-[
-2161
-],
-2161,
-2.267949944,
-2.638983438
-],
-"z_taf4b": [
-"array",
-[
-2161
-],
-2161,
-2.840928947,
-3.718333388
-],
-"z_train": [
-"array",
-[
-2760
-],
-2760,
-1.128444946,
-2.010067186
+"sample",
+"cdr3_aa",
+"cdr3_nt",
+"public"
+]
 ]
 }

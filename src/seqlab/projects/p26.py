@@ -1,81 +1,75 @@
-"""P26: structural variants. What a deletion, duplication or fusion does to the genes it touches."""
+"""P26: linking accessible chromatin to genes across sixteen blood cell types, with a null that respects how related the cell types are."""
 import numpy as np
 import pandas as pd
 
-from .. import api, data, io
+from .. import data
 from .core import cases, project
 
-P = project("P26", "Structural variants: what do they hit?",
-            "Recognise a structural variant from the way a read pair maps, compare variant calls by overlap, list the genes a variant removes, "
-            "and work out whether a deletion inside a gene or a fusion of two genes keeps the reading frame.", "26_structural_variants")
-
-UCSC = "https://api.genome.ucsc.edu/getData/track"
-REGION = dict(genome="hg38", chrom="chr11", start=5200000, end=5320000)
+P = project("P26", "Linking regulatory elements to genes",
+            "Chromatin accessibility in 451,283 peaks and the expression of every gene, measured in the same sixteen sorted blood cell populations. Normalise, find each peak's nearest gene, "
+            "correlate accessibility with expression, and judge the correlations against random pairs instead of a textbook formula.", "26_linking_peaks_to_genes")
 
 
-def load_cluster():
-    """The beta-globin cluster: genes (name, start, end, strand) and the ClinVar structural variants that overlap it (start, end, size, type, class, condition, name)."""
-    g = pd.DataFrame(api.get_json(UCSC, dict(track="ncbiRefSeqSelect", **REGION))["ncbiRefSeqSelect"])
-    genes = pd.DataFrame(dict(name=g.name2, start=g.txStart, end=g.txEnd, strand=g.strand, cds_start=g.cdsStart, cds_end=g.cdsEnd, exon_starts=g.exonStarts, exon_ends=g.exonEnds))
-    c = pd.DataFrame(api.get_json(UCSC, dict(track="clinvarCnv", **REGION))["clinvarCnv"])
-    svs = pd.DataFrame({"start": c.chromStart, "end": c.chromEnd, "size": c.chromEnd - c.chromStart, "type": c.type, "class": c.clinSign, "condition": c.phenotypeList, "name": c.origName.str.split(" : ").str[-1]}).sort_values("size").reset_index(drop=True)
-    return genes, svs
+def load_blood():
+    """Matched ATAC-seq and RNA-seq of sixteen human blood cell populations (Corces et al. 2016). Returns a dictionary: `types`; `atac` (peaks × types, log2 counts per million + 1);
+    `peaks` (one row per peak: `chr`, `mid`, `nearest` gene, `distance` to its transcription start site in base pairs, `gene_row` = row of that gene in `rna`, or −1);
+    `rna` (genes × types, log2 CPM + 1); `genes`; `tss` (chr, pos, gene)."""
+    cache = data.DATA_DIR / "regulation" / "blood.npz"
+    if not cache.exists():
+        A = pd.read_csv(data.fetch("heme_atac_counts"), sep="\t"); B = pd.read_csv(data.fetch("heme_atac_peaks"), sep="\t", header=None, names=["chr", "start", "end"])
+        R = pd.read_csv(data.fetch("heme_rna_counts"), sep="\t").groupby("Genes").sum(); T = pd.read_csv(data.fetch("heme_tss"), sep="\t", header=None, names=["chr", "pos", "end", "tx", "gene", "strand"]).drop_duplicates(["chr", "pos", "gene"])
+        types = [c for c in R.columns if c in A.columns]; mid = ((B.start + B.end) // 2).to_numpy(); nearest = np.full(len(B), "", dtype=object); distance = np.full(len(B), -1)
+        for c, g in T.groupby("chr"):
+            m = (B.chr == c).to_numpy()
+            if m.any(): g = g.sort_values("pos"); i, d = nearest_tss(mid[m], g.pos.to_numpy()); nearest[m] = g.gene.to_numpy()[i]; distance[m] = d
+        at = {g: i for i, g in enumerate(R.index)}
+        np.savez_compressed(cache, types=np.array(types), atac=log_cpm(A[types].to_numpy()).astype(np.float32), chr=B.chr.to_numpy().astype(str), mid=mid, nearest=nearest.astype(str), distance=distance,
+                            gene_row=np.array([at.get(g, -1) for g in nearest]), rna=log_cpm(R[types].to_numpy()).astype(np.float32), genes=R.index.to_numpy().astype(str), tss_chr=T.chr.to_numpy().astype(str), tss_pos=T.pos.to_numpy(), tss_gene=T.gene.to_numpy().astype(str))
+    z = np.load(cache)
+    return dict(types=z["types"], atac=z["atac"], peaks=pd.DataFrame(dict(chr=z["chr"], mid=z["mid"], nearest=z["nearest"], distance=z["distance"], gene_row=z["gene_row"])), rna=z["rna"], genes=z["genes"],
+                tss=pd.DataFrame(dict(chr=z["tss_chr"], pos=z["tss_pos"], gene=z["tss_gene"])))
 
 
-def load_gene(transcript="ENST00000319363"):
-    """Coding exon lengths of a real gene with many exons (IL17RA on chromosome 22), in reading order."""
-    t = io.read_gtf(data.fetch("chr22_gtf"), features=("exon", "CDS")); c = t[(t.feature == "CDS") & (t.transcript_id == transcript)].sort_values("start")
-    return str(c.gene_name.iloc[0]), [int(x) for x in ((c.end - c.start).tolist() if c.strand.iloc[0] == "+" else (c.end - c.start).tolist()[::-1])]
+def _table(seed, rows=50, cols=5): r = np.random.default_rng(seed); return r.poisson(r.gamma(1, 20, (rows, 1)) * r.uniform(0.5, 3, cols))
 
 
-@P.task(4, "A read pair from a library with inserts of `mean` ± `sd` bases maps with its two reads on chromosomes `chrom1`, `chrom2`, at leftmost positions `pos1` ≤ `pos2`, on strands `strand1`, `strand2` "
-           "(for the read at pos1 and the read at pos2). Return what it suggests: 'translocation' if the chromosomes differ; 'inversion' if both reads are on the same strand; "
-           "'tandem duplication' if the left read is on '-' and the right on '+'; otherwise, by the distance pos2 − pos1: 'deletion' if it is more than mean + 4·sd, 'insertion' if less than mean − 4·sd, and 'normal' if in between.",
-        "A normal pair points inwards: left read on '+', right read on '-', about one insert apart. Each structural variant breaks one of those three properties.",
-        cases(lambda *a: pair_signature(*a), [("1", 100, "+", "1", 420, "-", 350, 30), ("1", 100, "+", "1", 5400, "-", 350, 30), ("1", 100, "+", "1", 160, "-", 350, 30), ("1", 100, "+", "1", 420, "+", 350, 30),
-                                             ("1", 100, "-", "1", 420, "-", 350, 30), ("1", 100, "-", "1", 4000, "+", 350, 30), ("1", 100, "+", "7", 420, "-", 350, 30), ("2", 500, "+", "2", 980, "-", 350, 30)], same=lambda x, y: x == y))
-def pair_signature(chrom1, pos1, strand1, chrom2, pos2, strand2, mean, sd):
-    if chrom1 != chrom2: return "translocation"
-    if strand1 == strand2: return "inversion"
-    if strand1 == "-": return "tandem duplication"
-    d = pos2 - pos1; return "deletion" if d > mean + 4 * sd else "insertion" if d < mean - 4 * sd else "normal"
+@P.task(2, "`counts` is features × samples. Return log2(counts per million + 1), where each sample (column) is scaled by its own total.",
+        "counts / counts.sum(0) * 1e6, then np.log2(… + 1).", cases(lambda c: log_cpm(c), lambda: [(_table(0),), (_table(1, 8, 3),), (np.array([[1, 10], [3, 30]]),)], label=lambda a: f"{a[0].shape[0]} features × {a[0].shape[1]} samples"))
+def log_cpm(counts):
+    counts = np.asarray(counts, float); return np.log2(counts / counts.sum(0) * 1e6 + 1)
 
 
-@P.task(2, "Return the reciprocal overlap of two half-open intervals: the length of their overlap divided by the length of the longer interval (0 if they do not overlap).",
-        "Overlap = min(ends) − max(starts), if positive. Dividing by the longer one means both intervals must be mostly covered: a small call inside a huge one scores low.",
-        cases(lambda *a: reciprocal_overlap(*a), [(100, 200, 150, 250), (100, 200, 100, 200), (100, 200, 300, 400), (0, 1000, 400, 500), (10, 20, 20, 30), (0, 10, 5, 10_000)]))
-def reciprocal_overlap(start1, end1, start2, end2):
-    return max(0, min(end1, end2) - max(start1, start2)) / max(end1 - start1, end2 - start2)
+def _positions(seed, n=200, m=30): r = np.random.default_rng(seed); return r.integers(0, 100000, n), np.sort(r.choice(100000, m, replace=False))
 
 
-def _gene_cases():
-    genes, svs = load_cluster(); g = list(zip(genes.name, genes.start, genes.end)); return [(int(s), int(e), g) for s, e in zip(svs.start[::4], svs.end[::4])] + [(5_210_000, 5_215_000, g)]
+@P.task(4, "`peaks` holds positions on one chromosome and `starts` the **sorted** positions of transcription start sites on it. Return (index, distance): for every peak the index in `starts` of the nearest start site and the absolute distance to it. On a tie take the one on the left.",
+        "np.searchsorted(starts, peaks) gives the first start site at or right of each peak. Clip it to 1…len−1, compare with its left neighbour.",
+        cases(lambda p, s: nearest_tss(p, s), lambda: [_positions(0), _positions(1, 50, 2), (np.array([5, 10, 15, 100]), np.array([0, 10, 20])), (np.array([7]), np.array([3, 50]))], label=lambda a: f"{len(a[0])} peaks, {len(a[1])} start sites"))
+def nearest_tss(peaks, starts):
+    peaks, starts = np.asarray(peaks), np.asarray(starts); i = np.clip(np.searchsorted(starts, peaks), 1, len(starts) - 1); left, right = peaks - starts[i - 1], starts[i] - peaks
+    take_left = np.abs(left) <= np.abs(right); return np.where(take_left, i - 1, i), np.where(take_left, np.abs(left), np.abs(right))
 
 
-@P.task(3, "`genes` is a list of (name, start, end). Return a dictionary for the genes that a variant from `start` to `end` (half-open) touches: 'whole' if the gene lies entirely inside the variant, 'part' if it only overlaps.",
-        "Overlap: gene start < variant end and gene end > variant start. Whole: variant start ≤ gene start and gene end ≤ variant end.",
-        cases(lambda *a: genes_hit(*a), _gene_cases, same=lambda x, y: dict(x) == dict(y), label=lambda a: f"variant of {a[1] - a[0]:,} bases"))
-def genes_hit(start, end, genes):
-    return {n: ("whole" if start <= s and e <= end else "part") for n, s, e in genes if s < end and e > start}
+def _pairs(seed, n=40, k=16): r = np.random.default_rng(seed); X = r.normal(0, 1, (n, k)); return X, 0.6 * X + r.normal(0, 1, (n, k))
 
 
-def _frame_cases():
-    name, exons = load_gene(); return [(exons, 2, 2), (exons, 3, 4), (exons, 2, 6), (exons, 5, 5), (exons, 1, 1), (exons, len(exons), len(exons)), ([90, 100, 110], 2, 2), ([90, 99, 111], 2, 2)]
+@P.task(3, "`X` and `Y` have the same shape (pairs × samples). Return the Pearson correlation of each row of X with the same row of Y, without a Python loop. A row with no variation gives 0.",
+        "Centre both along axis 1; (Xc*Yc).sum(1) / sqrt((Xc**2).sum(1) * (Yc**2).sum(1)), guarding a zero denominator.",
+        cases(lambda X, Y: row_correlation(X, Y), lambda: [_pairs(0), _pairs(1, 5, 4), (np.array([[1.0, 2, 3], [1, 1, 1]]), np.array([[2.0, 4, 7], [3, 2, 1]]))], label=lambda a: f"{a[0].shape[0]} pairs"))
+def row_correlation(X, Y):
+    X = X - X.mean(1, keepdims=True); Y = Y - Y.mean(1, keepdims=True); den = np.sqrt((X ** 2).sum(1) * (Y ** 2).sum(1))
+    return np.where(den > 0, (X * Y).sum(1) / np.where(den > 0, den, 1), 0.0)
 
 
-@P.task(4, "A deletion removes whole coding exons number `first` to `last` (1-based, both included) of a gene whose coding exon lengths, in reading order, are `exon_lengths`. Return 'start lost' if exon 1 is removed, "
-           "'end lost' if the last exon is removed (and not the first), 'in frame' if the removed coding bases are a multiple of three, and 'frameshift' otherwise.",
-        "Sum the lengths of the removed exons and take the remainder on division by 3. This is the reading-frame rule that separates Becker from Duchenne muscular dystrophy.",
-        cases(lambda *a: exon_deletion_effect(*a), _frame_cases, same=lambda x, y: x == y, label=lambda a: f"exons {a[1]} to {a[2]} of {len(a[0])}"))
-def exon_deletion_effect(exon_lengths, first, last):
-    if first == 1: return "start lost"
-    if last == len(exon_lengths): return "end lost"
-    return "in frame" if sum(exon_lengths[first - 1:last]) % 3 == 0 else "frameshift"
+@P.task(3, "An empirical p-value. `observed` holds test statistics and `null` the same statistic for pairs known to be unrelated. For each observed value return (1 + number of null values at least as large) / (1 + number of null values).",
+        "Sort the null once; np.searchsorted(sorted_null, observed, side='left') counts the null values below each observed one.",
+        cases(lambda o, n: empirical_p(o, n), lambda: [(np.random.default_rng(0).normal(0.5, 1, 30), np.random.default_rng(1).normal(0, 1, 500)), (np.array([0.0, 1.0, 2.0]), np.array([0.5, 1.0, 1.5])), (np.array([9.0]), np.arange(5.0))], label=lambda a: f"{len(a[0])} observed, {len(a[1])} null"))
+def empirical_p(observed, null):
+    null = np.sort(np.asarray(null, float)); return (1 + len(null) - np.searchsorted(null, np.asarray(observed, float), side="left")) / (1 + len(null))
 
 
-@P.task(4, "A fusion joins the first `k5` coding exons of a 5′ gene (lengths `exons5`) to the coding exons of a 3′ gene from number `k3` on (lengths `exons3`, 1-based). "
-           "Return True if the 3′ gene is read in its own frame, so that a fusion protein with its normal amino acids can be made.",
-        "The 5′ part contributes sum(exons5[:k5]) coding bases. The 3′ part normally starts after sum(exons3[:k3 − 1]) bases. The frame is kept if the two numbers leave the same remainder on division by 3.",
-        cases(lambda *a: fusion_in_frame(*a), [([90, 60, 33], 2, [120, 45, 90], 2), ([90, 61, 33], 2, [120, 45, 90], 2), ([100, 50], 1, [200, 99], 2), ([100, 50], 2, [30, 60, 99], 3), ([10], 1, [11, 5], 2), ([3], 1, [7, 9], 1)], same=lambda x, y: bool(x) == bool(y)))
-def fusion_in_frame(exons5, k5, exons3, k3):
-    return sum(exons5[:k5]) % 3 == sum(exons3[:k3 - 1]) % 3
+@P.task(3, "The share of false links at a threshold. Return (share of `null` values ≥ threshold) / (share of `observed` values ≥ threshold), capped at 1; return 1 if no observed value passes.",
+        "Two means of boolean arrays and a guard.", cases(lambda o, n, t: false_share(o, n, t), lambda: [(np.random.default_rng(0).normal(0.5, 1, 300), np.random.default_rng(1).normal(0, 1, 500), 1.0), (np.array([0.1, 0.9]), np.array([0.2, 0.95, 0.99]), 0.8), (np.array([0.1]), np.array([0.5]), 0.3), (np.array([0.5, 0.6, 0.7, 0.8]), np.array([0.0, 0.1, 0.2, 0.75]), 0.7)], label=lambda a: f"threshold {a[2]}"))
+def false_share(observed, null, threshold):
+    seen = (np.asarray(observed) >= threshold).mean()
+    return float(min(1.0, (np.asarray(null) >= threshold).mean() / seen)) if seen > 0 else 1.0

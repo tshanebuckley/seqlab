@@ -87,7 +87,7 @@ def _(C, chosen, np, plt, profile_now):
 def _(mo):
     mo.md(r"""
     A column of pure A has entropy 0 and carries 2 bits; a column with all four letters equally carries none. This is what
-    a sequence logo draws, and notebook 10 builds one from a real ChIP-seq experiment.
+    a sequence logo draws, and notebook 22 builds one from a real ChIP-seq experiment.
 
     **Pseudocounts matter.** A profile built from counts alone gives probability 0 to any word with an unseen letter, and
     zero times anything is zero. Adding one imaginary count to every cell removes that cliff. Rosalind has BA2D and BA2E as
@@ -230,7 +230,7 @@ def _(mo, np, promoters):
     The real site for these genes is Gcn4's `TGACTCA`, seven letters, often only one copy per promoter.
 
     What fixes it in practice:
-    - **A background model.** Score a motif against how likely it is under the genome's own composition, not against a uniform one. That is the odds ratio of notebook 10, section 5, and MEME's zero-order background.
+    - **A background model.** Score a motif against how likely it is under the genome's own composition, not against a uniform one. That is the odds ratio of notebook 22, section 5, and MEME's zero-order background.
     - **A control set.** Ask whether the motif is more common in these promoters than in 1,000 random ones.
     - **Masking.** Low-complexity filters (`dust`, `RepeatMasker`) remove poly-A and similar runs before the search."""), kind="warn")
 

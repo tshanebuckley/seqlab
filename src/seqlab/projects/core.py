@@ -1,7 +1,7 @@
 """Small graded projects. A project is a list of tasks; each task is one function to write and one check that marks it.
 
-    pixi run project P19        write solutions/P19.py with empty functions, and list the tasks
-    pixi run grade P19          mark it
+    pixi run project P08        write solutions/P08.py with empty functions, and list the tasks
+    pixi run grade P08          mark it
 """
 from __future__ import annotations
 

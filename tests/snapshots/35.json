@@ -1,246 +1,353 @@
 {
-"bead_total": [
-"array",
-[
-32701
-],
-32701,
-23.1580074,
-26.98107197
-],
-"beads": [
-"array",
-[
-32701,
-1920
-],
-62785920,
-0.01206146219,
-0.3678146607
-],
-"cells": [
-"array",
-[
-15051,
-1920
-],
-28897920,
-0.2845847037,
-2.46394857
-],
-"coherence": [
+"accepted": [
 "table",
 [
-16,
-4
+87,
+7
 ],
-4.010928947,
+314443.523,
 [
-"cell_type",
-"share_of_all_RNA",
-"neighbour_correlation",
-"shuffled"
+"spectrum",
+"rt",
+"peptide",
+"kind",
+"score",
+"charge",
+"mz"
 ]
 ],
-"depth_table": [
+"covered": [
+"array",
+[
+607
+],
+607,
+0.3855024712,
+0.4867137926
+],
+"cutoff": [
+"number",
+2.0
+],
+"d_scores": [
+"array",
+[
+5
+],
+5,
+2.2,
+0.9797958971
+],
+"dfree": [
+"array",
+[
+1222
+],
+1222,
+3.822422259,
+0.4942100362
+],
+"hits": [
+"array",
+[
+1222
+],
+1222,
+0.01145662848,
+0.1064207411
+],
+"keep_pep": [
+"array",
+[
+11357
+],
+11357,
+0.4937923747,
+0.4999614639
+],
+"lfc": [
+"array",
+[
+1222
+],
+1222,
+0.2132026622,
+0.3397862057
+],
+"lost_ups": [
+"number",
+15.0
+],
+"n_a": [
+"array",
+[
+1222
+],
+1222,
+2.912438625,
+0.28265594
+],
+"n_b": [
+"array",
+[
+1222
+],
+1222,
+2.909983633,
+0.2862052067
+],
+"norm": [
 "table",
 [
-6,
-4
+5608,
+6
 ],
-773.9010447,
+50047.06623,
 [
-"depth",
-"poisson",
-"least_squares",
-"top_type_right"
+"6A_7",
+"6A_8",
+"6A_9",
+"6B_7",
+"6B_8",
+"6B_9"
 ]
 ],
-"enough": [
+"pep": [
+"table",
+[
+11357,
+6
+],
+684552.3412,
+[
+"6A_7",
+"6A_8",
+"6A_9",
+"6B_7",
+"6B_8",
+"6B_9"
+]
+],
+"pep_ups": [
 "array",
 [
-32701
+11357
 ],
-32701,
-0.2393504786,
-0.4266870363
+11357,
+0.05106982478,
+0.2201401776
 ],
-"mix_counts": [
+"prot": [
+"table",
+[
+1222,
+6
+],
+9460.765906,
+[
+"6A_7",
+"6A_8",
+"6A_9",
+"6B_7",
+"6B_8",
+"6B_9"
+]
+],
+"prot_ups": [
 "array",
 [
-300,
-1920
+1222
 ],
-576000,
-0.0315,
-0.2715646025
+1222,
+0.02373158756,
+0.1522116924
 ],
-"mix_truth": [
+"psm": [
+"table",
+[
+93,
+7
+],
+339942.4874,
+[
+"spectrum",
+"rt",
+"peptide",
+"kind",
+"score",
+"charge",
+"mz"
+]
+],
+"psm_run": [
+"table",
+[
+93,
+7
+],
+339942.4874,
+[
+"spectrum",
+"rt",
+"peptide",
+"kind",
+"score",
+"charge",
+"mz"
+]
+],
+"psm_target": [
+"table",
+[
+88,
+7
+],
+318485.8876,
+[
+"spectrum",
+"rt",
+"peptide",
+"kind",
+"score",
+"charge",
+"mz"
+]
+],
+"pval": [
 "array",
 [
-300,
-16
+1222
 ],
-4800,
-0.0625,
-0.2121388689
+1222,
+0.5478790398,
+0.2842358998
 ],
-"profiles": [
+"qval": [
 "array",
 [
-16,
-1920
+1222
 ],
-30720,
-0.0005208333333,
-0.002984336522
+1222,
+0.9778437049,
+0.131766939
 ],
-"technical": [
+"rt1": [
 "array",
 [
-6941
+564
 ],
-6941,
-0.021322576,
-0.1444573423
+564,
+33.21661382,
+4.957965257
 ],
-"text: 2. Where the truth is known Make beads o": [
+"shrunk": [
+"array",
+[
+1222
+],
+1222,
+0.1176230218,
+0.262374099
+],
+"t_scores": [
+"array",
+[
+88
+],
+88,
+6.602272727,
+2.428709781
+],
+"text: 11,357 peptides × 6 runs (log2 intensiti": [
 "numbers in text",
 [
-"2.",
+"11,357",
+"6",
+"580",
+"45%"
+]
+],
+"text: 2. Digestion Trypsin cuts after lysine (": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 5,608 peptides pass the filter, giving 1": [
+"numbers in text",
+[
+"5,608",
+"1,222",
+"29",
+"15"
+]
+],
+"text: 564 MS1 and 1120 MS2 spectra over 25 to ": [
+"numbers in text",
+[
+"564",
+"1120",
+"25",
+"42",
+"545",
+"109."
+]
+],
+"text: A value is missing mostly because the si": [
+"numbers in text",
+[
+"07"
+]
+],
+"text: Move the seed. The threshold and the num": [
+"numbers in text",
+[
+"5%",
+"1%",
+"1%"
+]
+],
+"text: Of 1120 MS2 spectra, 93 have a precursor": [
+"numbers in text",
+[
+"1120",
+"93",
+"10"
+]
+],
+"text: Short peptides are not unique and long o": [
+"numbers in text",
+[
 "0",
-"1"
+"5",
+"3."
 ]
 ],
-"text: 32,701 beads and 15,051 reference cells ": [
-"numbers in text",
-[
-"32,701",
-"15,051",
-"16",
-"1,920",
-"15",
-"345."
-]
-],
-"text: 7,827 beads fitted. Oligodendrocyte : ne": [
-"numbers in text",
-[
-"7,827",
-"0.48",
-"-0.01"
-]
-],
-"text: At 60 counts the Poisson fit misassigns ": [
-"numbers in text",
-[
-"60",
-"21%",
-"37%",
-"88%",
-"15",
-"37%"
-]
-],
-"text: Spatial transcriptomics measures RNA at ": [
-"numbers in text",
-[
-"2019",
-"10",
-"15,051",
-"16",
-"2018",
-"1,000",
-"2",
-"3"
-]
-],
-"text: Start with oligodendrocytes , the cells ": [
-"numbers in text",
-[
-"1"
-]
-],
-"text: The Poisson fit is better at every depth": [
-"numbers in text",
-[
-"3",
-"30.",
-"3.",
-"30"
-]
-],
-"type_share": [
+"tic": [
 "array",
 [
-16
+564
 ],
-16,
-0.0625,
-0.0803366044
+564,
+7610831.775,
+3103465.162
 ],
-"unexplained": [
-"table",
-[
-15,
-4
-],
-236.7999998,
-[
-"gene",
-"on_beads_per_10k",
-"highest_reference_type_per_10k",
-"log2_excess"
-]
-],
-"w_beads": [
+"tstat": [
 "array",
 [
-7827,
-16
+1222
 ],
-125232,
-0.0625,
-0.1218134404
+1222,
+0.8366000809,
+1.322248525
 ],
-"w_nnls": [
+"var": [
 "array",
 [
-300,
-16
+1222
 ],
-4800,
-0.0625,
-0.1775603963
-],
-"w_poisson": [
-"array",
-[
-300,
-16
-],
-4800,
-0.0625,
-0.1859973856
-],
-"xy": [
-"array",
-[
-32701,
-2
-],
-65402,
-1519.788019,
-726.298329
-],
-"xy_fit": [
-"array",
-[
-7827,
-2
-],
-15654,
-1577.227395,
-801.9088688
+1222,
+0.162971462,
+0.579362968
 ]
 }

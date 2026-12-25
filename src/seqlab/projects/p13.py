@@ -1,68 +1,98 @@
-"""P13: Hi-C contact maps."""
+"""P13: heritability from genotypes: relatedness matrices, Haseman-Elston regression, REML, and LD score regression from summary statistics."""
 import numpy as np
+import pandas as pd
 
+from .. import data, io
 from .core import cases, project
 
-P = project("P13", "Hi-C contact maps",
-            "Balance a contact map, remove the decay with distance, and find compartments and domain boundaries. The checks use simulated maps, where the truth is known.", "13_hic")
+P = project("P13", "Estimating heritability",
+            "Genotypes of 445 people along chromosome 18 and the expression of its 301 genes. Build a relatedness matrix from variants, estimate the share of variance it explains in two ways, "
+            "compute LD scores, and recover heritability from association statistics alone.", "13_heritability")
 
 
-def simulate_map(seed=0, n=120):
-    """A symmetric contact map with distance decay, two compartments, domains and a bias per bin. Returns (observed counts, the unbiased map, compartment of each bin, bias)."""
-    r = np.random.default_rng(seed); comp = np.repeat(r.permutation(np.r_[np.ones(4), -np.ones(4)]), n // 8)[:n]; d = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
-    T = 200 / (1 + d) ** 0.9 * np.exp(0.5 * np.outer(comp, comp)); bias = r.uniform(0.4, 1.6, n); M = r.poisson(T * np.outer(bias, bias) * 5).astype(float); M = np.triu(M) + np.triu(M, 1).T
-    return M, T, comp, bias
+def _residual(M, C):
+    X = np.c_[np.ones(len(C)), C]; return M - X @ np.linalg.lstsq(X, M, rcond=None)[0]
 
 
-def _decay_cases(): return [(simulate_map(0, 40)[0],), (np.arange(16.0).reshape(4, 4) + np.arange(16.0).reshape(4, 4).T,)]
+def load_chr18(every=8):
+    """GEUVADIS chromosome 18. Returns a dictionary: `Z` (people × variants, every `every`-th variant, covariates removed, each column mean 0 and variance 1), `Z_raw` (the same without removing covariates),
+    `pos`, `Y` and `Y_raw` (genes × people, expression with and without covariates removed, each gene mean 0 and variance 1), `genes`, `tss`. Built once and kept next to the downloads."""
+    cache = data.DATA_DIR / f"geuvadis_chr18_every{every}.npz"
+    if not cache.exists():
+        people = pd.read_csv(data.fetch("geuvadis_psam"), sep="\t")["#IID"].tolist(); var = pd.read_csv(data.fetch("geuvadis_pvar"), sep="\t", comment="#", header=None, usecols=[1], names=["pos"])
+        idx = np.arange(0, len(var), every); G = np.asarray(io.Pgen(data.fetch("geuvadis_pgen")).read(idx), float); G = G if G.shape[0] == len(people) else G.T; ok = ~np.isnan(G).any(0) & (G.std(0) > 0); G = G[:, ok]
+        expr = pd.read_csv(data.fetch("geuvadis_expr"), sep="\t"); expr = expr[expr["#chr"] == "chr18"]; Y = expr[people].to_numpy(float).T; cov = pd.read_csv(data.fetch("geuvadis_cov"), sep="\t", index_col=0)[people].to_numpy(float).T
+        scale = lambda M: (M - M.mean(0)) / M.std(0)
+        np.savez_compressed(cache, Z=scale(_residual(scale(G), cov)).astype(np.float32), Z_raw=scale(G).astype(np.float32), pos=var.pos.to_numpy()[idx][ok], Y=scale(_residual(Y, cov)).T.astype(np.float32), Y_raw=scale(Y).T.astype(np.float32),
+                            genes=expr.gene_id.str.split(".").str[0].to_numpy().astype(str), tss=expr.end.to_numpy())
+    z = np.load(cache); return {k: (z[k].astype(float) if z[k].dtype == np.float32 else z[k]) for k in z.files}
 
 
-@P.task(2, "Return the mean contact count at each genomic distance: element d is the mean of the d-th diagonal of the square matrix `M`.", "np.diagonal(M, d).mean() for d from 0 to n − 1.",
-        cases(lambda M: distance_decay(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
-def distance_decay(M):
-    return np.array([np.diagonal(M, d).mean() for d in range(len(M))])
+def cis_estimates(kind="corrected", window=1_000_000, seed=0):
+    """Cis-heritability of every chromosome-18 gene from the variants within `window` of its start. `kind` is "corrected" (covariates removed), "uncorrected", or "permuted" (corrected data with the people shuffled in the expression, so that nothing is heritable).
+    Returns a table with `gene`, `variants`, `he` (Haseman-Elston), `reml` and `top_r2` (squared correlation with the best single variant). Computed once and kept."""
+    cache = data.DATA_DIR / f"geuvadis_cis_h2_{kind}_{window}_{seed}.csv"
+    if not cache.exists():
+        d = load_chr18(); Z = d["Z_raw"] if kind == "uncorrected" else d["Z"]; Y = d["Y_raw"] if kind == "uncorrected" else d["Y"]
+        if kind == "permuted": Y = Y[:, np.random.default_rng(seed).permutation(Y.shape[1])]
+        rows = []
+        for g in range(len(Y)):
+            near = np.abs(d["pos"] - d["tss"][g]) < window
+            if near.sum() < 50: continue
+            K = grm(Z[:, near]); rows.append(dict(gene=d["genes"][g], variants=int(near.sum()), he=haseman_elston(K, Y[g]), reml=reml_h2(K, Y[g]), top_r2=float(((Z[:, near].T @ Y[g] / len(Y[g])) ** 2).max())))
+        pd.DataFrame(rows).to_csv(cache, index=False)
+    return pd.read_csv(cache)
 
 
-@P.task(2, "Return the observed-over-expected matrix: every entry divided by the mean of its diagonal.", "The expected value of entry (i, j) is distance_decay(M)[|i − j|].",
-        cases(lambda M: observed_over_expected(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
-def observed_over_expected(M):
-    e = distance_decay(M); i = np.arange(len(M)); return M / e[np.abs(i[:, None] - i[None])]
+def _genotypes(seed, n=60, m=200, blocks=20):
+    r = np.random.default_rng(seed); base = r.normal(0, 1, (n, blocks)); Z = np.repeat(base, m // blocks, 1) * 0.8 + r.normal(0, 0.6, (n, m)); return (Z - Z.mean(0)) / Z.std(0)
 
 
-def _ice(fn):
-    M, T, comp, bias = simulate_map(1); B = np.asarray(fn(M.copy(), 60), float)
-    if B.shape != M.shape or not np.allclose(B, B.T, rtol=1e-6, atol=1e-9): return 0.0, "Return a symmetric matrix of the same shape."
-    rows = B.sum(1); cv = rows.std() / rows.mean(); before = M.sum(1).std() / M.sum(1).mean(); near = np.abs(np.subtract.outer(np.arange(len(M)), np.arange(len(M)))) <= 10; r = np.corrcoef(np.log(B[near] + 1e-9), np.log(T[near]))[0, 1]; r0 = np.corrcoef(np.log(M[near] + 1e-9), np.log(T[near]))[0, 1]
-    return (1.0 if cv < 0.01 and r > 0.97 else 0.0), f"Simulated map with a bias per bin. Row sums vary by {before:.0%} before and {cv:.2%} after balancing (less than 1% needed). Correlation with the unbiased truth within 10 bins of the diagonal, on a log scale: {r0:.3f} before, {r:.3f} after (0.97 needed)."
+def _trait(seed, h2=0.5, n=60, m=200):
+    r = np.random.default_rng(seed + 100); Z = _genotypes(seed, n, m); g = Z @ r.normal(0, 1, m); y = np.sqrt(h2) * (g - g.mean()) / g.std() + np.sqrt(1 - h2) * r.normal(0, 1, n); return Z, (y - y.mean()) / y.std()
 
 
-@P.task(5, "Balance a symmetric contact map by iterative correction (ICE): repeatedly divide every row and column by the row sums, scaled to mean 1, for `iterations` rounds. Return the balanced matrix.",
-        "In each round: s = M.sum(1); s = s / s.mean(); M = M / np.outer(s, s). The idea: each bin has one unknown bias, and a contact is seen with the product of two biases.", _ice)
-def ice_balance(M, iterations=50):
-    M = M.astype(float).copy()
-    for _ in range(iterations):
-        s = M.sum(1); s = s / s[s > 0].mean(); s[s == 0] = 1; M = M / np.outer(s, s)
-    return M
+@P.task(2, "The genetic relatedness matrix. `Z` is people × variants with every column standardised (mean 0, variance 1). Return Z·Zᵀ divided by the number of variants: a people × people matrix whose entry (i, j) is the average product of the two people's standardised genotypes.",
+        "One line.", cases(lambda Z: grm(Z), lambda: [(_genotypes(0),), (_genotypes(1, 8, 40, 4),), (np.array([[1.0, -1], [-1, 1], [0, 0]]),)], label=lambda a: f"{a[0].shape[0]} people, {a[0].shape[1]} variants"))
+def grm(Z):
+    Z = np.asarray(Z, float); return Z @ Z.T / Z.shape[1]
 
 
-def _compartments(fn):
-    score = []
-    for seed in (2, 3):
-        M, T, comp, bias = simulate_map(seed); v = np.asarray(fn(ice_balance(M)), float)
-        if v.shape != comp.shape: return 0.0, f"Expected one value per bin ({len(comp)}), got shape {v.shape}."
-        score.append(abs(np.corrcoef(v, comp)[0, 1]))
-    return (1.0 if min(score) > 0.9 else 0.5 if min(score) > 0.7 else 0.0), f"Two simulated maps: correlation of your vector with the true compartments {score[0]:.2f} and {score[1]:.2f}, sign ignored (full marks above 0.9)."
+@P.task(3, "Haseman-Elston regression. `K` is a relatedness matrix and `y` a standardised trait. Over all pairs of different people (i < j), regress the product y_i·y_j on K_ij through the origin, and return the slope: Σ K_ij·y_i·y_j / Σ K_ij².",
+        "i, j = np.triu_indices(len(y), 1).", cases(lambda K, y: haseman_elston(K, y), lambda: [(lambda Z, y: (grm(Z), y))(*_trait(0)), (lambda Z, y: (grm(Z), y))(*_trait(1, 0.0)), (np.array([[1, 0.5, 0], [0.5, 1, 0.2], [0, 0.2, 1]]), np.array([1.0, 0.5, -1.5]))], label=lambda a: f"{len(a[1])} people"))
+def haseman_elston(K, y):
+    i, j = np.triu_indices(len(y), 1); k = np.asarray(K)[i, j]; y = np.asarray(y, float)
+    return float((k * y[i] * y[j]).sum() / (k * k).sum())
 
 
-@P.task(5, "Return the compartment signal of a balanced map: take observed over expected, compute the correlation matrix of its rows, and return the eigenvector of that matrix with the largest eigenvalue.",
-        "np.corrcoef on the O/E matrix, then np.linalg.eigh, whose last column belongs to the largest eigenvalue. The sign is arbitrary; real analyses orient it with GC content or gene density.", _compartments)
-def compartment_vector(M):
-    return np.linalg.eigh(np.corrcoef(observed_over_expected(M)))[1][:, -1]
+@P.task(5, "Restricted-style maximum likelihood on a grid. Model: y ~ Normal(0, σ²·(h·K + (1 − h)·I)). With the eigen-decomposition K = U·diag(s)·Uᵀ and ỹ = Uᵀy, the variances are v_i = h·s_i + (1 − h), and after maximising over σ² the log-likelihood is "
+           "−½·(Σ log v_i + n·log(mean(ỹ_i² / v_i))). Evaluate it for h = 0, 0.001, …, 0.999 and return the h with the largest value.",
+        "np.linalg.eigh(K) once; then a vectorised grid: v = h[:, None] * s + (1 − h[:, None]).", cases(lambda K, y: reml_h2(K, y), lambda: [(lambda Z, y: (grm(Z), y))(*_trait(0)), (lambda Z, y: (grm(Z), y))(*_trait(1, 0.0)), (lambda Z, y: (grm(Z), y))(*_trait(2, 0.9, 120))], label=lambda a: f"{len(a[1])} people"))
+def reml_h2(K, y):
+    s, U = np.linalg.eigh(np.asarray(K, float)); yt = (U.T @ np.asarray(y, float)) ** 2; h = np.arange(1000) / 1000; v = np.clip(h[:, None] * s + (1 - h[:, None]), 1e-12, None)
+    return float(h[np.argmax(-0.5 * (np.log(v).sum(1) + len(y) * np.log((yt / v).mean(1))))])
 
 
-@P.task(4, "Return the insulation score of every bin i: the mean of the square block of contacts between the `w` bins ending at i and the `w` bins starting at i + 1, that is M[i−w+1 : i+1, i+1 : i+w+1]. "
-           "Where the block does not fit inside the matrix, return NaN.", "Low values mean few contacts cross the point: a domain boundary.",
-        cases(lambda *a: insulation_score(*a), lambda: [(simulate_map(0, 40)[0], 5), (simulate_map(4, 40)[0], 3), (np.ones((6, 6)), 2)],
-              same=lambda x, y: np.allclose(np.asarray(x, float), y, equal_nan=True), label=lambda a: f"{len(a[0])} bins, w = {a[1]}"))
-def insulation_score(M, w):
-    n = len(M); return np.array([M[i - w + 1:i + 1, i + 1:i + w + 1].mean() if i - w + 1 >= 0 and i + w < n else np.nan for i in range(n)])
+def _ld_case(seed, n=80, m=120): Z = _genotypes(seed, n, m, 12); return Z, np.sort(np.random.default_rng(seed).integers(0, 50_000, m)), 5_000
+
+
+@P.task(4, "LD scores. `Z` is people × variants (standardised), `pos` the sorted positions and `window` a distance. For each variant j return the sum, over all variants k within `window` of it (itself included), of the adjusted squared correlation "
+           "r²_jk − (1 − r²_jk)/(n − 2), where n is the number of people. The adjustment removes the upward bias of r² in a small sample.",
+        "R = Z.T @ Z / n gives all correlations at this size; mask with np.abs(pos[:, None] − pos[None, :]) <= window.", cases(lambda Z, p, w: ld_scores(Z, p, w), lambda: [_ld_case(0), _ld_case(1, 40, 60), (lambda Z, p, w: (Z, p, 10 ** 9))(*_ld_case(2, 50, 36))], label=lambda a: f"{a[0].shape[1]} variants"))
+def ld_scores(Z, pos, window):
+    Z = np.asarray(Z, float); n, m = Z.shape; pos = np.asarray(pos); out = np.zeros(m); step = 2000
+    for a in range(0, m, step):
+        b = min(a + step, m); lo, hi = np.searchsorted(pos, pos[a] - window), np.searchsorted(pos, pos[b - 1] + window, side="right"); r2 = (Z[:, a:b].T @ Z[:, lo:hi] / n) ** 2
+        out[a:b] = ((r2 - (1 - r2) / (n - 2)) * (np.abs(pos[a:b, None] - pos[None, lo:hi]) <= window)).sum(1)
+    return out
+
+
+def _chi_case(seed, m=3000, n=5000, h2=0.4, intercept=1.0): r = np.random.default_rng(seed); ld = r.gamma(2, 20, m); return (intercept + n * h2 * ld / m) * r.chisquare(1, m), ld, n
+
+
+@P.task(3, "LD score regression. `chi2` holds the association statistic of every variant, `ld` its LD score and `n` the number of people. The expected statistic is intercept + n·h²·ld / M, with M the number of variants. "
+           "Fit a straight line of chi2 on ld by least squares and return (intercept, h²).",
+        "np.polyfit(ld, chi2, 1) gives (slope, intercept); h² = slope · M / n.", cases(lambda c, l, n: ldsc(c, l, n), lambda: [_chi_case(0), _chi_case(1, 500, 300, 0.8, 1.3), (np.array([1.0, 2.0, 3.0]), np.array([0.0, 10.0, 20.0]), 30)], label=lambda a: f"{len(a[0])} variants, n = {a[2]}"))
+def ldsc(chi2, ld, n):
+    slope, intercept = np.polyfit(np.asarray(ld, float), np.asarray(chi2, float), 1)
+    return float(intercept), float(slope * len(ld) / n)

@@ -1,63 +1,87 @@
-"""P05: allele frequencies, equilibrium, linkage and population structure in real genotypes."""
-import numpy as np
-from scipy import stats
+"""P05: a workflow engine in miniature."""
+import hashlib
+import json
+import tempfile
+from pathlib import Path
 
-from .. import data, io
 from .core import cases, project
 
-P = project("P05", "Population genetics on real genotypes",
-            "445 people from the GEUVADIS study, chromosome 18. Compute allele frequencies, test Hardy-Weinberg equilibrium, measure linkage disequilibrium, "
-            "and find the population structure with a principal component analysis you write yourself.", "05_populations_assembly_metagenomics")
+P = project("P05", "A workflow engine in miniature",
+            "A pipeline is a graph: each step makes output files from input files. Write the four functions at the heart of Make, Snakemake and Nextflow: "
+            "an order in which the steps can run, the set of results that a change makes stale, a checksum of a file, and a cache key for a step.", "05_reproducible_workflows")
+
+RNASEQ = {"trimmed": ["reads"], "index": ["transcripts"], "quant": ["trimmed", "index"], "summary": ["quant", "trimmed"]}
+VARIANTS = {"aligned": ["reads", "genome_index"], "genome_index": ["genome"], "sorted": ["aligned"], "dedup": ["sorted"], "calls": ["dedup", "genome"], "stats": ["sorted"], "report": ["calls", "stats"]}
 
 
-def load_genotypes(n=3000):
-    """Genotypes (variants × samples, 0/1/2 copies of the alternative allele, NaN if missing) of evenly spaced variants, and the sample names."""
-    g = io.Pgen(data.fetch("geuvadis_pgen")); G = np.asarray(g.read(np.linspace(0, g.n_variants - 1, n).astype(int)), float)
-    names = np.array([l.split()[0] for l in open(data.fetch("geuvadis_psam")) if not l.startswith("#")])
-    if G.shape[0] == len(names) and G.shape[1] != len(names): G = G.T
-    G[(G < 0) | (G > 2)] = np.nan
-    return G, names
+def _order_ok(fn):
+    for rules in (RNASEQ, VARIANTS, {"a": []}, {"c": ["b"], "b": ["a"], "a": ["raw"]}):
+        got = list(fn({k: list(v) for k, v in rules.items()}))
+        if sorted(got) != sorted(rules): return 0.0, f"For {rules}: expected every output exactly once, got {got}."
+        for i, out in enumerate(got):
+            late = [d for d in rules[out] if d in rules and d not in got[:i]]
+            if late: return 0.0, f"For {rules}: '{out}' is scheduled before its input '{late[0]}' exists. Your order: {got}."
+    try: fn({"a": ["b"], "b": ["a"]})
+    except ValueError: return 1.0, "Every step comes after its inputs, and a cycle is refused."
+    except Exception as e: return 0.5, f"The orders are right. For a cycle (a needs b, b needs a) raise ValueError; you raised {type(e).__name__}."
+    return 0.5, "The orders are right. But a cycle (a needs b, b needs a) has no valid order: raise ValueError."
 
 
-def _G(k=400): G, _ = load_genotypes(k); return G
+@P.task(5, "`rules` maps each output to the list of things it needs. Names that are not keys are source files that already exist. Return the outputs in an order in which they can be made: every output after all the outputs it needs. "
+           "Raise ValueError if the rules contain a cycle.",
+        "Depth-first: to schedule an output, first schedule everything it needs, then append it. Keep a set of outputs 'in progress': meeting one of them again means a cycle.", _order_ok)
+def run_order(rules):
+    order, done, active = [], set(), set()
+    def visit(name):
+        if name in done or name not in rules: return
+        if name in active: raise ValueError(f"cycle through {name}")
+        active.add(name)
+        for need in rules[name]: visit(need)
+        active.discard(name); done.add(name); order.append(name)
+    for name in rules: visit(name)
+    return order
 
 
-@P.task(2, "`G` holds genotypes (variants × samples; 0, 1 or 2 copies of the alternative allele; NaN where missing). Return the alternative allele frequency of every variant.",
-        "Each person has two alleles, so it is half the mean genotype. np.nanmean ignores the missing ones.", cases(lambda G: allele_frequency(G), lambda: [(_G(),), (np.array([[0, 1, 2, np.nan], [2, 2, 2, 2.0]]),)], label=lambda a: f"{a[0].shape[0]} variants × {a[0].shape[1]} people"))
-def allele_frequency(G):
-    return np.nanmean(G, axis=1) / 2
+@P.task(4, "Return the set of outputs that must be made again when the things in `changed` (source files or outputs) have changed: every output that needs a changed thing, directly or through other outputs.",
+        "Repeat until nothing is added: an output is stale if any of its inputs is changed or stale.",
+        cases(lambda *a: stale(*a), [(RNASEQ, {"reads"}), (RNASEQ, {"transcripts"}), (RNASEQ, {"quant"}), (VARIANTS, {"genome"}), (VARIANTS, {"sorted"}), (VARIANTS, set()), (VARIANTS, {"unrelated"})], same=lambda x, y: set(x) == set(y), label=lambda a: f"{len(a[0])} rules, changed: {sorted(a[1])}"))
+def stale(rules, changed):
+    out = set(); grew = True
+    while grew:
+        grew = False
+        for name, needs in rules.items():
+            if name not in out and any(n in changed or n in out for n in needs): out.add(name); grew = True
+    return out
 
 
-@P.task(3, "Given the numbers of people with genotypes AA, AB and BB, return the p-value of a chi-square test (1 degree of freedom) for Hardy-Weinberg equilibrium.",
-        "p = (2·n_AA + n_AB) / 2n. Expected counts are n·p², 2n·p·(1 − p) and n·(1 − p)². Sum (observed − expected)² / expected, then scipy.stats.chi2.sf(x, 1).",
-        cases(lambda *a: hwe_p_value(*a), [(250, 500, 250), (300, 400, 300), (90, 420, 490), (10, 0, 990), (120, 180, 145)]))
-def hwe_p_value(n_aa, n_ab, n_bb):
-    n = n_aa + n_ab + n_bb; p = (2 * n_aa + n_ab) / (2 * n); exp = np.array([n * p * p, 2 * n * p * (1 - p), n * (1 - p) ** 2])
-    return float(stats.chi2.sf(((np.array([n_aa, n_ab, n_bb]) - exp) ** 2 / exp).sum(), 1))
+def _files():
+    d = Path(tempfile.mkdtemp()); out = []
+    for name, content in (("empty", b""), ("text", b"ACGT\n" * 1000), ("binary", bytes(range(256)) * 5000)): (d / name).write_bytes(content); out.append((str(d / name),))
+    return out
 
 
-def _ld_cases():
-    G = _G(); return [(G[i], G[j]) for i, j in ((0, 1), (10, 11), (50, 300), (120, 121), (7, 8))] + [(np.array([0, 1, 2, np.nan, 1, 0.0]), np.array([0, 1, 2, 2, np.nan, 1.0]))]
+@P.task(3, "Return the SHA-256 checksum of a file as a hexadecimal string, reading the file in pieces so that a file larger than memory works.",
+        "hashlib.sha256(), then update() with each block of, say, a megabyte, then hexdigest().", cases(lambda p: file_checksum(p), _files, same=lambda x, y: x == y, label=lambda a: Path(a[0]).name + " file"))
+def file_checksum(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""): h.update(block)
+    return h.hexdigest()
 
 
-@P.task(3, "Return the linkage disequilibrium r² between two variants: the squared Pearson correlation of their genotype vectors, using only people with both genotypes.",
-        "Mask the pairs where either is NaN, then np.corrcoef.", cases(lambda *a: ld_r2(*a), _ld_cases, label=lambda a: f"two variants in {len(a[0])} people"))
-def ld_r2(g1, g2):
-    ok = ~(np.isnan(g1) | np.isnan(g2)); return float(np.corrcoef(g1[ok], g2[ok])[0, 1] ** 2)
+def _key(fn):
+    a = fn("quant", {"r1": "aa", "index": "bb"}, {"k": 25, "threads": 2}, "salmon 1.10")
+    if not isinstance(a, str) or len(a) < 16: return 0.0, "Return a string of at least 16 characters."
+    if a != fn("quant", {"index": "bb", "r1": "aa"}, {"threads": 2, "k": 25}, "salmon 1.10"): return 0.0, "The key changed when the same inputs and parameters were given in a different order."
+    for what, args in (("the rule name", ("index", {"r1": "aa", "index": "bb"}, {"k": 25, "threads": 2}, "salmon 1.10")), ("an input's checksum", ("quant", {"r1": "ab", "index": "bb"}, {"k": 25, "threads": 2}, "salmon 1.10")),
+                       ("a parameter", ("quant", {"r1": "aa", "index": "bb"}, {"k": 31, "threads": 2}, "salmon 1.10")), ("the tool version", ("quant", {"r1": "aa", "index": "bb"}, {"k": 25, "threads": 2}, "salmon 1.11")),
+                       ("which input has which checksum", ("quant", {"r1": "bb", "index": "aa"}, {"k": 25, "threads": 2}, "salmon 1.10"))):
+        if fn(*args) == a: return 0.0, f"The key stayed the same when {what} changed, so a stale result would be reused."
+    return 1.0, "The key ignores order and changes with the rule, any input, any parameter and the tool version."
 
 
-def _pca(fn):
-    G, names = load_genotypes(3000); pcs = np.asarray(fn(G.copy(), 2), float)
-    if pcs.shape != (G.shape[1], 2): return 0.0, f"Expected one row per person and 2 columns ({G.shape[1]} × 2), got {pcs.shape}."
-    african = np.char.startswith(names, "NA18") | np.char.startswith(names, "NA19"); v = pcs[:, 0]
-    eta = 1 - (((v[african] - v[african].mean()) ** 2).sum() + ((v[~african] - v[~african].mean()) ** 2).sum()) / ((v - v.mean()) ** 2).sum()
-    return (1.0 if eta > 0.9 else 0.5 if eta > 0.6 else 0.0), f"PC 1 puts {eta:.0%} of its variance between the {african.sum()} Yoruba samples and the {(~african).sum()} European ones (full marks above 90%)."
-
-
-@P.task(5, "Return the first `k` principal components of the people (samples × k). Before the decomposition, centre each variant and divide it by sqrt(2p(1 − p)), with p its allele frequency; "
-           "set missing genotypes to the variant's mean; drop variants with p of 0 or 1.",
-        "After scaling, np.linalg.svd(Z, full_matrices=False) gives u, s, vt with variants as rows: the people's coordinates are vt[:k].T * s[:k].", _pca)
-def genotype_pca(G, k):
-    p = np.nanmean(G, axis=1) / 2; keep = (p > 0) & (p < 1); G, p = G[keep], p[keep]
-    Z = (np.where(np.isnan(G), 2 * p[:, None], G) - 2 * p[:, None]) / np.sqrt(2 * p * (1 - p))[:, None]
-    u, s, vt = np.linalg.svd(Z, full_matrices=False); return vt[:k].T * s[:k]
+@P.task(4, "Return a cache key for one step: a string that is the same whenever the step would produce the same result, and different otherwise. It must depend on the rule's name, the checksums of its inputs "
+           "(a dictionary name → checksum), its parameters (a dictionary) and the version of the tool, and must not depend on the order of the dictionaries.",
+        "Serialise everything in a fixed order (json.dumps with sort_keys=True) and return the SHA-256 of that text.", _key)
+def cache_key(rule, input_checksums, params, tool_version):
+    return hashlib.sha256(json.dumps([rule, input_checksums, params, tool_version], sort_keys=True).encode()).hexdigest()

@@ -1,95 +1,69 @@
-"""P46: evaluating a diagnostic test and a risk model: thresholds, ROC curves, predictive values, calibration and net benefit."""
-import warnings
-
+"""P46: a randomised trial and its subgroups: effect measures, balance, interaction tests and multiplicity."""
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .. import data
 from .core import cases, project
 
-P = project("P46", "Is this test any good?",
-            "Two blood biomarkers in 113 patients, and a diabetes risk model developed in 200 women and checked in 332 others. Turn a marker and a threshold into sensitivity and specificity, trace the ROC curve, "
-            "convert to predictive values at a given prevalence, check calibration, adjust a model to a new prevalence and compute its net benefit.", "46_diagnostic_tests")
+P = project("P46", "Reading a randomised trial",
+            "602 patients randomised to indomethacin or placebo before a procedure that can cause pancreatitis. Estimate the effect on the absolute and the relative scale, check that randomisation balanced the groups, "
+            "test whether the effect differs between subgroups, and correct a family of p-values.", "46_trials_and_subgroups")
 
-PIMA = ["npreg", "glu", "bp", "skin", "bmi", "ped", "age"]
-
-
-def load_asah():
-    """Patients after aneurysmal subarachnoid haemorrhage (Turck et al. 2010). A table with `poor` (1 = poor outcome at six months), the blood markers `s100b` and `ndka`, the clinical grade `wfns` (1 to 5), `age` and `gender`."""
-    import rdata
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore"); a = rdata.read_rda(str(data.fetch("asah_biomarkers")))["aSAH"]
-    return pd.DataFrame(dict(poor=(a.outcome.astype(str) == "Poor").astype(int).to_numpy(), s100b=a.s100b.to_numpy(float), ndka=a.ndka.to_numpy(float), wfns=a.wfns.astype(str).astype(int).to_numpy(), age=a.age.to_numpy(float), gender=a.gender.astype(str).to_numpy()))
+NAMES = {"gender": "Male", "sod": "Sphincter of Oddi dysfunction", "pep": "Previous pancreatitis after ERCP", "recpanc": "Recurrent pancreatitis", "psphinc": "Pancreatic sphincterotomy", "difcan": "Difficult cannulation",
+         "paninj": "Contrast injected into pancreas", "prophystent": "Prophylactic stent", "therastent": "Therapeutic stent", "pdstent": "Pancreatic duct stent", "sodsom": "Manometry done", "bsphinc": "Biliary sphincterotomy", "train": "Trainee involved"}
 
 
-def load_pima():
-    """Diabetes in Pima women (Smith et al. 1988), as split in the MASS package. Returns (development, validation) tables with `diabetes` (0 or 1) and seven measurements: pregnancies, plasma glucose after a glucose load,
-    diastolic blood pressure, skin fold, body mass index, a family-history score and age."""
-    def read(name): d = pd.read_csv(data.fetch(name)); return d[PIMA].assign(diabetes=(d.type == "Yes").astype(int))
-    return read("pima_train"), read("pima_test")
+def load_trial():
+    """The indomethacin trial (Elmunzer et al. 2012). Returns (treated, pancreatitis, subgroups): two 0/1 arrays over the 602 patients, and a table of 0/1 baseline characteristics (one column per subgroup;
+    only characteristics with at least 40 patients on each side are kept, plus age over 45, a high risk score and the largest centre)."""
+    d = pd.read_csv(data.fetch("indo_rct")); treated = (d.rx == "1_indomethacin").to_numpy().astype(int); outcome = (d.outcome == "1_yes").to_numpy().astype(int)
+    groups = {label: (d[c] == sorted(d[c].unique())[1]).to_numpy().astype(int) for c, label in NAMES.items()} | {"Older than 45": (d.age > 45).to_numpy().astype(int), "Risk score 3 or more": (d.risk >= 3).to_numpy().astype(int), "Largest centre": (d.site == "2_IU").to_numpy().astype(int)}
+    return treated, outcome, pd.DataFrame({k: v for k, v in groups.items() if min(v.sum(), len(v) - v.sum()) >= 40})
 
 
-def logistic(X, y):
-    """Fit a logistic regression by maximum likelihood (Newton's method) with an intercept. Returns the coefficients, intercept first."""
-    X = np.c_[np.ones(len(X)), np.asarray(X, float)]; beta = np.zeros(X.shape[1])
-    for _ in range(50):
-        p = 1 / (1 + np.exp(-X @ beta)); step = np.linalg.solve(X.T @ (X * (p * (1 - p))[:, None]) + 1e-10 * np.eye(len(beta)), X.T @ (np.asarray(y) - p)); beta += step
-        if np.abs(step).max() < 1e-10: break
-    return beta
+def _trial(seed, n=300, effect=-0.08, base=0.2): r = np.random.default_rng(seed); t = r.integers(0, 2, n); return t, (r.random(n) < base + effect * t).astype(int)
 
 
-def predict(beta, X):
-    """Predicted probabilities from `logistic` coefficients."""
-    return 1 / (1 + np.exp(-(beta[0] + np.asarray(X, float) @ beta[1:])))
+@P.task(3, "`treated` and `outcome` are 0/1 arrays. Return (difference, standard error): the risk of the outcome in the treated minus the risk in the controls, and its standard error √(p₁(1 − p₁)/n₁ + p₀(1 − p₀)/n₀).",
+        "p1 = outcome[treated == 1].mean() and so on.", cases(lambda t, y: risk_difference(t, y), lambda: [_trial(0), _trial(1, 80, 0.1), (np.array([1, 1, 0, 0, 1, 0]), np.array([1, 0, 1, 1, 0, 0]))], label=lambda a: f"{len(a[0])} patients"))
+def risk_difference(treated, outcome):
+    treated, outcome = np.asarray(treated), np.asarray(outcome, float); a, b = outcome[treated == 1], outcome[treated == 0]
+    return float(a.mean() - b.mean()), float(np.sqrt(a.mean() * (1 - a.mean()) / len(a) + b.mean() * (1 - b.mean()) / len(b)))
 
 
-def _marker(seed, n=120, shift=1.0, digits=1): r = np.random.default_rng(seed); y = (r.random(n) < 0.35).astype(int); return np.round(r.normal(y * shift, 1), digits), y
+@P.task(3, "The relative risk with its 95% interval. Return (rr, low, high): the risk in the treated divided by the risk in the controls, and the interval exp(log rr ± 1.96·se) with se = √(1/a − 1/n₁ + 1/c − 1/n₀), "
+           "where a and c are the numbers of events in the treated and control groups.",
+        "Work on the log scale and exponentiate at the end.", cases(lambda t, y: relative_risk(t, y), lambda: [_trial(0), _trial(1, 2000, -0.05), (np.array([1] * 10 + [0] * 10), np.array([1, 1] + [0] * 8 + [1, 1, 1, 1] + [0] * 6))], label=lambda a: f"{len(a[0])} patients"))
+def relative_risk(treated, outcome):
+    treated, outcome = np.asarray(treated), np.asarray(outcome); a, n1 = outcome[treated == 1].sum(), (treated == 1).sum(); c, n0 = outcome[treated == 0].sum(), (treated == 0).sum()
+    rr = (a / n1) / (c / n0); se = np.sqrt(1 / a - 1 / n1 + 1 / c - 1 / n0)
+    return float(rr), float(np.exp(np.log(rr) - 1.96 * se)), float(np.exp(np.log(rr) + 1.96 * se))
 
 
-@P.task(2, "A test is called positive when `marker >= threshold`. `disease` is 0 or 1. Return (sensitivity, specificity): the share of diseased people who test positive, and the share of healthy people who test negative.",
-        "positive = marker >= threshold; two means over boolean masks.", cases(lambda m, d, t: sens_spec(m, d, t), lambda: [(*_marker(0), 0.5), (*_marker(1), -9.0), (*_marker(2), 9.0), (np.array([1.0, 2, 3, 4]), np.array([0, 0, 1, 1]), 3.0)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
-def sens_spec(marker, disease, threshold):
-    positive = np.asarray(marker) >= threshold; disease = np.asarray(disease).astype(bool)
-    return float(positive[disease].mean()), float((~positive[~disease]).mean())
+@P.task(2, "Balance after randomisation. For a 0/1 baseline characteristic `x`, return the standardised difference between the arms: (share with x among the treated − share among the controls) / √(p(1 − p)), with p the share over all patients.",
+        "Three means.", cases(lambda t, x: standardised_difference(t, x), lambda: [_trial(0), _trial(3, 50, 0.0, 0.5), (np.array([1, 1, 0, 0]), np.array([1, 0, 0, 0]))], label=lambda a: f"{len(a[0])} patients"))
+def standardised_difference(treated, x):
+    treated, x = np.asarray(treated), np.asarray(x, float); p = x.mean()
+    return float((x[treated == 1].mean() - x[treated == 0].mean()) / np.sqrt(p * (1 - p)))
 
 
-@P.task(4, "The ROC curve. Use every distinct value of `marker` as a threshold, from the largest down. Return (fpr, tpr, auc): the false-positive rate (1 − specificity) and true-positive rate (sensitivity) at each threshold, "
-           "with the point (0, 0) in front, and the area under the curve by the trapezoid rule.",
-        "thresholds = np.unique(marker)[::-1]; build the two lists with your sens_spec, put 0 in front of each; np.trapezoid(tpr, fpr).",
-        cases(lambda m, d: roc(m, d), lambda: [_marker(0), _marker(1, 300, 0.3, 0), (np.array([1.0, 2, 3, 4]), np.array([0, 1, 0, 1])), (np.array([5.0, 5, 5, 5]), np.array([0, 1, 0, 1]))], label=lambda a: f"{len(a[0])} people, {len(np.unique(a[0]))} distinct values"))
-def roc(marker, disease):
-    pairs = [sens_spec(marker, disease, t) for t in np.unique(marker)[::-1]]; tpr = np.r_[0.0, [p[0] for p in pairs]]; fpr = np.r_[0.0, [1 - p[1] for p in pairs]]
-    return fpr, tpr, float(np.trapezoid(tpr, fpr))
+def _sub(seed, n=400): r = np.random.default_rng(seed + 50); t, y = _trial(seed, n); return t, y, r.integers(0, 2, n)
 
 
-@P.task(2, "Predictive values from Bayes' rule. Given sensitivity, specificity and the prevalence of the disease among those tested, return (PPV, NPV): the probability of disease after a positive test, and of no disease after a negative test.",
-        "PPV = sens·prev / (sens·prev + (1 − spec)(1 − prev)); NPV by the mirror-image formula.", cases(lambda s, c, p: predictive_values(s, c, p), [(0.9, 0.9, 0.5), (0.9, 0.9, 0.01), (0.63, 0.81, 0.36), (0.99, 0.5, 0.2)], label=lambda a: f"sens {a[0]}, spec {a[1]}, prevalence {a[2]}"))
-def predictive_values(sensitivity, specificity, prevalence):
-    tp, fp = sensitivity * prevalence, (1 - specificity) * (1 - prevalence); tn, fn = specificity * (1 - prevalence), (1 - sensitivity) * prevalence
-    return float(tp / (tp + fp)), float(tn / (tn + fn))
+@P.task(4, "The interaction test. `group` is a 0/1 subgroup indicator. Compute the risk difference and its standard error within group 1 and within group 0 (with your first function), and return (z, p): "
+           "z = (difference₁ − difference₀) / √(se₁² + se₀²) and the two-sided p-value from the normal distribution. This asks whether the effect **differs** between the subgroups.",
+        "p = 2 * stats.norm.sf(abs(z)).", cases(lambda t, y, g: interaction(t, y, g), lambda: [_sub(0), _sub(1, 1500), _sub(2, 120)], label=lambda a: f"{len(a[0])} patients, {int(a[2].sum())} in the subgroup"))
+def interaction(treated, outcome, group):
+    treated, outcome, group = np.asarray(treated), np.asarray(outcome), np.asarray(group); d1, s1 = risk_difference(treated[group == 1], outcome[group == 1]); d0, s0 = risk_difference(treated[group == 0], outcome[group == 0])
+    z = (d1 - d0) / np.hypot(s1, s0)
+    return float(z), float(2 * stats.norm.sf(abs(z)))
 
 
-def _risk(seed, n=400, slope=1.0): r = np.random.default_rng(seed); lp = r.normal(-1, 1.5, n); return 1 / (1 + np.exp(-lp)), (r.random(n) < 1 / (1 + np.exp(-slope * lp))).astype(int)
-
-
-@P.task(3, "A calibration table. Sort the people by predicted probability `p`, cut them into `bins` groups of (nearly) equal size with np.array_split, and return (mean predicted probability, observed share with the outcome) per group, as two arrays.",
-        "order = np.argsort(p, kind='stable'); for part in np.array_split(order, bins): p[part].mean(), y[part].mean().", cases(lambda p, y, b: calibration(p, y, b), lambda: [(*_risk(0), 10), (*_risk(1, 95, 0.4), 4), (np.array([0.1, 0.9, 0.2, 0.8]), np.array([0, 1, 1, 1]), 2)], label=lambda a: f"{len(a[0])} people, {a[2]} groups"))
-def calibration(p, y, bins=10):
-    p, y = np.asarray(p, float), np.asarray(y, float); parts = np.array_split(np.argsort(p, kind="stable"), bins)
-    return np.array([p[i].mean() for i in parts]), np.array([y[i].mean() for i in parts])
-
-
-@P.task(3, "Moving a model to a population with a different prevalence. If a model was developed where the prevalence was `old` and is used where it is `new`, and the test behaves the same in sick and healthy people, each predicted probability changes on the odds scale: "
-           "odds_new = odds × [new / (1 − new)] / [old / (1 − old)]. Return the adjusted probabilities.",
-        "odds = p / (1 − p); multiply; back with odds / (1 + odds).", cases(lambda p, a, b: shift_prevalence(p, a, b), lambda: [(_risk(0)[0], 0.33, 0.05), (np.array([0.5, 0.9, 0.1]), 0.5, 0.5), (np.array([0.5, 0.2]), 0.5, 0.1)], label=lambda a: f"prevalence {a[1]} → {a[2]}"))
-def shift_prevalence(p, old, new):
-    odds = np.asarray(p, float) / (1 - np.asarray(p, float)) * (new / (1 - new)) / (old / (1 - old))
-    return odds / (1 + odds)
-
-
-@P.task(3, "Net benefit. People with predicted probability `p >= threshold` are treated. A true positive counts +1; a false positive costs threshold / (1 − threshold) (the odds at which one is indifferent between treating and not). "
-           "Return (true positives − false positives × threshold/(1 − threshold)) / number of people.",
-        "treated = p >= threshold; count treated & (y == 1) and treated & (y == 0).", cases(lambda p, y, t: net_benefit(p, y, t), lambda: [(*_risk(0), 0.2), (*_risk(1), 0.5), (np.ones(6), np.array([1, 0, 0, 1, 0, 0]), 0.25), (np.zeros(4), np.array([1, 0, 1, 0]), 0.3)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
-def net_benefit(p, y, threshold):
-    treated = np.asarray(p) >= threshold; y = np.asarray(y)
-    return float(((treated & (y == 1)).sum() - (treated & (y == 0)).sum() * threshold / (1 - threshold)) / len(y))
+@P.task(4, "Holm's correction for a family of tests. Sort the m p-values in increasing order; multiply the smallest by m, the next by m − 1, and so on; make the result non-decreasing (each value at least as large as the one before) and cap it at 1. "
+           "Return the adjusted p-values in the **original** order.",
+        "order = np.argsort(p); adj = np.maximum.accumulate(p[order] * (m − np.arange(m))); out[order] = np.minimum(adj, 1).",
+        cases(lambda p: holm(p), lambda: [(np.array([0.01, 0.04, 0.03, 0.2]),), (np.random.default_rng(0).random(16) ** 2,), (np.array([0.5]),), (np.array([0.001, 0.001, 0.9]),)], label=lambda a: f"{len(a[0])} tests"))
+def holm(p):
+    p = np.asarray(p, float); m = len(p); order = np.argsort(p, kind="stable"); out = np.empty(m); out[order] = np.minimum(np.maximum.accumulate(p[order] * (m - np.arange(m))), 1.0)
+    return out

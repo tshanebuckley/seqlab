@@ -1,117 +1,79 @@
-"""P34: from peptides to proteins."""
-from collections import defaultdict
+"""P34: a CRISPR screen read out in single cells: which guide is in which cell, whether the test is calibrated, and whether every guided cell is perturbed."""
+import warnings
 
 import numpy as np
-import pandas as pd
+from scipy import stats
 
 from .. import data
 from .core import cases, project
 
-P = project("P34", "Which proteins were in the sample?",
-            "A mass spectrometer identifies peptides, and many peptides occur in more than one protein. Count the peptides that are unique to each protein, group the proteins that cannot be told apart, "
-            "find a smallest set of proteins that explains every peptide, see how the error rate grows from peptides to proteins, and summarise peptide ratios into a protein ratio.", "34_protein_inference")
+P = project("P34", "Reading a Perturb-seq screen",
+            "20,729 cells, each carrying a guide RNA against one of 26 genes or a guide that targets nothing. Assign guides to cells, normalise, measure what each knockout does, "
+            "use the non-targeting guides to check a test, and score single cells for a pathway.", "34_perturb_seq")
 
-TRUE_LOG2_RATIO = float(np.log2(0.74 / 0.25))          # the spiked human proteins: 0.74 against 0.25 fmol per microlitre
-
-
-def load_peptides():
-    """The MaxQuant peptide table of CPTAC study 6 (yeast with 48 spiked human proteins, two concentrations, three runs each). One row per peptide:
-    `proteins` (tuple of every protein that contains it), `razor` (the one protein MaxQuant assigns it to), `decoy`, `contaminant`, `pep` (posterior error probability), `spiked`,
-    and log2 intensities in six columns (A1–A3 low, B1–B3 high; NaN where not measured)."""
-    d = pd.read_csv(data.fetch("cptac_peptides"), sep="\t", low_memory=False); cols = [c for c in d.columns if c.startswith("Intensity ")]
-    out = pd.DataFrame(dict(sequence=d["Sequence"], razor=d["Leading razor protein"], decoy=d["Reverse"].eq("+"), contaminant=d["Potential contaminant"].eq("+"), pep=d["PEP"], groups=d["Protein group IDs"].astype(str)))
-    out["proteins"] = [tuple(sorted(p.split(";"))) if isinstance(p, str) else (r,) for p, r in zip(d["Proteins"], d["Leading razor protein"])]
-    out["spiked"] = out.razor.str.contains("ups", case=False)
-    for c, name in zip(cols, ("A1", "A2", "A3", "B1", "B2", "B3")): out[name] = np.log2(d[c].replace(0, np.nan))
-    return out
+CONTROL = "non-targeting"
 
 
-def mapping(table):
-    """peptide → set of proteins, for the real (not decoy, not contaminant) peptides of a table from load_peptides()."""
-    t = table[~table.decoy & ~table.contaminant]; return {s: set(p) for s, p in zip(t.sequence, t.proteins)}
+def load_screen():
+    """The screen of Papalexi et al. 2021 as shipped with the sceptre software (genes downsampled). Returns a dictionary: `counts` (cells × genes), `genes`, `guide_counts` (cells × guides),
+    `guides`, `guide_target` (the gene each guide targets, or "non-targeting"), `replicate` (per cell) and `total` (counts per cell over the kept genes)."""
+    import rdata
+    import scipy.sparse as sp
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore"); d = rdata.read_rda(str(data.fetch("perturbseq_thp1")))["lowmoi_example_data"]
+    def dense(m): return sp.coo_matrix((np.asarray(m.x, float), (np.asarray(m.i), np.asarray(m.j))), shape=tuple(int(v) for v in m.Dim)).toarray().T, np.asarray(m.Dimnames[0]).astype(str)
+    counts, genes = dense(d["response_matrix"]); guide_counts, guides = dense(d["grna_matrix"]); t = d["grna_target_data_frame"]; target = dict(zip(t.grna_id.astype(str), t.grna_target.astype(str)))
+    return dict(counts=counts, genes=genes, guide_counts=guide_counts, guides=guides, guide_target=np.array([target[g] for g in guides]), replicate=d["extra_covariates"].bio_rep.astype(str).to_numpy(), total=counts.sum(1))
 
 
-TOY = {"p1": {"A"}, "p2": {"A", "B"}, "p3": {"B", "C"}, "p4": {"C", "D"}, "p5": {"D"}, "p6": {"E", "F"}, "p7": {"E", "F"}, "p8": {"G"}, "p9": {"G", "H"}}
+def _guide_counts(seed, n=200, g=6):
+    r = np.random.default_rng(seed); G = r.poisson(0.4, (n, g)); own = r.integers(0, g, n); G[np.arange(n), own] += r.poisson(40, n) * (r.random(n) < 0.85); second = r.integers(0, g, n); G[np.arange(n), second] += r.poisson(30, n) * (r.random(n) < 0.1); return G
 
 
-def _maps():
-    full = mapping(load_peptides()); keys = sorted(full); return [(TOY,), ({"x": {"only"}},), ({k: full[k] for k in keys[::7]},), (full,)]
+@P.task(3, "`G` is a cells × guides array of guide counts. A guide counts as present in a cell if it has at least `threshold` counts. Return, for every cell, the index of its guide if exactly one is present, and −1 otherwise (none, or several).",
+        "present = G >= threshold; where present.sum(1) == 1 take present.argmax(1).", cases(lambda G, t: assign_guides(G, t), lambda: [(_guide_counts(0), 5), (_guide_counts(1), 1), (_guide_counts(2, 50, 3), 20), (np.array([[9, 0], [9, 9], [0, 0], [4, 5]]), 5)], label=lambda a: f"{len(a[0])} cells, threshold {a[1]}"))
+def assign_guides(G, threshold=5):
+    present = np.asarray(G) >= threshold
+    return np.where(present.sum(1) == 1, present.argmax(1), -1)
 
 
-@P.task(3, "`peptides` maps each identified peptide to the set of proteins that contain it. Return a dictionary from every protein that occurs to the number of peptides that map to it alone (0 if it has none).",
-        "One pass over the peptides; initialise every protein at 0.", cases(lambda m: unique_counts(m), _maps, label=lambda a: f"{len(a[0]):,} peptides"))
-def unique_counts(peptides):
-    out = {p: 0 for proteins in peptides.values() for p in proteins}
-    for proteins in peptides.values():
-        if len(proteins) == 1: out[next(iter(proteins))] += 1
-    return out
+def _counts(seed, n=300, g=8):
+    r = np.random.default_rng(seed); depth = r.gamma(4, 50, n); return r.poisson(depth[:, None] * r.dirichlet(np.ones(g))[None, :]).astype(float), depth
 
 
-@P.task(4, "Two proteins that contain exactly the same identified peptides cannot be told apart. Return the list of protein groups: each group a sorted tuple of the proteins that share one set of peptides, the list sorted. A protein with its own set is a group of one.",
-        "Build protein → frozenset of its peptides, then collect the proteins by that set.",
-        cases(lambda m: protein_groups(m), _maps, same=lambda a, b: sorted(tuple(sorted(g)) for g in a) == sorted(tuple(sorted(g)) for g in b), label=lambda a: f"{len(a[0]):,} peptides"))
-def protein_groups(peptides):
-    has = defaultdict(set)
-    for pep, proteins in peptides.items():
-        for p in proteins: has[p].add(pep)
-    same = defaultdict(list)
-    for p, peps in has.items(): same[frozenset(peps)].append(p)
-    return sorted(tuple(sorted(g)) for g in same.values())
+@P.task(2, "`counts` is cells × genes and `total` the number of counts per cell. Return log(1 + counts / total × median(total)): every cell is scaled to the median depth, then logged.",
+        "Divide by total[:, None].", cases(lambda c, t: log_normalise(c, t), lambda: [(lambda c: (c, c.sum(1)))(_counts(0)[0]), (lambda c: (c, c.sum(1) + 5))(_counts(1, 40, 3)[0]), (np.array([[1.0, 3], [10, 30]]), np.array([4.0, 40]))], label=lambda a: f"{a[0].shape[0]} cells"))
+def log_normalise(counts, total):
+    total = np.asarray(total, float); return np.log1p(np.asarray(counts, float) / total[:, None] * np.median(total))
 
 
-def _cover_ok(fn):
-    for n, (m,) in enumerate(_maps(), 1):
-        got = list(fn({k: set(v) for k, v in m.items()})); want = parsimonious_set(m); chosen = set(got)
-        missing = [k for k, v in m.items() if not (v & chosen)]
-        if missing: return 0.0, f"Case {n} ({len(m):,} peptides): {len(missing):,} peptides are in none of your {len(chosen):,} proteins, for example {missing[0]}."
-        if len(chosen) > len(want): return 0.0, f"Case {n} ({len(m):,} peptides): your {len(chosen):,} proteins explain every peptide, but {len(want):,} are enough."
-    return 1.0, "Every peptide is explained in all 4 cases, with no more proteins than the greedy answer."
+def _groups(seed, n=400, g=10, k=4):
+    r = np.random.default_rng(seed); who = r.integers(0, k, n); L = r.normal(0, 1, (n, g)) * r.uniform(0.5, 2, g); L[who == 1, 0] -= 1.5; return L, who
 
 
-@P.task(6, "Parsimony: return a list of proteins, as short as you can make it, such that every peptide is contained in at least one of them. Graded by two properties: every peptide is explained, and your list is no longer than the greedy answer.",
-        "Greedy set cover: repeatedly take the protein that contains the most peptides not yet explained, until none are left. Keep counts up to date rather than recounting everything each round: the real case has 11,000 peptides.",
-        _cover_ok)
-def parsimonious_set(peptides):
-    has = defaultdict(set)
-    for pep, proteins in peptides.items():
-        for p in proteins: has[p].add(pep)
-    left = {p: set(v) for p, v in has.items()}; chosen = []
-    while True:
-        best = max(sorted(left), key=lambda p: len(left[p]), default=None)
-        if best is None or not left[best]: return chosen
-        chosen.append(best); explained = left.pop(best)
-        for pep in explained:
-            for p in peptides[pep]:
-                if p in left: left[p].discard(pep)
+@P.task(4, "The calibration check. `L` is cells × genes, `guide` gives the guide index of every cell and `controls` lists the indices of the non-targeting guides. For each control guide in turn, compare its cells with the cells of all the **other** control guides, "
+           "gene by gene, with Welch's t-test (scipy.stats.ttest_ind with equal_var=False). Return the control guides × genes array of p-values. No guide here does anything, so these p-values should be uniform.",
+        "For control c: a = guide == c; b = np.isin(guide, controls) & ~a; stats.ttest_ind(L[a], L[b], axis=0, equal_var=False).pvalue.",
+        cases(lambda L, g, c: control_pvalues(L, g, c), lambda: [(*_groups(0), [0, 2, 3]), (*_groups(1, 200, 5, 6), [1, 2, 4, 5]), (*_groups(2, 90, 3, 3), [0, 1])], label=lambda a: f"{len(a[2])} control guides, {a[0].shape[1]} genes"))
+def control_pvalues(L, guide, controls):
+    guide = np.asarray(guide); pool = np.isin(guide, controls)
+    return np.stack([stats.ttest_ind(L[guide == c], L[pool & (guide != c)], axis=0, equal_var=False).pvalue for c in controls])
 
 
-def _fdr_cases():
-    t = load_peptides(); r = np.random.default_rng(0); razor = np.array([f"P{i}" for i in r.integers(0, 30, 200)]); dec = np.char.startswith(razor, "P2")
-    return [(razor, dec, 1), (razor, dec, 5), (t.razor.to_numpy(), t.decoy.to_numpy(), 1), (t.razor.to_numpy(), t.decoy.to_numpy(), 2), (t.razor.to_numpy(), t.decoy.to_numpy(), 3)]
+@P.task(3, "What a knockout does. Return, per gene, the mean of `L` over the cells where `perturbed` is True minus the mean over the cells where `control` is True.",
+        "Two boolean masks, two means along axis 0.", cases(lambda L, a, b: effect_profile(L, a, b), lambda: [(lambda L, w: (L, w == 1, w == 0))(*_groups(0)), (lambda L, w: (L, w >= 2, w == 0))(*_groups(3, 100, 4)), (np.array([[1.0, 2], [3, 4], [5, 9]]), np.array([True, False, False]), np.array([False, True, True]))], label=lambda a: f"{int(a[1].sum())} against {int(a[2].sum())} cells"))
+def effect_profile(L, perturbed, control):
+    return L[perturbed].mean(0) - L[control].mean(0)
 
 
-@P.task(4, "`razor[i]` is the protein that peptide i is assigned to and `is_decoy[i]` says whether that peptide is a decoy (all peptides of a decoy protein are decoys). Keep the proteins with at least `min_peptides` peptides. "
-           "Return (number of real proteins kept, number of decoy proteins kept, decoys divided by real).",
-        "Count peptides per protein (np.unique with return_counts, or a pandas groupby), then count decoy and real proteins among those that pass.",
-        cases(lambda *a: protein_error_rate(*a), _fdr_cases, label=lambda a: f"{len(a[0]):,} peptides, at least {a[2]} per protein"))
-def protein_error_rate(razor, is_decoy, min_peptides=1):
-    t = pd.DataFrame(dict(razor=razor, decoy=is_decoy)).groupby("razor").agg(n=("decoy", "size"), decoy=("decoy", "first")); t = t[t.n >= min_peptides]
-    real, decoys = int((~t.decoy).sum()), int(t.decoy.sum()); return real, decoys, decoys / real
+def _score_case(seed):
+    r = np.random.default_rng(seed); L, who = _groups(seed, 500, 12); w = r.normal(0, 0.5, 12); L[who == 1] += w * (r.random((int((who == 1).sum()), 1)) < 0.7); return L, w, who == 0, who == 1, 5
 
 
-def _ratio_cases():
-    t = load_peptides(); out = [(np.array([[10.0, 10.2, np.nan], [8.0, 8.0, 8.0]]), np.array([[11.0, 11.4, 11.2], [np.nan, np.nan, 9.5]])), (np.array([[np.nan, np.nan, np.nan]]), np.array([[5.0, 5.0, 5.0]]))]
-    for name in ("P02768ups|ALBU_HUMAN_UPS", "sp|P00924|ENO1_YEAST"):
-        rows = t[t.razor == name]
-        if len(rows): out.append((rows[["A1", "A2", "A3"]].to_numpy(), rows[["B1", "B2", "B3"]].to_numpy()))
-    return out
-
-
-@P.task(4, "One protein, two conditions. `log_a` and `log_b` are peptides × runs arrays of log2 intensities, NaN where a peptide was not measured. For every peptide measured at least once in each condition, take (mean of its runs in B) − (mean of its runs in A). "
-           "Return the median of these differences, or NaN if no peptide qualifies.",
-        "np.nanmean along the runs (silence the warning for all-NaN rows), then np.nanmedian of the differences.",
-        cases(lambda *a: protein_log_ratio(*a), _ratio_cases, same=lambda a, b: (np.isnan(a) and np.isnan(b)) or bool(np.isclose(a, b, atol=1e-9)), label=lambda a: f"{len(a[0])} peptides"))
-def protein_log_ratio(log_a, log_b):
-    ok = ~np.isnan(log_a).all(1) & ~np.isnan(log_b).all(1)
-    if not ok.any(): return float("nan")
-    return float(np.median(np.nanmean(log_b[ok], axis=1) - np.nanmean(log_a[ok], axis=1)))
+@P.task(5, "A pathway score for single cells. `weights` is an effect profile (one value per gene). Keep the `n_top` genes with the largest absolute weight, and score every cell as the weighted sum of its expression over those genes. "
+           "Then rescale so that the median of the `control` cells is 0 and the median of the `reference` cells (the knockout that defined the weights) is 1. Return one score per cell.",
+        "top = np.argsort(-np.abs(weights))[:n_top]; raw = L[:, top] @ weights[top]; then (raw − median(raw[control])) / (median(raw[reference]) − median(raw[control])).",
+        cases(lambda *a: pathway_score(*a), lambda: [_score_case(0), _score_case(1), (lambda L, w, c, ref, n: (L, w, c, ref, 12))(*_score_case(2))], label=lambda a: f"{a[0].shape[0]} cells, top {a[4]} genes"))
+def pathway_score(L, weights, control, reference, n_top=30):
+    weights = np.asarray(weights, float); top = np.argsort(-np.abs(weights))[:n_top]; raw = L[:, top] @ weights[top]; zero = np.median(raw[control])
+    return (raw - zero) / (np.median(raw[reference]) - zero)

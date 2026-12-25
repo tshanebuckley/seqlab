@@ -1,98 +1,95 @@
-"""P45: heritability from genotypes: relatedness matrices, Haseman-Elston regression, REML, and LD score regression from summary statistics."""
+"""P45: evaluating a diagnostic test and a risk model: thresholds, ROC curves, predictive values, calibration and net benefit."""
+import warnings
+
 import numpy as np
 import pandas as pd
 
-from .. import data, io
+from .. import data
 from .core import cases, project
 
-P = project("P45", "Estimating heritability",
-            "Genotypes of 445 people along chromosome 18 and the expression of its 301 genes. Build a relatedness matrix from variants, estimate the share of variance it explains in two ways, "
-            "compute LD scores, and recover heritability from association statistics alone.", "45_heritability")
+P = project("P45", "Is this test any good?",
+            "Two blood biomarkers in 113 patients, and a diabetes risk model developed in 200 women and checked in 332 others. Turn a marker and a threshold into sensitivity and specificity, trace the ROC curve, "
+            "convert to predictive values at a given prevalence, check calibration, adjust a model to a new prevalence and compute its net benefit.", "45_diagnostic_tests")
+
+PIMA = ["npreg", "glu", "bp", "skin", "bmi", "ped", "age"]
 
 
-def _residual(M, C):
-    X = np.c_[np.ones(len(C)), C]; return M - X @ np.linalg.lstsq(X, M, rcond=None)[0]
+def load_asah():
+    """Patients after aneurysmal subarachnoid haemorrhage (Turck et al. 2010). A table with `poor` (1 = poor outcome at six months), the blood markers `s100b` and `ndka`, the clinical grade `wfns` (1 to 5), `age` and `gender`."""
+    import rdata
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore"); a = rdata.read_rda(str(data.fetch("asah_biomarkers")))["aSAH"]
+    return pd.DataFrame(dict(poor=(a.outcome.astype(str) == "Poor").astype(int).to_numpy(), s100b=a.s100b.to_numpy(float), ndka=a.ndka.to_numpy(float), wfns=a.wfns.astype(str).astype(int).to_numpy(), age=a.age.to_numpy(float), gender=a.gender.astype(str).to_numpy()))
 
 
-def load_chr18(every=8):
-    """GEUVADIS chromosome 18. Returns a dictionary: `Z` (people × variants, every `every`-th variant, covariates removed, each column mean 0 and variance 1), `Z_raw` (the same without removing covariates),
-    `pos`, `Y` and `Y_raw` (genes × people, expression with and without covariates removed, each gene mean 0 and variance 1), `genes`, `tss`. Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / f"geuvadis_chr18_every{every}.npz"
-    if not cache.exists():
-        people = pd.read_csv(data.fetch("geuvadis_psam"), sep="\t")["#IID"].tolist(); var = pd.read_csv(data.fetch("geuvadis_pvar"), sep="\t", comment="#", header=None, usecols=[1], names=["pos"])
-        idx = np.arange(0, len(var), every); G = np.asarray(io.Pgen(data.fetch("geuvadis_pgen")).read(idx), float); G = G if G.shape[0] == len(people) else G.T; ok = ~np.isnan(G).any(0) & (G.std(0) > 0); G = G[:, ok]
-        expr = pd.read_csv(data.fetch("geuvadis_expr"), sep="\t"); expr = expr[expr["#chr"] == "chr18"]; Y = expr[people].to_numpy(float).T; cov = pd.read_csv(data.fetch("geuvadis_cov"), sep="\t", index_col=0)[people].to_numpy(float).T
-        scale = lambda M: (M - M.mean(0)) / M.std(0)
-        np.savez_compressed(cache, Z=scale(_residual(scale(G), cov)).astype(np.float32), Z_raw=scale(G).astype(np.float32), pos=var.pos.to_numpy()[idx][ok], Y=scale(_residual(Y, cov)).T.astype(np.float32), Y_raw=scale(Y).T.astype(np.float32),
-                            genes=expr.gene_id.str.split(".").str[0].to_numpy().astype(str), tss=expr.end.to_numpy())
-    z = np.load(cache); return {k: (z[k].astype(float) if z[k].dtype == np.float32 else z[k]) for k in z.files}
+def load_pima():
+    """Diabetes in Pima women (Smith et al. 1988), as split in the MASS package. Returns (development, validation) tables with `diabetes` (0 or 1) and seven measurements: pregnancies, plasma glucose after a glucose load,
+    diastolic blood pressure, skin fold, body mass index, a family-history score and age."""
+    def read(name): d = pd.read_csv(data.fetch(name)); return d[PIMA].assign(diabetes=(d.type == "Yes").astype(int))
+    return read("pima_train"), read("pima_test")
 
 
-def cis_estimates(kind="corrected", window=1_000_000, seed=0):
-    """Cis-heritability of every chromosome-18 gene from the variants within `window` of its start. `kind` is "corrected" (covariates removed), "uncorrected", or "permuted" (corrected data with the people shuffled in the expression, so that nothing is heritable).
-    Returns a table with `gene`, `variants`, `he` (Haseman-Elston), `reml` and `top_r2` (squared correlation with the best single variant). Computed once and kept."""
-    cache = data.DATA_DIR / f"geuvadis_cis_h2_{kind}_{window}_{seed}.csv"
-    if not cache.exists():
-        d = load_chr18(); Z = d["Z_raw"] if kind == "uncorrected" else d["Z"]; Y = d["Y_raw"] if kind == "uncorrected" else d["Y"]
-        if kind == "permuted": Y = Y[:, np.random.default_rng(seed).permutation(Y.shape[1])]
-        rows = []
-        for g in range(len(Y)):
-            near = np.abs(d["pos"] - d["tss"][g]) < window
-            if near.sum() < 50: continue
-            K = grm(Z[:, near]); rows.append(dict(gene=d["genes"][g], variants=int(near.sum()), he=haseman_elston(K, Y[g]), reml=reml_h2(K, Y[g]), top_r2=float(((Z[:, near].T @ Y[g] / len(Y[g])) ** 2).max())))
-        pd.DataFrame(rows).to_csv(cache, index=False)
-    return pd.read_csv(cache)
+def logistic(X, y):
+    """Fit a logistic regression by maximum likelihood (Newton's method) with an intercept. Returns the coefficients, intercept first."""
+    X = np.c_[np.ones(len(X)), np.asarray(X, float)]; beta = np.zeros(X.shape[1])
+    for _ in range(50):
+        p = 1 / (1 + np.exp(-X @ beta)); step = np.linalg.solve(X.T @ (X * (p * (1 - p))[:, None]) + 1e-10 * np.eye(len(beta)), X.T @ (np.asarray(y) - p)); beta += step
+        if np.abs(step).max() < 1e-10: break
+    return beta
 
 
-def _genotypes(seed, n=60, m=200, blocks=20):
-    r = np.random.default_rng(seed); base = r.normal(0, 1, (n, blocks)); Z = np.repeat(base, m // blocks, 1) * 0.8 + r.normal(0, 0.6, (n, m)); return (Z - Z.mean(0)) / Z.std(0)
+def predict(beta, X):
+    """Predicted probabilities from `logistic` coefficients."""
+    return 1 / (1 + np.exp(-(beta[0] + np.asarray(X, float) @ beta[1:])))
 
 
-def _trait(seed, h2=0.5, n=60, m=200):
-    r = np.random.default_rng(seed + 100); Z = _genotypes(seed, n, m); g = Z @ r.normal(0, 1, m); y = np.sqrt(h2) * (g - g.mean()) / g.std() + np.sqrt(1 - h2) * r.normal(0, 1, n); return Z, (y - y.mean()) / y.std()
+def _marker(seed, n=120, shift=1.0, digits=1): r = np.random.default_rng(seed); y = (r.random(n) < 0.35).astype(int); return np.round(r.normal(y * shift, 1), digits), y
 
 
-@P.task(2, "The genetic relatedness matrix. `Z` is people × variants with every column standardised (mean 0, variance 1). Return Z·Zᵀ divided by the number of variants: a people × people matrix whose entry (i, j) is the average product of the two people's standardised genotypes.",
-        "One line.", cases(lambda Z: grm(Z), lambda: [(_genotypes(0),), (_genotypes(1, 8, 40, 4),), (np.array([[1.0, -1], [-1, 1], [0, 0]]),)], label=lambda a: f"{a[0].shape[0]} people, {a[0].shape[1]} variants"))
-def grm(Z):
-    Z = np.asarray(Z, float); return Z @ Z.T / Z.shape[1]
+@P.task(2, "A test is called positive when `marker >= threshold`. `disease` is 0 or 1. Return (sensitivity, specificity): the share of diseased people who test positive, and the share of healthy people who test negative.",
+        "positive = marker >= threshold; two means over boolean masks.", cases(lambda m, d, t: sens_spec(m, d, t), lambda: [(*_marker(0), 0.5), (*_marker(1), -9.0), (*_marker(2), 9.0), (np.array([1.0, 2, 3, 4]), np.array([0, 0, 1, 1]), 3.0)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
+def sens_spec(marker, disease, threshold):
+    positive = np.asarray(marker) >= threshold; disease = np.asarray(disease).astype(bool)
+    return float(positive[disease].mean()), float((~positive[~disease]).mean())
 
 
-@P.task(3, "Haseman-Elston regression. `K` is a relatedness matrix and `y` a standardised trait. Over all pairs of different people (i < j), regress the product y_i·y_j on K_ij through the origin, and return the slope: Σ K_ij·y_i·y_j / Σ K_ij².",
-        "i, j = np.triu_indices(len(y), 1).", cases(lambda K, y: haseman_elston(K, y), lambda: [(lambda Z, y: (grm(Z), y))(*_trait(0)), (lambda Z, y: (grm(Z), y))(*_trait(1, 0.0)), (np.array([[1, 0.5, 0], [0.5, 1, 0.2], [0, 0.2, 1]]), np.array([1.0, 0.5, -1.5]))], label=lambda a: f"{len(a[1])} people"))
-def haseman_elston(K, y):
-    i, j = np.triu_indices(len(y), 1); k = np.asarray(K)[i, j]; y = np.asarray(y, float)
-    return float((k * y[i] * y[j]).sum() / (k * k).sum())
+@P.task(4, "The ROC curve. Use every distinct value of `marker` as a threshold, from the largest down. Return (fpr, tpr, auc): the false-positive rate (1 − specificity) and true-positive rate (sensitivity) at each threshold, "
+           "with the point (0, 0) in front, and the area under the curve by the trapezoid rule.",
+        "thresholds = np.unique(marker)[::-1]; build the two lists with your sens_spec, put 0 in front of each; np.trapezoid(tpr, fpr).",
+        cases(lambda m, d: roc(m, d), lambda: [_marker(0), _marker(1, 300, 0.3, 0), (np.array([1.0, 2, 3, 4]), np.array([0, 1, 0, 1])), (np.array([5.0, 5, 5, 5]), np.array([0, 1, 0, 1]))], label=lambda a: f"{len(a[0])} people, {len(np.unique(a[0]))} distinct values"))
+def roc(marker, disease):
+    pairs = [sens_spec(marker, disease, t) for t in np.unique(marker)[::-1]]; tpr = np.r_[0.0, [p[0] for p in pairs]]; fpr = np.r_[0.0, [1 - p[1] for p in pairs]]
+    return fpr, tpr, float(np.trapezoid(tpr, fpr))
 
 
-@P.task(5, "Restricted-style maximum likelihood on a grid. Model: y ~ Normal(0, σ²·(h·K + (1 − h)·I)). With the eigen-decomposition K = U·diag(s)·Uᵀ and ỹ = Uᵀy, the variances are v_i = h·s_i + (1 − h), and after maximising over σ² the log-likelihood is "
-           "−½·(Σ log v_i + n·log(mean(ỹ_i² / v_i))). Evaluate it for h = 0, 0.001, …, 0.999 and return the h with the largest value.",
-        "np.linalg.eigh(K) once; then a vectorised grid: v = h[:, None] * s + (1 − h[:, None]).", cases(lambda K, y: reml_h2(K, y), lambda: [(lambda Z, y: (grm(Z), y))(*_trait(0)), (lambda Z, y: (grm(Z), y))(*_trait(1, 0.0)), (lambda Z, y: (grm(Z), y))(*_trait(2, 0.9, 120))], label=lambda a: f"{len(a[1])} people"))
-def reml_h2(K, y):
-    s, U = np.linalg.eigh(np.asarray(K, float)); yt = (U.T @ np.asarray(y, float)) ** 2; h = np.arange(1000) / 1000; v = np.clip(h[:, None] * s + (1 - h[:, None]), 1e-12, None)
-    return float(h[np.argmax(-0.5 * (np.log(v).sum(1) + len(y) * np.log((yt / v).mean(1))))])
+@P.task(2, "Predictive values from Bayes' rule. Given sensitivity, specificity and the prevalence of the disease among those tested, return (PPV, NPV): the probability of disease after a positive test, and of no disease after a negative test.",
+        "PPV = sens·prev / (sens·prev + (1 − spec)(1 − prev)); NPV by the mirror-image formula.", cases(lambda s, c, p: predictive_values(s, c, p), [(0.9, 0.9, 0.5), (0.9, 0.9, 0.01), (0.63, 0.81, 0.36), (0.99, 0.5, 0.2)], label=lambda a: f"sens {a[0]}, spec {a[1]}, prevalence {a[2]}"))
+def predictive_values(sensitivity, specificity, prevalence):
+    tp, fp = sensitivity * prevalence, (1 - specificity) * (1 - prevalence); tn, fn = specificity * (1 - prevalence), (1 - sensitivity) * prevalence
+    return float(tp / (tp + fp)), float(tn / (tn + fn))
 
 
-def _ld_case(seed, n=80, m=120): Z = _genotypes(seed, n, m, 12); return Z, np.sort(np.random.default_rng(seed).integers(0, 50_000, m)), 5_000
+def _risk(seed, n=400, slope=1.0): r = np.random.default_rng(seed); lp = r.normal(-1, 1.5, n); return 1 / (1 + np.exp(-lp)), (r.random(n) < 1 / (1 + np.exp(-slope * lp))).astype(int)
 
 
-@P.task(4, "LD scores. `Z` is people × variants (standardised), `pos` the sorted positions and `window` a distance. For each variant j return the sum, over all variants k within `window` of it (itself included), of the adjusted squared correlation "
-           "r²_jk − (1 − r²_jk)/(n − 2), where n is the number of people. The adjustment removes the upward bias of r² in a small sample.",
-        "R = Z.T @ Z / n gives all correlations at this size; mask with np.abs(pos[:, None] − pos[None, :]) <= window.", cases(lambda Z, p, w: ld_scores(Z, p, w), lambda: [_ld_case(0), _ld_case(1, 40, 60), (lambda Z, p, w: (Z, p, 10 ** 9))(*_ld_case(2, 50, 36))], label=lambda a: f"{a[0].shape[1]} variants"))
-def ld_scores(Z, pos, window):
-    Z = np.asarray(Z, float); n, m = Z.shape; pos = np.asarray(pos); out = np.zeros(m); step = 2000
-    for a in range(0, m, step):
-        b = min(a + step, m); lo, hi = np.searchsorted(pos, pos[a] - window), np.searchsorted(pos, pos[b - 1] + window, side="right"); r2 = (Z[:, a:b].T @ Z[:, lo:hi] / n) ** 2
-        out[a:b] = ((r2 - (1 - r2) / (n - 2)) * (np.abs(pos[a:b, None] - pos[None, lo:hi]) <= window)).sum(1)
-    return out
+@P.task(3, "A calibration table. Sort the people by predicted probability `p`, cut them into `bins` groups of (nearly) equal size with np.array_split, and return (mean predicted probability, observed share with the outcome) per group, as two arrays.",
+        "order = np.argsort(p, kind='stable'); for part in np.array_split(order, bins): p[part].mean(), y[part].mean().", cases(lambda p, y, b: calibration(p, y, b), lambda: [(*_risk(0), 10), (*_risk(1, 95, 0.4), 4), (np.array([0.1, 0.9, 0.2, 0.8]), np.array([0, 1, 1, 1]), 2)], label=lambda a: f"{len(a[0])} people, {a[2]} groups"))
+def calibration(p, y, bins=10):
+    p, y = np.asarray(p, float), np.asarray(y, float); parts = np.array_split(np.argsort(p, kind="stable"), bins)
+    return np.array([p[i].mean() for i in parts]), np.array([y[i].mean() for i in parts])
 
 
-def _chi_case(seed, m=3000, n=5000, h2=0.4, intercept=1.0): r = np.random.default_rng(seed); ld = r.gamma(2, 20, m); return (intercept + n * h2 * ld / m) * r.chisquare(1, m), ld, n
+@P.task(3, "Moving a model to a population with a different prevalence. If a model was developed where the prevalence was `old` and is used where it is `new`, and the test behaves the same in sick and healthy people, each predicted probability changes on the odds scale: "
+           "odds_new = odds × [new / (1 − new)] / [old / (1 − old)]. Return the adjusted probabilities.",
+        "odds = p / (1 − p); multiply; back with odds / (1 + odds).", cases(lambda p, a, b: shift_prevalence(p, a, b), lambda: [(_risk(0)[0], 0.33, 0.05), (np.array([0.5, 0.9, 0.1]), 0.5, 0.5), (np.array([0.5, 0.2]), 0.5, 0.1)], label=lambda a: f"prevalence {a[1]} → {a[2]}"))
+def shift_prevalence(p, old, new):
+    odds = np.asarray(p, float) / (1 - np.asarray(p, float)) * (new / (1 - new)) / (old / (1 - old))
+    return odds / (1 + odds)
 
 
-@P.task(3, "LD score regression. `chi2` holds the association statistic of every variant, `ld` its LD score and `n` the number of people. The expected statistic is intercept + n·h²·ld / M, with M the number of variants. "
-           "Fit a straight line of chi2 on ld by least squares and return (intercept, h²).",
-        "np.polyfit(ld, chi2, 1) gives (slope, intercept); h² = slope · M / n.", cases(lambda c, l, n: ldsc(c, l, n), lambda: [_chi_case(0), _chi_case(1, 500, 300, 0.8, 1.3), (np.array([1.0, 2.0, 3.0]), np.array([0.0, 10.0, 20.0]), 30)], label=lambda a: f"{len(a[0])} variants, n = {a[2]}"))
-def ldsc(chi2, ld, n):
-    slope, intercept = np.polyfit(np.asarray(ld, float), np.asarray(chi2, float), 1)
-    return float(intercept), float(slope * len(ld) / n)
+@P.task(3, "Net benefit. People with predicted probability `p >= threshold` are treated. A true positive counts +1; a false positive costs threshold / (1 − threshold) (the odds at which one is indifferent between treating and not). "
+           "Return (true positives − false positives × threshold/(1 − threshold)) / number of people.",
+        "treated = p >= threshold; count treated & (y == 1) and treated & (y == 0).", cases(lambda p, y, t: net_benefit(p, y, t), lambda: [(*_risk(0), 0.2), (*_risk(1), 0.5), (np.ones(6), np.array([1, 0, 0, 1, 0, 0]), 0.25), (np.zeros(4), np.array([1, 0, 1, 0]), 0.3)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
+def net_benefit(p, y, threshold):
+    treated = np.asarray(p) >= threshold; y = np.asarray(y)
+    return float(((treated & (y == 1)).sum() - (treated & (y == 0)).sum() * threshold / (1 - threshold)) / len(y))

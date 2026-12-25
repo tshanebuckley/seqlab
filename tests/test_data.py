@@ -69,19 +69,19 @@ def test_the_source_of_each_dataset_is_still_there(name):
     assert r["state"] == "ok", f"{name}: {r['state']} ({r['reason']}). Source: {data.registry().loc[name].url}"
 
 
-def test_notebook_20_claims_on_the_real_raw_matrix():
+def test_notebook_28_claims_on_the_real_raw_matrix():
     """Needs the 130 MB raw 10x matrix: skipped where it is neither in the data folder nor downloadable. The expected values were computed on the real file."""
     import numpy as np
-    from seqlab.projects import p20
+    from seqlab.projects import p28
     if data.out_of_reach('"tenx_pbmc1k_raw" "tenx_pbmc1k_filtered"'): pytest.skip("the 10x file server does not answer from this machine")
-    real = p20.load_raw_droplets(); total, called, counts, everything = real["total"], real["called"], real["counts"], real["all_totals"]
+    real = p28.load_raw_droplets(); total, called, counts, everything = real["total"], real["called"], real["counts"], real["all_totals"]
     assert real["n_barcodes"] == 6794880 and len(everything) == 234600 and called.sum() == 1222 and total[called].min() == 503
     assert 150 < len(everything) / called.sum() < 250 and abs(everything[everything <= 100].sum() / everything.sum() - 0.089) < 0.002
-    cuts = [round(p20.split_threshold(everything[everything >= f])) for f in (1, 10, 50, 100)]; assert cuts == [2, 258, 1084, 1673] and (everything > 2).sum() == 105520
+    cuts = [round(p28.split_threshold(everything[everything >= f])) for f in (1, 10, 50, 100)]; assert cuts == [2, 258, 1084, 1673] and (everything > 2).sum() == 105520
     mito = np.char.startswith(real["genes"].astype(str), "MT-"); r = np.random.default_rng(0); low = np.flatnonzero(total <= 100); half = r.random(len(low)) < 0.5
     soup = np.asarray(counts[low[half]].sum(0)).ravel().astype(float); soup /= soup.sum(); held = low[~half]
     def rejected(lo, hi):
-        m = held[(total[held] >= lo) & (total[held] <= hi)][:3000]; d = np.asarray(counts[m].todense(), float); p = p20.ambient_test(d, soup); return (p < 0.05).mean(), np.median((d[:, mito].sum(1) / d.sum(1))[p < 0.05])
+        m = held[(total[held] >= lo) & (total[held] <= hi)][:3000]; d = np.asarray(counts[m].todense(), float); p = p28.ambient_test(d, soup); return (p < 0.05).mean(), np.median((d[:, mito].sum(1) / d.sum(1))[p < 0.05])
     small, large = rejected(5, 10), rejected(51, 100); assert small[0] < 0.07 and large[0] > 0.75 and large[1] > 0.8 and abs(soup[mito].sum() - 0.096) < 0.01
     between = (total > 100) & ~called; d = np.asarray(counts[between].todense(), float); assert between.sum() == 143 and np.median(d[:, mito].sum(1) / d.sum(1)) > 0.8
 
@@ -137,7 +137,7 @@ def test_the_documentation_names_only_commands_and_files_that_exist():
 
 
 def test_every_cross_reference_points_at_a_real_notebook():
-    """A sentence that says "notebook 27" must mean a notebook that exists."""
+    """A sentence that says "notebook 29" must mean a notebook that exists."""
     import re
     here = Path(__file__).resolve().parents[1] / "notebooks"
     have = {p.name.split("_")[0] for p in here.glob("*.py")}

@@ -1,122 +1,133 @@
-"""P30: finding features in LC-MS runs and aligning runs. Two real runs, and the features OpenMS found in them."""
-import re
-
+"""P30: RNA and protein in the same cells, and two runs that must be made comparable."""
 import numpy as np
-from .. import data, io
-from .core import cases, project
+from sklearn.neighbors import NearestNeighbors
 
-P = project("P30", "Find and align LC-MS features",
-            "Before any statistics, an LC-MS run has to be turned into a table of features: a mass, a retention time and an amount. Write the pieces of a feature finder, "
-            "run it on a real file, compare with what OpenMS found, and estimate the retention-time shift between runs.", "30_lcms_features")
+from .. import data
+from .core import cases, project, threshold
 
+P = project("P30", "Proteins on the cell surface, and two batches",
+            "CITE-seq counts antibody tags next to RNA in every cell. Normalise the tags, then use the proteins as labels that do not depend on RNA to judge how well two sequencing runs "
+            "have been merged: measure the mixing of the runs and the purity of the cell types, find mutual nearest neighbours, and correct one run onto the other.", "30_cite_seq_integration")
 
-def load_run(name="metab_mzml"):
-    """MS1 scans of a run and their retention times in seconds."""
-    scans = [s for s in io.read_mzml(data.fetch(name)) if s["level"] == 1]; return scans, np.array([s["rt"] for s in scans])
-
-
-def openms_features(name="metab_features_1"):
-    """Features found by OpenMS: an array with columns m/z, retention time, intensity."""
-    text = open(data.fetch(name), encoding="latin-1").read()
-    return np.array([(float(m[2]), float(m[1]), float(m[3])) for m in re.finditer(r'<feature id="[^"]+">\s*<position dim="0">([\d.]+)</position>\s*<position dim="1">([\d.]+)</position>\s*<intensity>([\d.e+-]+)</intensity>', text)])
+MARKERS = ["CD3E", "CD4", "CD8A", "CD19", "MS4A1", "CD14", "FCGR3A", "NCAM1", "LYZ", "NKG7", "IL7R", "CCR7"]
+RNA_OF = {"CD3": "CD3E", "CD4": "CD4", "CD8a": "CD8A", "CD14": "CD14", "CD16": "FCGR3A", "CD19": "CD19", "CD56": "NCAM1", "CD127": "IL7R", "CD25": "IL2RA", "PD-1": "PDCD1", "TIGIT": "TIGIT"}
 
 
-def _xic_cases(): s, rt = load_run(); return [(s, 427.3029, 10), (s, 445.3139, 5), (s, 300.2031, 20), (s[:20], 999.0, 10)]
+def load_cite(n_genes=2000):
+    """Two 10x runs of blood cells with antibody tags (5k and 10k cells). Returns a dictionary: `rna` (cells × genes counts, the most variable shared genes plus marker genes),
+    `genes`, `protein` (cells × 14 counts, the antibodies both runs used), `proteins`, `batch` (0 or 1) and `total` (RNA counts per cell, all genes). Built once and kept next to the downloads."""
+    cache = data.DATA_DIR / "cite" / f"combined_{n_genes}.npz"
+    if cache.exists():
+        z = np.load(cache, allow_pickle=False); return {k: z[k] for k in z.files}
+    import warnings
+    import anndata as ad
+    warnings.simplefilter("ignore"); runs = [ad.read_h5ad(data.fetch(n)) for n in ("cite_pbmc5k", "cite_pbmc10k")]
+    names = [[p.replace("_TotalSeqB", "") for p in r.uns["protein_names"]] for r in runs]; proteins = [p for p in names[1] if p in names[0]]
+    genes = np.array(sorted(set(runs[0].var_names) & set(runs[1].var_names))); X = [np.asarray(r[:, genes].X, dtype=np.float32) for r in runs]; total = np.concatenate([np.asarray(r.X).sum(1) for r in runs])
+    logs = [np.log1p(x / x.sum(1, keepdims=True) * 1e4) for x in X]; variance = np.mean([l.var(0) / (l.mean(0) + 0.1) for l in logs], axis=0)
+    keep = np.zeros(len(genes), bool); keep[np.argsort(-variance)[:n_genes]] = True; keep |= np.isin(genes, MARKERS + list(RNA_OF.values()))
+    out = dict(rna=np.vstack([x[:, keep] for x in X]).astype(np.int32), genes=genes[keep].astype(str), proteins=np.array(proteins),
+               protein=np.vstack([np.asarray(r.obsm["protein_expression"])[:, [n.index(p) for p in proteins]] for r, n in zip(runs, names)]).astype(np.int32),
+               batch=np.repeat([0, 1], [len(x) for x in X]), total=total.astype(np.float32))
+    np.savez_compressed(cache, **out); return out
 
 
-@P.task(3, "`scans` is a list of spectra (each a dictionary with arrays 'mz' and 'intensity'). Return the extracted ion chromatogram of `mz`: for every scan, the summed intensity of its peaks within `ppm` parts per million of that mass.",
-        "The window is |peak − mz| / mz × 1e6 ≤ ppm. One number per scan, zero where nothing is found.", cases(lambda *a: extract_chromatogram(*a), _xic_cases, label=lambda a: f"m/z {a[1]}, {a[2]} ppm, {len(a[0])} scans"))
-def extract_chromatogram(scans, mz, ppm):
-    return np.array([s["intensity"][np.abs(s["mz"] - mz) / mz * 1e6 <= ppm].sum() for s in scans])
+def otsu(values, bins=100):
+    """The threshold that best splits values into a low and a high group (largest variance between the groups)."""
+    h, edges = np.histogram(values, bins); mid = (edges[:-1] + edges[1:]) / 2; w = np.cumsum(h) / h.sum(); m = np.cumsum(h * mid) / h.sum()
+    with np.errstate(divide="ignore", invalid="ignore"): between = (m[-1] * w - m) ** 2 / (w * (1 - w))
+    return float(mid[np.nanargmax(between[:-1])])
 
 
-def _peak_cases():
-    x = np.arange(60.0); g = lambda c, w, h: h * np.exp(-0.5 * ((x - c) / w) ** 2)
-    return [(g(30, 4, 100), 30), (g(20, 2, 50) + g(40, 3, 80), 40), (g(5, 6, 10), 5), (np.r_[0, 1, 5, 9, 10, 9, 5, 1, 0.0], 4), (np.ones(10), 3)]
+def gate(clr_values, proteins, batch):
+    """Cell types from surface proteins, as in flow cytometry: each protein is called present above a threshold found separately in each run. Returns one label per cell."""
+    on = {}
+    for j, p in enumerate(proteins):
+        on[p] = np.zeros(len(clr_values), bool)
+        for b in np.unique(batch): on[p][batch == b] = clr_values[batch == b, j] > otsu(clr_values[batch == b, j])
+    label = np.full(len(clr_values), "other", dtype=object); t = on["CD3"]
+    label[t & on["CD4"] & ~on["CD8a"]] = "CD4 T"; label[t & on["CD8a"] & ~on["CD4"]] = "CD8 T"; label[~t & on["CD19"] & ~on["CD14"]] = "B"
+    label[~t & on["CD14"] & ~on["CD19"]] = "CD14 monocyte"; label[~t & ~on["CD19"] & ~on["CD14"] & (on["CD56"] | on["CD16"])] = "NK or CD16 monocyte"
+    return label.astype(str)
 
 
-@P.task(3, "Given a chromatogram and the index of a peak's apex, return (left, right): the indices of the outermost points on each side that are still at or above half the apex height, walking outwards from the apex.",
-        "Step left while the next point is at least half the apex value, then the same to the right. Their distance is the full width at half maximum, in scans.",
-        cases(lambda *a: half_height_bounds(*a), _peak_cases, same=lambda x, y: tuple(map(int, x)) == tuple(map(int, y)), label=lambda a: f"{len(a[0])} points, apex at {a[1]}"))
-def half_height_bounds(intensity, apex):
-    half = intensity[apex] / 2; lo = hi = apex
-    while lo > 0 and intensity[lo - 1] >= half: lo -= 1
-    while hi < len(intensity) - 1 and intensity[hi + 1] >= half: hi += 1
-    return lo, hi
+def embed(rna, components=20, batch=None):
+    """Normalise, log, scale every gene, and project on the first principal components. With `batch`, every gene is centred and scaled within each run first (the simplest batch correction)."""
+    L = np.log1p(rna / rna.sum(1, keepdims=True) * 1e4)
+    if batch is None: Z = (L - L.mean(0)) / (L.std(0) + 1e-9)
+    else:
+        Z = np.empty_like(L)
+        for b in np.unique(batch): Z[batch == b] = (L[batch == b] - L[batch == b].mean(0)) / (L[batch == b].std(0) + 1e-9)
+    u, s, vt = np.linalg.svd(Z, full_matrices=False); return u[:, :components] * s[:components]
 
 
-@P.task(2, "Return the area under a chromatographic peak between scan indices `lo` and `hi` (both included), by the trapezoid rule on the retention times.", "np.trapezoid(intensity[lo:hi + 1], rt[lo:hi + 1]). Scans are not evenly spaced, so a plain sum is not the area.",
-        cases(lambda *a: peak_area(*a), lambda: [(np.array([0.0, 1.0, 2.5, 3.0, 5.0]), np.array([0.0, 4.0, 10.0, 4.0, 0.0]), 0, 4), (np.array([0.0, 1.0, 2.5, 3.0, 5.0]), np.array([0.0, 4.0, 10.0, 4.0, 0.0]), 1, 3), (np.arange(5.0), np.ones(5), 2, 2)]))
-def peak_area(rt, intensity, lo, hi):
-    return float(np.trapezoid(intensity[lo:hi + 1], rt[lo:hi + 1]))
+def _counts(seed, n=40, m=6): return np.random.default_rng(seed).poisson(np.random.default_rng(seed).uniform(0.5, 300, m), (n, m))
 
 
-def build_traces(scans, ppm=10, min_scans=5, gap=1, min_height=1e4):
-    """Mass traces: runs of peaks with the same m/z (within ppm of the trace's running mean) in consecutive scans, at most `gap` scans missing.
-    Returns a list of dictionaries with 'scans', 'mz' and 'intensity' (lists, one entry per peak)."""
-    done, active = [], []
-    for k, s in enumerate(scans):
-        mz, inten = s["mz"], s["intensity"]; used = np.zeros(len(active), bool); new = []
-        if active:
-            mean = np.array([a["mean"] for a in active]); order = np.argsort(mean); srt = mean[order]
-            i = np.clip(np.searchsorted(srt, mz), 1, len(srt) - 1) if len(srt) > 1 else np.zeros(len(mz), int)
-            nearest = np.where(np.abs(srt[i - 1] - mz) < np.abs(srt[i] - mz), i - 1, i) if len(srt) > 1 else i
-            for p in np.argsort(-inten):                                        # the strongest peaks choose first
-                j = order[nearest[p]]
-                if not used[j] and abs(mean[j] - mz[p]) / mz[p] * 1e6 <= ppm:
-                    a = active[j]; used[j] = True; a["scans"].append(k); a["mz"].append(float(mz[p])); a["intensity"].append(float(inten[p])); a["mean"] += (mz[p] - a["mean"]) / len(a["mz"])
-                else: new.append(dict(mean=float(mz[p]), scans=[k], mz=[float(mz[p])], intensity=[float(inten[p])]))
-        else: new = [dict(mean=float(m), scans=[k], mz=[float(m)], intensity=[float(i)]) for m, i in zip(mz, inten)]
-        keep = []
-        for a in active:
-            if k - a["scans"][-1] <= gap: keep.append(a)
-            elif len(a["mz"]) >= min_scans and max(a["intensity"]) >= min_height: done.append(a)
-        active = keep + new
-    return done + [a for a in active if len(a["mz"]) >= min_scans and max(a["intensity"]) >= min_height]
+@P.task(3, "Centred log-ratio: for a cells × proteins array of counts, take log(count + 1) and subtract, in every cell, the mean of that cell's values over the proteins. Return the array.",
+        "np.log1p, then subtract the row means (keepdims=True).", cases(lambda c: clr(c), lambda: [(_counts(0),), (np.array([[0, 0, 0]]),), (load_cite()["protein"][:500],)], label=lambda a: f"{a[0].shape[0]} cells, {a[0].shape[1]} proteins"))
+def clr(counts):
+    L = np.log1p(counts); return L - L.mean(1, keepdims=True)
 
 
-def recall(found, truth, ppm=10, seconds=20):
-    """Share of the rows of `truth` (m/z, time, …) that have a row of `found` within the tolerances."""
-    return float(np.mean([np.any((np.abs(found[:, 0] - m) / m * 1e6 <= ppm) & (np.abs(found[:, 1] - t) <= seconds)) for m, t in truth[:, :2]]))
+def _points(seed, n=300, shift=0.0):
+    r = np.random.default_rng(seed); kind = r.integers(0, 3, n); E = r.normal(0, 1, (n, 5)) + 5 * np.eye(3, 5)[kind]; batch = r.integers(0, 2, n); E[batch == 1] += shift; return E, batch, kind
 
 
-def _finder(fn):
-    scans, rt = load_run(); truth = openms_features(); got = np.asarray(fn(scans, rt), float)
-    if got.ndim != 2 or got.shape[1] < 3: return 0.0, f"Expected an array with columns m/z, retention time, height; got shape {got.shape}."
-    if len(got) > 5000: return 0.0, f"{len(got):,} features. Reporting every peak finds everything and means nothing: keep traces that last several scans and rise well above the noise."
-    r = recall(got, truth)
-    return (1.0 if r >= 0.75 else 0.5 if r >= 0.5 else 0.0), f"You report {len(got):,} features. {r:.0%} of the {len(truth)} features that OpenMS found in this run have one of yours within 10 ppm and 20 seconds (full marks from 75%)."
+def _mixing_cases():
+    d = load_cite(); E = embed(d["rna"][::4]); out = [(*_points(0)[:2], 10), (*_points(1, shift=3.0)[:2], 10), (*_points(2, 80, 100.0)[:2], 5), (E, d["batch"][::4], 30)]; return out
 
 
-@P.task(7, "Find the features of a run. `scans` are the MS1 spectra and `rt` their retention times. Return an array with one row per feature and columns m/z, retention time of the apex, apex height. "
-           "The grader compares with the features OpenMS found in the same real file.",
-        "Build mass traces first (seqlab.projects.p30.build_traces links peaks of the same m/z across consecutive scans). For each trace report its intensity-weighted mean m/z, and the retention time and height of its highest point.", _finder)
-def find_features(scans, rt):
+@P.task(5, "How well are two runs mixed? For every cell find its `k` nearest neighbours in the embedding `E` (not counting itself) and the share of them that come from the other run. "
+           "Divide by the share you would expect if the runs were perfectly mixed: (number of cells of the other run) / (number of cells − 1). Return the mean over all cells: 1 is perfect mixing, 0 is complete separation.",
+        "sklearn.neighbors.NearestNeighbors with k + 1 neighbours; drop the first column (the cell itself).", cases(lambda *a: mixing(*a), _mixing_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
+def mixing(E, batch, k=30):
+    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; other = (batch[idx] != batch[:, None]).mean(1)
+    expected = np.array([(batch != b).sum() for b in batch]) / (len(batch) - 1); return float((other / expected).mean())
+
+
+def _purity_cases():
     out = []
-    for a in build_traces(scans):
-        top = int(np.argmax(a["intensity"])); out.append((np.average(a["mz"], weights=a["intensity"]), rt[a["scans"][top]], a["intensity"][top]))
-    return np.array(out)
+    for seed, shift in ((0, 0.0), (1, 3.0)): E, batch, kind = _points(seed, shift=shift); lab = np.array(["a", "b", "other"])[kind]; out.append((E, lab, 10))
+    d = load_cite(); out.append((embed(d["rna"][::4]), gate(clr(d["protein"]), d["proteins"], d["batch"])[::4], 30)); return out
 
 
-def _warp(fn):
-    worst = 0; rows = []
-    for seed, (slope, shift) in enumerate(((1.0, 12.0), (1.03, -20.0), (0.98, 5.0))):
-        r = np.random.default_rng(seed); a = np.sort(r.uniform(100, 900, 300)); b = slope * a + shift + r.normal(0, 1.5, 300); wrong = r.random(300) < 0.25; b[wrong] = r.uniform(100, 900, wrong.sum())
-        s, i = fn(a.copy(), b.copy()); err = np.abs((s * a + i) - (slope * a + shift)).max(); worst = max(worst, err); rows.append(f"largest error {err:.1f} s")
-    return (1.0 if worst < 3 else 0.5 if worst < 8 else 0.0), "Simulated pairs of retention times, a quarter of them mismatched. " + "; ".join(rows) + ". Full marks below 3 seconds. Ordinary least squares is pulled away by the mismatches."
+@P.task(4, "Are the cell types still apart? `labels` holds a cell type per cell, or 'other' for cells without one. For every cell that has a type, compute the share of its `k` nearest neighbours (among all cells, not counting itself) that have the same type. Return the mean.",
+        "The same neighbour search; average only over the rows whose label is not 'other'.", cases(lambda *a: purity(*a), _purity_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
+def purity(E, labels, k=30):
+    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; known = labels != "other"
+    return float((labels[idx[known]] == labels[known, None]).mean())
 
 
-@P.task(5, "`rt_a` and `rt_b` are retention times of features matched between two runs by their mass. Some matches are wrong. Return (slope, intercept) of a straight line rt_b ≈ slope · rt_a + intercept that the wrong matches do not distort.",
-        "RANSAC works even when nearly half the matches are wrong: many times, draw two pairs at random, take the line through them, and count the pairs within 3 seconds of it. Keep the line with the most support, then fit its supporters by least squares. Retention times never run backwards or stretch much, so reject slopes far from 1.", _warp)
-def fit_alignment(rt_a, rt_b):
-    rng = np.random.default_rng(0); best, support = (1.0, float(np.median(rt_b - rt_a))), -1
-    for _ in range(500):                                                       # RANSAC: a line through two random pairs, judged by how many pairs lie within 3 seconds of it
-        i, j = rng.choice(len(rt_a), 2, replace=False)
-        if abs(rt_a[i] - rt_a[j]) < 30: continue
-        slope = (rt_b[i] - rt_b[j]) / (rt_a[i] - rt_a[j]); intercept = rt_b[i] - slope * rt_a[i]; n = int((np.abs(rt_b - (slope * rt_a + intercept)) <= 3).sum())
-        if 0.8 < slope < 1.25 and n > support: best, support = (slope, intercept), n
-    slope, intercept = best
-    for _ in range(2):                                                         # then least squares on the supporters of the best line
-        keep = np.abs(rt_b - (slope * rt_a + intercept)) <= 3
-        if keep.sum() >= 3: slope, intercept = np.polyfit(rt_a[keep], rt_b[keep], 1)
-    return float(slope), float(intercept)
+def _pair_cases():
+    r = np.random.default_rng(0); A = r.normal(0, 1, (60, 3)); B = r.normal(0.5, 1, (80, 3)); d = load_cite(); E = embed(d["rna"][::8]); b = d["batch"][::8]
+    return [(np.array([[0.0], [1.0], [10.0]]), np.array([[0.2], [9.0], [20.0]]), 1), (A, B, 3), (A, B, 10), (E[b == 0], E[b == 1], 20)]
+
+
+@P.task(5, "Mutual nearest neighbours: return the list of pairs (i, j), sorted, such that row j of `B` is among the `k` nearest rows of B to row i of `A`, and row i of A is among the k nearest rows of A to row j of B.",
+        "Two neighbour searches, one in each direction; keep the pairs found in both. A set of tuples makes the intersection one line.",
+        cases(lambda *a: mutual_neighbours(*a), _pair_cases, same=lambda a, b: sorted(map(tuple, a)) == sorted(map(tuple, b)), label=lambda a: f"{len(a[0])} and {len(a[1])} cells, k = {a[2]}"))
+def mutual_neighbours(A, B, k=20):
+    a_to_b = NearestNeighbors(n_neighbors=min(k, len(B))).fit(B).kneighbors(A)[1]; b_to_a = NearestNeighbors(n_neighbors=min(k, len(A))).fit(A).kneighbors(B)[1]
+    forward = {(i, int(j)) for i, row in enumerate(a_to_b) for j in row}; return sorted((int(i), j) for j, row in enumerate(b_to_a) for i in row if (int(i), j) in forward)
+
+
+def _correction_quality(fn):
+    d = load_cite(); sub = slice(None, None, 3); E = embed(d["rna"][sub]); batch = d["batch"][sub]; labels = gate(clr(d["protein"]), d["proteins"], d["batch"])[sub]
+    A, B = E[batch == 0], E[batch == 1]; new = np.asarray(fn(A.copy(), B.copy(), 20))
+    if new.shape != B.shape: raise ValueError("Return the corrected copy of B, with the same shape.")
+    merged = E.copy(); merged[batch == 1] = new; before, after = purity(E, labels), purity(merged, labels); gain = mixing(merged, batch) - mixing(E, batch)
+    return gain if after >= before - 0.02 else 0.0
+
+
+@P.task(7, "Correct run `B` onto run `A` (both are cells × components, in the same space). For every mutual-nearest-neighbour pair (i, j) the vector A[i] − B[j] says how B is displaced near cell j. "
+           "Move every cell of B by a weighted average of these vectors, with weights exp(−d² / (2·sigma²)), d being the distance from the cell to B[j]; take sigma as the median distance from a cell of B to its `k`-th nearest neighbour in B. "
+           "Return the corrected B. Graded on the two real runs: mixing must rise by at least 0.25 while the purity of the protein-defined cell types does not fall by more than 0.02.",
+        "Only the cells of B that occur in a pair carry a vector; average the vectors of each such cell first. The weights form a (cells of B) × (paired cells) matrix: normalise its rows.",
+        threshold(_correction_quality, 0.25, 0.12, text="mixing rose by {:.2f}"))
+def mnn_correct(A, B, k=20):
+    pairs = np.array(mutual_neighbours(A, B, k)); anchors = np.unique(pairs[:, 1])
+    vectors = np.array([(A[pairs[pairs[:, 1] == j, 0]] - B[j]).mean(0) for j in anchors])
+    sigma = np.median(NearestNeighbors(n_neighbors=k + 1).fit(B).kneighbors(B)[0][:, -1])
+    d2 = ((B[:, None, :] - B[anchors][None]) ** 2).sum(2); w = np.exp(-(d2 - d2.min(1, keepdims=True)) / (2 * sigma ** 2))
+    return B + (w / w.sum(1, keepdims=True)) @ vectors

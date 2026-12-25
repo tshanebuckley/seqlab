@@ -1,142 +1,109 @@
 {
-"X": [
-"array",
-[
-21161,
-445
-],
-9416645,
-0.8292601645,
-1.028677965
-],
-"causal": [
+"n_locked": [
 "number",
-6000.0
+290.0
 ],
-"eigval": [
+"pinned": [
 "array",
 [
-445
+92
 ],
-445,
-1.058178356,
-2.442952528
+92,
+0.9782608696,
+0.1458305203
 ],
-"eigvec": [
-"array",
-[
-445,
-445
-],
-198025,
-0.03738523308,
-0.04740442662
-],
-"geno": [
-"array",
-[
-36776,
-445
-],
-16365320,
-0.4265824316,
-0.6933694438
-],
-"gwas_chi2": [
-"array",
-[
-21161
-],
-21161,
-2.925579676,
-4.028668681
-],
-"gwas_p": [
-"array",
-[
-21161
-],
-21161,
-0.3262585272,
-0.3060455699
-],
-"gwas_pos": [
-"array",
-[
-21161
-],
-21161,
-42377802.34,
-24714370.09
-],
-"kinship": [
-"array",
-[
-445,
-445
-],
-198025,
-0.07495866341,
-0.1262043865
-],
-"lambda_gc": [
-"number",
-3.141267611
-],
-"pvar": [
+"registry": [
 "table",
 [
-367759,
-4
+92,
+6
 ],
-15560125540000.0,
+781.38,
 [
-"pos",
-"id",
-"ref",
-"alt"
+"file",
+"url",
+"mb",
+"sha256",
+"source",
+"description"
 ]
 ],
-"text: 1. Real genotypes Chromosome 18 of 445 p": [
+"text: 31 · Reproducible workflows: getting the": [
+"numbers in text",
+[
+"31",
+"50"
+]
+],
+"text: 4. A real workflow file workflows/Snakef": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: An analysis that cannot be repeated is a": [
 "numbers in text",
 [
 "1.",
-"18",
-"445",
-"1000",
-"0,",
-"1",
+"1976"
+]
+],
+"text: Data: 92 datasets, 781 MB, each with a S": [
+"numbers in text",
+[
+"92",
+"781",
+"256",
+"90",
+"2",
+"290"
+]
+],
+"text: Grey: source files. Gold: changed. Orang": [
+"numbers in text",
+[
+"3",
+"4"
+]
+],
+"text: SHA-256 of what you typed: 6612c0e673bc5": [
+"numbers in text",
+[
+"256",
+"6612",
+"3e586940",
+"62",
+"64"
+]
+],
+"text: The difference between the two software ": [
+"numbers in text",
+[
+"2",
+"3.",
+"0",
+"18"
+]
+],
+"text: Two consequences that a shell script (wh": [
+"numbers in text",
+[
 "2."
 ]
 ],
-"text: Shannon diversity falls from 1.64 to 0.7": [
+"text: What happened when it was run while this": [
 "numbers in text",
 [
-"1.64",
-"0.76"
+"5",
+"4",
+"1,",
+"5."
 ]
 ],
-"trait": [
-"array",
+"text: tests/snapshots/ holds one file of pinne": [
+"numbers in text",
 [
-445
-],
-445,
-0.8663299996,
-1.077369315
-],
-"variants": [
-"table",
-[
-36776,
-4
-],
-1555984181000.0,
-[
-"pos",
-"id",
-"ref",
-"alt"
+"48"
 ]
 ]
 }

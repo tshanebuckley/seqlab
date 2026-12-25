@@ -33,8 +33,8 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
 | `pixi run snapshot` | Run every notebook and compare its numbers with the recorded ones |
 | `pixi run test-data` | Ask every data source and web service whether it still answers |
-| `pixi run test-live` | Make one small real request to each web service of notebook 18 |
-| `pixi run project P05` / `pixi run grade P05` | Start a graded project / mark it |
+| `pixi run test-live` | Make one small real request to each web service of notebook 04 |
+| `pixi run project P10` / `pixi run grade P10` | Start a graded project / mark it |
 | `pixi run problem BA1A` / `pixi run check BA1A` | Start a Rosalind problem / test your solution |
 
 ## Notebooks
@@ -42,53 +42,93 @@ internet connection to draw; without one, open the text version below each.
 | | Notebook | Maths you can play with | Data |
 |---|---|---|---|
 | 00 | [Start here](notebooks/00_start_here.py) | Coverage | All analyses and their limitations, searchable |
+
+### Foundations
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
 | 01 | [Probability toolkit](notebooks/01_probability_toolkit.py) | Poisson, negative binomial, likelihood hill with a draggable tangent, FDR, Bayes | Simulated |
 | 02 | [Reads, alignment, UMIs](notebooks/02_reads_alignment_umis.py) | Phred, Smith-Waterman, k-mers, library complexity | Yeast RNA-seq, UMI reads |
-| 03 | [Variants](notebooks/03_variants.py) | Bayesian genotyping, power, EM for clones | NA12878 with Genome in a Bottle truth |
-| 04 | [Copy number, SVs, signatures](notebooks/04_copy_number_sv_signatures.py) | Hidden Markov model, clickable purity-ploidy map, likelihood ratio, NMF | Tumour exome, synthetic signatures |
-| 05 | [Populations, assembly, metagenomics](notebooks/05_populations_assembly_metagenomics.py) | Hardy-Weinberg, PCA on points you draw, LD, GWAS, de Bruijn graphs | GEUVADIS genotypes |
-| 06 | [RNA library prep](notebooks/06_library_prep.py) | Coverage bias, CPM and TPM, spike-ins, strandedness | Simulated, small RNA reads |
-| 07 | [Differential expression](notebooks/07_differential_expression.py) | Size factors, NB regression, shrinkage, GSEA, NNLS | Airway RNA-seq, GEUVADIS, PBMC |
-| 08 | [Isoforms and splicing](notebooks/08_isoforms_splicing.py) | EM, splice graph you edit, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
-| 09 | [Single cell and spatial](notebooks/09_single_cell_spatial.py) | Graph clustering, pseudobulk, velocity ODEs, Moran's I | PBMC 3k, mouse pancreas |
-| 10 | [ChIP-seq and motifs](notebooks/10_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM, IDR, normalisation traps | CTCF ChIP-seq |
-| 11 | [ATAC-seq](notebooks/11_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias, differential accessibility from raw reads | Yeast ATAC-seq, osmotic stress |
-| 12 | [Methylation](notebooks/12_methylation.py) | Beta-binomial, smoothing | RRBS |
-| 13 | [Hi-C](notebooks/13_hic.py) | ICE, contact decay, eigenvectors, insulation | Neurons; ES cells with and without CTCF |
-| 14 | [APEX-seq, CLIP, structure](notebooks/14_apexseq_clip_structure.py) | Reaction-diffusion, moderated t, partition function | Simulated APEX-seq, PCBP1 eCLIP |
-| 15 | [Transcription to translation](notebooks/15_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
-| 16 | [Screens, eQTL, multi-omics](notebooks/16_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
-| 17 | [Can you trust it?](notebooks/17_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
-| 18 | [Public data APIs](notebooks/18_public_data_apis.py) | Requests, coordinates, paging, structures | ENA, NCBI, UCSC, UniProt, GTEx, PDB, PRIDE, MetaboLights (fetched on first use) |
-| 19 | [Variant interpretation](notebooks/19_variant_interpretation.py) | Codons, HGVS, NMD, conservation, Bayes for evidence, frequency bound | ClinVar records and structure of HBB |
-| 20 | [Single-cell clean-up](notebooks/20_single_cell_cleanup.py) | Poisson doublet rate, simulated doublets, mixture model for ambient RNA | PBMC 3k (contamination simulated) |
-| 21 | [Proteomics](notebooks/21_proteomics.py) | Masses, digestion, b and y ions, target-decoy FDR, moderated t | BSA LC-MS/MS run, CPTAC spike-in |
-| 22 | [Metabolomics](notebooks/22_metabolomics.py) | Formulas from mass, adducts, QC RSD, PQN, batch correction, pseudoreplication | LC-MS run, MTBLS79 (cow and sheep heart) |
-| 23 | [Multi-omics](notebooks/23_multi_omics.py) | RV coefficient, MFA, confounded correlation, leakage, interaction | Breast tumours (TCGA subset), nutrimouse |
-| 24 | [Design and power](notebooks/24_design_and_power.py) | Non-central t, depth against replicates, variance components, pairing, randomised blocks, winner's curse | Airway RNA-seq, simulation |
-| 25 | [Fine-mapping and colocalisation](notebooks/25_finemapping_colocalisation.py) | Approximate Bayes factors, credible sets and their coverage, conditional analysis, coloc | GEUVADIS eQTLs; second trait simulated |
-| 26 | [Structural variants](notebooks/26_structural_variants.py) | Read-pair signatures, reciprocal overlap, gene and enhancer content, reading-frame rule | ClinVar SVs at the β-globin cluster |
-| 27 | [Pseudotime](notebooks/27_pseudotime.py) | Neighbour graphs, shortest paths, root choice, cell-cycle confounding, branches | Mouse pancreas development |
-| 28 | [Long-read isoforms](notebooks/28_long_read_isoforms.py) | N50, intron chains, known / fragment / novel, truncation, EM | Nanopore direct RNA and cDNA, chromosome 22 |
-| 29 | [Proteomics II](notebooks/29_proteomics_ptm_tmt_dia.py) | Search-space growth, site-determining ions, ratio compression, precursor purity, co-elution | A real MS1 scan; simulated spectra |
-| 30 | [LC-MS features](notebooks/30_lcms_features.py) | Mass traces, peak width and area, comparison with OpenMS, RANSAC alignment | Two LC-MS runs with OpenMS feature lists |
-| 31 | [Reproducible workflows](notebooks/31_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
-| 32 | [Several causal variants, polygenic scores, Mendelian randomisation](notebooks/32_susie_scores_mr.py) | Sum of single effects, credible sets with purity, clumping and ridge scores out of sample and across populations, Wald ratio | GEUVADIS genotypes and expression |
-| 33 | [CITE-seq and the integration of batches](notebooks/33_cite_seq_integration.py) | Antibody tags against RNA, centred log-ratio, gating, mixing and purity, mutual nearest neighbours | Two 10x runs of blood cells with 14 shared antibodies |
-| 34 | [Protein inference](notebooks/34_protein_inference.py) | Shared peptides, protein groups, parsimony, error rate at the protein level, summarising peptides | CPTAC study 6 peptide table with decoys and spiked proteins |
-| 35 | [Spatial deconvolution](notebooks/35_spatial_deconvolution.py) | Mixture model per bead, least squares against a Poisson fit, accuracy against depth, a reference that lacks the tissue's cell types | Slide-seq beads (cerebellum) and a single-cell reference (hippocampus) |
-| 36 | [The gut microbiome](notebooks/36_microbiome.py) | Compositions, Shannon diversity, Bray-Curtis and principal coordinates, PERMANOVA with the person as the unit, per-species tests on log-ratios | HMP2: 1,595 stool samples from 130 people with and without inflammatory bowel disease |
-| 37 | [Immune repertoires](notebooks/37_immune_repertoires.py) | Clonality and Hill numbers, rarefaction, public receptors and convergent recombination, a disease comparison confounded with the sequencing lane, predicting a receptor's target from sequence distance | T-cell receptor repertoires of 12 people; 1,924 paired receptors of known epitope from 78 mice |
-| 38 | [Cell-cell communication](notebooks/38_cell_communication.py) | Ligand-receptor scores and the label-shuffle test, a random-pair control showing what the p-value means, agreement between two donors, receptor RNA against surface protein | Two CITE-seq blood runs; the CellPhoneDB v5 interaction table |
-| 39 | [Perturb-seq](notebooks/39_perturb_seq.py) | Assigning guides to cells, on-target RNA, testing the test on non-targeting guides, agreement between guides, a pathway recovered from knockout profiles, escaper cells and diluted effects | CRISPR knockout screen in THP-1 cells with single-cell readout (Papalexi et al. 2021, sceptre example data) |
-| 40 | [Linking peaks to genes](notebooks/40_linking_peaks_to_genes.py) | Accessibility and expression in the same samples, promoter and distal correlations, why related samples break the textbook p-value, an empirical null, false links by distance, nearest gene against best-correlated gene | ATAC-seq (451,283 peaks) and RNA-seq of 16 sorted human blood cell types (Corces et al. 2016) |
-| 41 | [Survival analysis](notebooks/41_survival_analysis.py) | Censoring and Kaplan-Meier, log-rank test, Cox regression, the best-cut-off trap, a 76-gene signature judged by cross-validation, effects that change over follow-up | Breast cancer series with time to metastasis (Desmedt et al. 2007) |
-| 42 | [Chemoinformatics](notebooks/42_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
+| 03 | [Design and power](notebooks/03_design_and_power.py) | Non-central t, depth against replicates, variance components, pairing, randomised blocks, winner's curse | Airway RNA-seq, simulation |
+| 04 | [Public data APIs](notebooks/04_public_data_apis.py) | Requests, coordinates, paging, structures | ENA, NCBI, UCSC, UniProt, GTEx, PDB, PRIDE, MetaboLights (fetched on first use) |
+| 05 | [Reproducible workflows](notebooks/05_reproducible_workflows.py) | Dependency graphs, staleness, checksums, cache keys, lock files, a real Snakefile | This repository |
+
+### DNA and genetic variation
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 06 | [Variants](notebooks/06_variants.py) | Bayesian genotyping, power, EM for clones | NA12878 with Genome in a Bottle truth |
+| 07 | [Copy number, SVs, signatures](notebooks/07_copy_number_sv_signatures.py) | Hidden Markov model, clickable purity-ploidy map, likelihood ratio, NMF | Tumour exome, synthetic signatures |
+| 08 | [Variant interpretation](notebooks/08_variant_interpretation.py) | Codons, HGVS, NMD, conservation, Bayes for evidence, frequency bound | ClinVar records and structure of HBB |
+| 09 | [Structural variants](notebooks/09_structural_variants.py) | Read-pair signatures, reciprocal overlap, gene and enhancer content, reading-frame rule | ClinVar SVs at the β-globin cluster |
+| 10 | [Populations, assembly, metagenomics](notebooks/10_populations_assembly_metagenomics.py) | Hardy-Weinberg, PCA on points you draw, LD, GWAS, de Bruijn graphs | GEUVADIS genotypes |
+| 11 | [Fine-mapping and colocalisation](notebooks/11_finemapping_colocalisation.py) | Approximate Bayes factors, credible sets and their coverage, conditional analysis, coloc | GEUVADIS eQTLs; second trait simulated |
+| 12 | [Several causal variants, polygenic scores, Mendelian randomisation](notebooks/12_susie_scores_mr.py) | Sum of single effects, credible sets with purity, clumping and ridge scores out of sample and across populations, Wald ratio | GEUVADIS genotypes and expression |
+| 13 | [Heritability](notebooks/13_heritability.py) | Variance components and relatedness between strangers, Haseman-Elston regression and maximum likelihood, a shuffled control, ancestry faking heritability, why sample size matters, LD score regression | Cis-heritability of 301 genes on chromosome 18 (GEUVADIS); simulated traits on the real genotypes for LD score regression |
+| 14 | [Can you trust it?](notebooks/14_can_you_trust_it.py) | Downsampling, strand odds ratios, variance inflation, match scores | NA12878, airway, yeast RNA-seq, GEUVADIS |
+
+### RNA
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 15 | [RNA library prep](notebooks/15_library_prep.py) | Coverage bias, CPM and TPM, spike-ins, strandedness | Simulated, small RNA reads |
+| 16 | [Differential expression](notebooks/16_differential_expression.py) | Size factors, NB regression, shrinkage, GSEA, NNLS | Airway RNA-seq, GEUVADIS, PBMC |
+| 17 | [Isoforms and splicing](notebooks/17_isoforms_splicing.py) | EM, splice graph you edit, PSI posterior, beta-binomial test for differential splicing | Human chrX RNA-seq |
+| 18 | [Single cell and spatial](notebooks/18_single_cell_spatial.py) | Graph clustering, pseudobulk, velocity ODEs, Moran's I | PBMC 3k, mouse pancreas |
+| 19 | [APEX-seq, CLIP, structure](notebooks/19_apexseq_clip_structure.py) | Reaction-diffusion, moderated t, partition function | Simulated APEX-seq, PCBP1 eCLIP |
+| 20 | [Transcription to translation](notebooks/20_transcription_translation_turnover.py) | Traffic flow, read-through past genes and stop codons, binomial mixture, decay kinetics, Fourier | SLAM-seq, Ribo-seq |
+| 21 | [Long-read isoforms](notebooks/21_long_read_isoforms.py) | N50, intron chains, known / fragment / novel, truncation, EM | Nanopore direct RNA and cDNA, chromosome 22 |
+
+### Chromatin and regulation
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 22 | [ChIP-seq and motifs](notebooks/22_chipseq_motifs.py) | Cross-correlation, local Poisson, motif EM, IDR, normalisation traps | CTCF ChIP-seq |
+| 23 | [ATAC-seq](notebooks/23_atac_nucleosomes.py) | Fragment sizes, V-plots, Tn5 bias, differential accessibility from raw reads | Yeast ATAC-seq, osmotic stress |
+| 24 | [Methylation](notebooks/24_methylation.py) | Beta-binomial, smoothing | RRBS |
+| 25 | [Hi-C](notebooks/25_hic.py) | ICE, contact decay, eigenvectors, insulation | Neurons; ES cells with and without CTCF |
+| 26 | [Linking peaks to genes](notebooks/26_linking_peaks_to_genes.py) | Accessibility and expression in the same samples, promoter and distal correlations, why related samples break the textbook p-value, an empirical null, false links by distance, nearest gene against best-correlated gene | ATAC-seq (451,283 peaks) and RNA-seq of 16 sorted human blood cell types (Corces et al. 2016) |
+| 27 | [Chromatin states](notebooks/27_chromatin_states.py) | Combinations of histone marks, a hidden Markov model with on/off emissions fitted by Baum-Welch, naming states by enrichment, what transitions add, two cell types compared, how many states and how stable | ENCODE marks on chromosome 11 in GM12878 and K562 (ChromHMM sample data) |
+
+### Single cell and spatial
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 28 | [Single-cell clean-up](notebooks/28_single_cell_cleanup.py) | Poisson doublet rate, simulated doublets, mixture model for ambient RNA | PBMC 3k (contamination simulated) |
+| 29 | [Pseudotime](notebooks/29_pseudotime.py) | Neighbour graphs, shortest paths, root choice, cell-cycle confounding, branches | Mouse pancreas development |
+| 30 | [CITE-seq and the integration of batches](notebooks/30_cite_seq_integration.py) | Antibody tags against RNA, centred log-ratio, gating, mixing and purity, mutual nearest neighbours | Two 10x runs of blood cells with 14 shared antibodies |
+| 31 | [Spatial deconvolution](notebooks/31_spatial_deconvolution.py) | Mixture model per bead, least squares against a Poisson fit, accuracy against depth, a reference that lacks the tissue's cell types | Slide-seq beads (cerebellum) and a single-cell reference (hippocampus) |
+| 32 | [Immune repertoires](notebooks/32_immune_repertoires.py) | Clonality and Hill numbers, rarefaction, public receptors and convergent recombination, a disease comparison confounded with the sequencing lane, predicting a receptor's target from sequence distance | T-cell receptor repertoires of 12 people; 1,924 paired receptors of known epitope from 78 mice |
+| 33 | [Cell-cell communication](notebooks/33_cell_communication.py) | Ligand-receptor scores and the label-shuffle test, a random-pair control showing what the p-value means, agreement between two donors, receptor RNA against surface protein | Two CITE-seq blood runs; the CellPhoneDB v5 interaction table |
+| 34 | [Perturb-seq](notebooks/34_perturb_seq.py) | Assigning guides to cells, on-target RNA, testing the test on non-targeting guides, agreement between guides, a pathway recovered from knockout profiles, escaper cells and diluted effects | CRISPR knockout screen in THP-1 cells with single-cell readout (Papalexi et al. 2021, sceptre example data) |
+
+### Proteins, metabolites and microbes
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 35 | [Proteomics](notebooks/35_proteomics.py) | Masses, digestion, b and y ions, target-decoy FDR, moderated t | BSA LC-MS/MS run, CPTAC spike-in |
+| 36 | [Proteomics II](notebooks/36_proteomics_ptm_tmt_dia.py) | Search-space growth, site-determining ions, ratio compression, precursor purity, co-elution | A real MS1 scan; simulated spectra |
+| 37 | [Protein inference](notebooks/37_protein_inference.py) | Shared peptides, protein groups, parsimony, error rate at the protein level, summarising peptides | CPTAC study 6 peptide table with decoys and spiked proteins |
+| 38 | [Metabolomics](notebooks/38_metabolomics.py) | Formulas from mass, adducts, QC RSD, PQN, batch correction, pseudoreplication | LC-MS run, MTBLS79 (cow and sheep heart) |
+| 39 | [LC-MS features](notebooks/39_lcms_features.py) | Mass traces, peak width and area, comparison with OpenMS, RANSAC alignment | Two LC-MS runs with OpenMS feature lists |
+| 40 | [The gut microbiome](notebooks/40_microbiome.py) | Compositions, Shannon diversity, Bray-Curtis and principal coordinates, PERMANOVA with the person as the unit, per-species tests on log-ratios | HMP2: 1,595 stool samples from 130 people with and without inflammatory bowel disease |
+
+### Integration and networks
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 41 | [Screens, eQTL, multi-omics](notebooks/41_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
+| 42 | [Multi-omics](notebooks/42_multi_omics.py) | RV coefficient, MFA, confounded correlation, leakage, interaction | Breast tumours (TCGA subset), nutrimouse |
 | 43 | [Co-expression networks](notebooks/43_coexpression_networks.py) | Gene-gene correlation against chance, known complexes as a yardstick, what removing broad components gains and destroys, soft thresholds and topological overlap, modules and their stability | GEUVADIS expression, 445 lymphoblastoid cell lines |
-| 44 | [Chromatin states](notebooks/44_chromatin_states.py) | Combinations of histone marks, a hidden Markov model with on/off emissions fitted by Baum-Welch, naming states by enrichment, what transitions add, two cell types compared, how many states and how stable | ENCODE marks on chromosome 11 in GM12878 and K562 (ChromHMM sample data) |
-| 45 | [Heritability](notebooks/45_heritability.py) | Variance components and relatedness between strangers, Haseman-Elston regression and maximum likelihood, a shuffled control, ancestry faking heritability, why sample size matters, LD score regression | Cis-heritability of 301 genes on chromosome 18 (GEUVADIS); simulated traits on the real genotypes for LD score regression |
-| 46 | [Diagnostic tests](notebooks/46_diagnostic_tests.py) | Thresholds, ROC curves, bootstrap intervals and paired comparison of markers, optimism of a chosen threshold, predictive values and prevalence, calibration in new patients, overfitting, decision curves | S100B and NDKA after brain haemorrhage (Turck et al. 2010); diabetes in Pima women (Smith et al. 1988) |
-| 47 | [Trials and subgroups](notebooks/47_trials_and_subgroups.py) | What randomisation buys, absolute and relative effects, re-randomisation test, forest plot of subgroups, interaction tests, how often chance produces a subgroup finding, baseline risk, predictive biomarkers | Randomised trial of indomethacin to prevent pancreatitis after ERCP (Elmunzer et al. 2012) |
+
+### Clinical and chemical
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
+| 44 | [Survival analysis](notebooks/44_survival_analysis.py) | Censoring and Kaplan-Meier, log-rank test, Cox regression, the best-cut-off trap, a 76-gene signature judged by cross-validation, effects that change over follow-up | Breast cancer series with time to metastasis (Desmedt et al. 2007) |
+| 45 | [Diagnostic tests](notebooks/45_diagnostic_tests.py) | Thresholds, ROC curves, bootstrap intervals and paired comparison of markers, optimism of a chosen threshold, predictive values and prevalence, calibration in new patients, overfitting, decision curves | S100B and NDKA after brain haemorrhage (Turck et al. 2010); diabetes in Pima women (Smith et al. 1988) |
+| 46 | [Trials and subgroups](notebooks/46_trials_and_subgroups.py) | What randomisation buys, absolute and relative effects, re-randomisation test, forest plot of subgroups, interaction tests, how often chance produces a subgroup finding, baseline risk, predictive biomarkers | Randomised trial of indomethacin to prevent pancreatitis after ERCP (Elmunzer et al. 2012) |
+| 47 | [Chemoinformatics](notebooks/47_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
 | 48 | [Virtual screening](notebooks/48_virtual_screening.py) | Ranking a library by similarity or by a model, enrichment and BEDROC against AUC, how much the query set matters, discoveries counted by scaffold, turning a ranking into a testing budget | MUV screens (Rohrer and Baumann 2009) and Tox21 assays |
 
 ## Algorithms: the textbook track
@@ -121,7 +161,7 @@ pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
 
 ## Graded projects
 
-Notebooks 01 to 31 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
+Notebooks 01 to 48 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
 against a reference on several inputs. The larger tasks are graded on real data or against a known truth (ClinVar's own
 annotations, published cell types, planted doublets, spiked-in proteins, simulated effects) rather than against one "right"
 implementation, so a different but sound method earns full marks.
@@ -130,51 +170,51 @@ implementation, so a different but sound method earns full marks.
 |---|---|---|
 | P01 A small statistics toolkit | Negative binomial, dispersion by maximum likelihood, Benjamini-Hochberg, Bayes' rule | Simulated counts with known dispersion |
 | P02 Reads, alignment and molecules | Phred, Smith-Waterman score, UMI molecules, library size | Reference on random sequences |
-| P03 Genotypes from reads | Genotype likelihoods and posteriors, detection power, Ts/Tv | Genome in a Bottle calls |
-| P04 Copy number and signatures | Purity formulas and their inverse, signature exposures | Simulated tumours with known exposures |
-| P05 Population genetics | Allele frequency, Hardy-Weinberg, LD, PCA | 445 GEUVADIS genotypes: separation of populations |
-| P06 Units of expression | CPM, TPM, FPKM, spike-in slope | Reference on random counts |
-| P07 Differential expression | Size factors, dispersion, a test for every gene, enrichment score | Simulation: true and false discoveries |
-| P08 Isoforms and splicing | EM for shared reads, TPM, PSI and its interval | Simulated reads with known shares |
-| P09 Single cells | Normalise, pseudobulk, Moran's I, clustering | Agreement with published cell types (PBMC 3k) |
-| P10 Peaks and motifs | Poisson enrichment, local background, log-odds matrix, motif scan | Planted motif sites |
-| P11 ATAC-seq quality | Tn5 shift, fragment classes, TSS enrichment, fraction in peaks | Reference on simulated fragments |
-| P12 Methylation | Bisulfite conversion, CpG calls, beta-binomial, a replicate-aware test | Simulation: false positive rate and power |
-| P13 Hi-C contact maps | Distance decay, observed/expected, ICE, compartments, insulation | Simulated maps with known bias and compartments |
-| P14 Enrichment, crosslinks and base pairs | Log enrichment, crosslink sites, binomial test, Nussinov folding | Reference; folding checked by exhaustive search |
-| P15 Turnover and translation | Half-life, labelling fraction, three-base periodicity, translation efficiency | Reference on simulated series |
-| P16 Screens and eQTLs | Guide fold changes, gene scores, regression test, permutation p, allelic imbalance | Reference; regression checked against statsmodels |
-| P17 Can you trust it? | Binomial thinning, Gini coefficient, strand bias, variance inflation | Statistical properties of your downsampling |
-| P18 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Answers of six services, fetched on first use |
-| P19 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on its HBB variants (about 1,450) |
-| P20 Clean a single-cell dataset | Doublet simulation and score, ambient estimate and removal | Planted doublets and added soup in real cells |
-| P21 Identify and quantify proteins | Peptide mass, digestion, fragments, matching, FDR threshold, spike-in analysis | Real spectra; spiked proteins found and yeast proteins wrongly called |
-| P22 Quality control in metabolomics | ppm, adducts, carbon count, RSD, PQN, batch correction, per-animal test | QC precision reached on 172 real runs |
-| P23 Integrate omics layers | Block scaling, RV, joint factors, leak-free cross-validation, two-way ANOVA | Subtype separation; chance accuracy on shuffled labels |
-| P24 Design and power | Power, sample size, variance of a mean, RNA-seq power, randomised blocks | statsmodels; balance and randomness of your layout |
-| P25 Fine-mapping and colocalisation | Marginal effects, Bayes factors, posterior probabilities, credible sets, coloc | Coverage of your credible sets in simulations on real genotypes |
-| P26 Structural variants | Read-pair signature, reciprocal overlap, genes hit, exon-deletion frame, fusion frame | Real ClinVar variants and a real gene model |
-| P27 Pseudotime | Neighbour graph, graph distance, pseudotime, gene trends | Agreement with the known stages of pancreas development |
-| P28 Long-read isoforms | Introns from CIGAR, N50, chain classification, compatible transcripts, snapping | Real nanopore alignments |
-| P29 Modifications, labels, mixed spectra | Modified forms, site-determining ions, localisation score, precursor purity, ratio compression, isotope correction | A real MS1 scan; reference |
-| P30 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
-| P31 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
-| P32 Beyond one causal variant | Single-effect regression, sum of single effects, clumping, ridge, Wald ratio, inverse-variance weighting | Planted causal variants on real genotypes |
-| P33 Proteins on the cell surface, and two batches | Centred log-ratio, mixing, purity, mutual nearest neighbours, correction | Two real runs: mixing must rise while protein-defined types stay apart |
-| P34 Which proteins were in the sample? | Unique peptides, protein groups, parsimony, protein error rate, protein ratio | Real peptide table: any cover no larger than the greedy one |
-| P35 What is in each spot? | Reference profiles, least squares, Poisson fit by EM, spatial coherence | Beads of known content made from real cells |
-| P36 A microbiome study, done carefully | Shannon, Bray-Curtis, principal coordinates, centred log-ratio, pseudo-F, permutation test between people | Simulated null studies: the test must not find effects that are not there |
-| P37 Reading an immune repertoire | Hill numbers, rarefaction by formula, Morisita-Horn overlap, edit distance, nearest neighbour from another animal | Real repertoires of 12 people; receptors of known target from 78 mice |
-| P38 Scoring who talks to whom | Means per cell type, complexes by their scarcest subunit, ligand-receptor scores, the label-shuffle test, Jaccard index | Blood cells of two donors with protein-gated cell types; CellPhoneDB pairs |
-| P39 Reading a Perturb-seq screen | Guide assignment, normalisation, calibration on non-targeting guides, effect profiles, a pathway score for single cells | Real CRISPR knockout screen, 20,729 cells (Papalexi et al. 2021) |
-| P40 Linking regulatory elements to genes | Counts per million, nearest start site, row-wise correlation, empirical p-values, share of false links | Matched ATAC-seq and RNA-seq of 16 sorted blood cell types |
-| P41 Survival analysis with omics predictors | Kaplan-Meier, log-rank test, Cox partial likelihood, concordance index, the cut-point search | 198 breast cancer patients with follow-up, clinical variables and 76 genes |
-| P42 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
+| P03 Design and power | Power, sample size, variance of a mean, RNA-seq power, randomised blocks | statsmodels; balance and randomness of your layout |
+| P04 From an accession to data | Request builder, table and JSON readers, coordinate conversion, residues near the haem iron | Answers of six services, fetched on first use |
+| P05 A workflow engine in miniature | Run order, staleness, file checksum, cache key | Properties of your answers on two pipelines |
+| P06 Genotypes from reads | Genotype likelihoods and posteriors, detection power, Ts/Tv | Genome in a Bottle calls |
+| P07 Copy number and signatures | Purity formulas and their inverse, signature exposures | Simulated tumours with known exposures |
+| P08 What does this variant do? | Coding sequence, coding position, consequence, protein change, frame | Agreement with ClinVar on its HBB variants (about 1,450) |
+| P09 Structural variants | Read-pair signature, reciprocal overlap, genes hit, exon-deletion frame, fusion frame | Real ClinVar variants and a real gene model |
+| P10 Population genetics | Allele frequency, Hardy-Weinberg, LD, PCA | 445 GEUVADIS genotypes: separation of populations |
+| P11 Fine-mapping and colocalisation | Marginal effects, Bayes factors, posterior probabilities, credible sets, coloc | Coverage of your credible sets in simulations on real genotypes |
+| P12 Beyond one causal variant | Single-effect regression, sum of single effects, clumping, ridge, Wald ratio, inverse-variance weighting | Planted causal variants on real genotypes |
+| P13 Estimating heritability | Relatedness matrix, Haseman-Elston regression, maximum likelihood on a grid, LD scores, LD score regression | Genotypes and expression of chromosome 18 in 445 people (GEUVADIS) |
+| P14 Can you trust it? | Binomial thinning, Gini coefficient, strand bias, variance inflation | Statistical properties of your downsampling |
+| P15 Units of expression | CPM, TPM, FPKM, spike-in slope | Reference on random counts |
+| P16 Differential expression | Size factors, dispersion, a test for every gene, enrichment score | Simulation: true and false discoveries |
+| P17 Isoforms and splicing | EM for shared reads, TPM, PSI and its interval | Simulated reads with known shares |
+| P18 Single cells | Normalise, pseudobulk, Moran's I, clustering | Agreement with published cell types (PBMC 3k) |
+| P19 Enrichment, crosslinks and base pairs | Log enrichment, crosslink sites, binomial test, Nussinov folding | Reference; folding checked by exhaustive search |
+| P20 Turnover and translation | Half-life, labelling fraction, three-base periodicity, translation efficiency | Reference on simulated series |
+| P21 Long-read isoforms | Introns from CIGAR, N50, chain classification, compatible transcripts, snapping | Real nanopore alignments |
+| P22 Peaks and motifs | Poisson enrichment, local background, log-odds matrix, motif scan | Planted motif sites |
+| P23 ATAC-seq quality | Tn5 shift, fragment classes, TSS enrichment, fraction in peaks | Reference on simulated fragments |
+| P24 Methylation | Bisulfite conversion, CpG calls, beta-binomial, a replicate-aware test | Simulation: false positive rate and power |
+| P25 Hi-C contact maps | Distance decay, observed/expected, ICE, compartments, insulation | Simulated maps with known bias and compartments |
+| P26 Linking regulatory elements to genes | Counts per million, nearest start site, row-wise correlation, empirical p-values, share of false links | Matched ATAC-seq and RNA-seq of 16 sorted blood cell types |
+| P27 Segmenting the genome into chromatin states | Emission log-probabilities, forward pass, Viterbi path, enrichment of states at features, run length | Nine chromatin marks on chromosome 11 in two cell lines (ENCODE) |
+| P28 Clean a single-cell dataset | Doublet simulation and score, ambient estimate and removal | Planted doublets and added soup in real cells |
+| P29 Pseudotime | Neighbour graph, graph distance, pseudotime, gene trends | Agreement with the known stages of pancreas development |
+| P30 Proteins on the cell surface, and two batches | Centred log-ratio, mixing, purity, mutual nearest neighbours, correction | Two real runs: mixing must rise while protein-defined types stay apart |
+| P31 What is in each spot? | Reference profiles, least squares, Poisson fit by EM, spatial coherence | Beads of known content made from real cells |
+| P32 Reading an immune repertoire | Hill numbers, rarefaction by formula, Morisita-Horn overlap, edit distance, nearest neighbour from another animal | Real repertoires of 12 people; receptors of known target from 78 mice |
+| P33 Scoring who talks to whom | Means per cell type, complexes by their scarcest subunit, ligand-receptor scores, the label-shuffle test, Jaccard index | Blood cells of two donors with protein-gated cell types; CellPhoneDB pairs |
+| P34 Reading a Perturb-seq screen | Guide assignment, normalisation, calibration on non-targeting guides, effect profiles, a pathway score for single cells | Real CRISPR knockout screen, 20,729 cells (Papalexi et al. 2021) |
+| P35 Identify and quantify proteins | Peptide mass, digestion, fragments, matching, FDR threshold, spike-in analysis | Real spectra; spiked proteins found and yeast proteins wrongly called |
+| P36 Modifications, labels, mixed spectra | Modified forms, site-determining ions, localisation score, precursor purity, ratio compression, isotope correction | A real MS1 scan; reference |
+| P37 Which proteins were in the sample? | Unique peptides, protein groups, parsimony, protein error rate, protein ratio | Real peptide table: any cover no larger than the greedy one |
+| P38 Quality control in metabolomics | ppm, adducts, carbon count, RSD, PQN, batch correction, per-animal test | QC precision reached on 172 real runs |
+| P39 LC-MS features | Chromatogram, peak bounds, area, feature finder, robust alignment | Recall of OpenMS's features; recovery of a known warp |
+| P40 A microbiome study, done carefully | Shannon, Bray-Curtis, principal coordinates, centred log-ratio, pseudo-F, permutation test between people | Simulated null studies: the test must not find effects that are not there |
+| P41 Screens and eQTLs | Guide fold changes, gene scores, regression test, permutation p, allelic imbalance | Reference; regression checked against statsmodels |
+| P42 Integrate omics layers | Block scaling, RV, joint factors, leak-free cross-validation, two-way ANOVA | Subtype separation; chance accuracy on shuffled labels |
 | P43 Building a co-expression network | Correlation matrix, removing principal components, AUROC by ranks, soft-threshold adjacency, topological overlap, module eigengene | Expression of 2,673 genes in 445 cell lines (GEUVADIS) |
-| P44 Segmenting the genome into chromatin states | Emission log-probabilities, forward pass, Viterbi path, enrichment of states at features, run length | Nine chromatin marks on chromosome 11 in two cell lines (ENCODE) |
-| P45 Estimating heritability | Relatedness matrix, Haseman-Elston regression, maximum likelihood on a grid, LD scores, LD score regression | Genotypes and expression of chromosome 18 in 445 people (GEUVADIS) |
-| P46 Is this test any good? | Sensitivity and specificity, ROC curve and AUC, predictive values, calibration table, prevalence shift, net benefit | Blood biomarkers in 113 patients; a diabetes model developed in 200 women and validated in 332 |
-| P47 Reading a randomised trial | Risk difference, relative risk with interval, standardised difference, interaction test, Holm correction | Indomethacin against placebo in 602 patients (Elmunzer et al. 2012) |
+| P44 Survival analysis with omics predictors | Kaplan-Meier, log-rank test, Cox partial likelihood, concordance index, the cut-point search | 198 breast cancer patients with follow-up, clinical variables and 76 genes |
+| P45 Is this test any good? | Sensitivity and specificity, ROC curve and AUC, predictive values, calibration table, prevalence shift, net benefit | Blood biomarkers in 113 patients; a diabetes model developed in 200 women and validated in 332 |
+| P46 Reading a randomised trial | Risk difference, relative risk with interval, standardised difference, interaction test, Holm correction | Indomethacin against placebo in 602 patients (Elmunzer et al. 2012) |
+| P47 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
 | P48 Ranking a compound library | Enrichment factor, similarity search, hit curve, BEDROC, scaffold counts, and a scoring function graded on a real screen | MUV and Tox21 screens with 30 actives among 15,000 molecules |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
@@ -191,8 +231,8 @@ implementation, so a different but sound method earns full marks.
 Work in the panel at the end of the notebook, or in your own editor:
 
 ```bash
-pixi run project P21        # writes solutions/P21.py with empty functions and prints the brief
-pixi run grade P21          # runs the checks and prints marks and feedback per function
+pixi run project P35        # writes solutions/P35.py with empty functions and prints the brief
+pixi run grade P35          # runs the checks and prints marks and feedback per function
 ```
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
@@ -213,19 +253,19 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 
 ## Good to know
 
-- **APEX-seq uses simulated data by default.** Notebook 14 can also download the counts of Fazal et al. 2019 (GSE116008) from
+- **APEX-seq uses simulated data by default.** Notebook 19 can also download the counts of Fazal et al. 2019 (GSE116008) from
   NCBI GEO, and you then pick the sample columns. That download path is **untested**, because GEO was not reachable when this
   repository was built.
 - **Results are pinned.** `pixi run snapshot` runs every notebook and compares the values each one computes, and the numbers in
   the sentences built from them, with those recorded in `tests/snapshots/`. A difference means data or code changed what a
   notebook says. After an intended change, record again with `pixi run snapshot --update`. Recorded on Linux.
 - Open items are listed in [TODO.md](TODO.md).
-- **Notebooks 18, 19 and 26 ask web services.** Each answer is fetched on first use and kept in `data/api_cache/`; nothing is
+- **Notebooks 04, 08 and 09 ask web services.** Each answer is fetched on first use and kept in `data/api_cache/`; nothing is
   stored in the repository. Later runs use the saved copies. Databases are updated, so counts can drift between downloads.
   Every service answered as expected from an ordinary network in December 2026; the CELLxGENE example is the only one not checked.
   `pixi run test-live` asks every one of these services for real from your machine, one small request each, and prints which
   calls work. Add names to check only some, such as `pixi run test-live ucsc ensembl gnomad`.
-- **Notebook 20 uses both simulated and real droplets.** Ambient RNA and empty droplets are first simulated on top of real cells, where the truth is known, and then examined in a real raw 10x matrix (a 130 MB download).
+- **Notebook 28 uses both simulated and real droplets.** Ambient RNA and empty droplets are first simulated on top of real cells, where the truth is known, and then examined in a real raw 10x matrix (a 130 MB download).
 - Data come from public sources (mostly GitHub repositories pinned to exact commits, and 10x Genomics for one raw matrix) and are checked by checksum. They are cached in `data/`,
   which git ignores. Set the environment variable `SEQLAB_DATA` to keep them elsewhere. Nothing in `data/` is committed: git keeps only the placeholder `data/.gitkeep`. A file that is already there is never fetched again. `pixi run test-data` asks every source for the first kilobyte of its file and reports each as ok, gone, changed or unreachable; the test suite does the same and fails when a source reports a file gone or changed. `pixi run mirror build DIR` makes a second copy with checksums; set `SEQLAB_MIRROR` to that folder (or to a web address serving it) and it is used whenever a source fails. The data belong to their authors: see
   the `source` column in `src/seqlab/datasets.csv`.

@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from .. import data
-from . import p42
+from . import p47
 from .core import cases, project, threshold
 
 P = project("P48", "Ranking a compound library",
@@ -23,9 +23,9 @@ def load_assay(assay="MUV-846"):
     if not cache.exists():
         table = pd.read_csv(data.fetch("muv_screens" if assay.startswith("MUV") else "tox21_screens")); d = table[table[assay].notna()].reset_index(drop=True)
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p42.molecule(s) is not None]
+            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p47.molecule(s) is not None]
         smiles = [d.smiles[i] for i in keep]
-        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p42.fingerprints(smiles), scaffold=p42.scaffolds(smiles))
+        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p47.fingerprints(smiles), scaffold=p47.scaffolds(smiles))
     z = np.load(cache, allow_pickle=False); return dict(smiles=z["smiles"].astype(str), active=z["active"].astype(int), fingerprints=z["fingerprints"], scaffold=z["scaffold"].astype(str), assay=assay)
 
 
@@ -73,10 +73,10 @@ def enrichment(score, active, fraction=0.01):
 
 @P.task(3, "The ranking a chemist would start from: score every molecule by its **largest** Tanimoto similarity to any of the query molecules. `F` is the library's fingerprints and `queries` the fingerprints of the known actives. "
            "Return one score per library molecule.",
-        "p42.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
+        "p47.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
         cases(lambda F, q: similarity_search(F, q), lambda: [(lambda r: (r.integers(0, 2, (60, 128)).astype(np.uint8), r.integers(0, 2, (4, 128)).astype(np.uint8)))(np.random.default_rng(0)), (lambda r: (r.integers(0, 2, (30, 64)).astype(np.uint8), r.integers(0, 2, (1, 64)).astype(np.uint8)))(np.random.default_rng(1))], label=lambda a: f"{len(a[0])} molecules, {len(a[1])} queries"))
 def similarity_search(F, queries):
-    return p42.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
+    return p47.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
 
 
 def _ranked(seed, n=3000, rate=0.01):

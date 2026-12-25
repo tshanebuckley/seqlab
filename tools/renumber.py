@@ -33,6 +33,8 @@ def rules(m):
         ("form/view", re.compile(rf'\b(form|view)({o})\b'), 2, False),
         ("module import", re.compile(rf'(?<=[ ,.(])(p)({o})\b(?=[ ,)\n:])'), 2, True),
         ("module use", re.compile(rf'\b(p)({o})(\.[A-Za-z_])'), 2, True),
+        ("test pair", re.compile(rf'(\(")({o})(", "[a-z_]+"\))'), 2, False),
+        ("test helper", re.compile(rf'(\b(?:defs|notebook|source)\(")({o})("\))'), 2, False),
         ("test name", re.compile(rf'(test_notebook_)({o})(_)'), 2, False),
         ("analyses row", re.compile(rf'(, ")({o})(", ")'), 2, False),
         ("mermaid node", re.compile(rf'(\bN)({o})\b'), 2, True),

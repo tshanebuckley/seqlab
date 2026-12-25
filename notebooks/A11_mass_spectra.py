@@ -250,7 +250,7 @@ def _(
     _cross = next((int(r.threshold) for r in dictionary_curve.itertuples() if getattr(r, "_2") < 1), None)
     mo.vstack([_fig, mo.md(f"A proteome of 2 × 10⁷ residues throws up a chance match at score {_cross} about once. The real match scores **{true_score}**, which chance would produce "
                            f"**{exact_dictionary_probability(proteome_spectrum, int(true_score)) * 2e7:.2g}** times. That gap is what makes an identification believable, "
-                           "and it is the same reasoning as the p-value of notebook 01 and the FDR of notebook 07: a score, a null distribution, and a count of how many hits chance alone would give.")])
+                           "and it is the same reasoning as the p-value of notebook 01 and the FDR of notebook 16: a score, a null distribution, and a count of how many hits chance alone would give.")])
 
 
 @app.cell(hide_code=True)
@@ -327,14 +327,14 @@ def _():
 
 @app.cell
 def _(bench, pick11):
-    form11, view11 = bench.editor(pick11.value)
-    view11
-    return (form11,)
+    form23, view23 = bench.editor(pick11.value)
+    view23
+    return (form23,)
 
 
 @app.cell
-def _(bench, form11, pick11):
-    bench.result(pick11.value, form11)
+def _(bench, form23, pick11):
+    bench.result(pick11.value, form23)
 
 
 @app.cell(hide_code=True)

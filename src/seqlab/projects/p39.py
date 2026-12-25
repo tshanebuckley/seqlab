@@ -1,79 +1,122 @@
-"""P39: a CRISPR screen read out in single cells: which guide is in which cell, whether the test is calibrated, and whether every guided cell is perturbed."""
-import warnings
+"""P39: finding features in LC-MS runs and aligning runs. Two real runs, and the features OpenMS found in them."""
+import re
 
 import numpy as np
-from scipy import stats
-
-from .. import data
+from .. import data, io
 from .core import cases, project
 
-P = project("P39", "Reading a Perturb-seq screen",
-            "20,729 cells, each carrying a guide RNA against one of 26 genes or a guide that targets nothing. Assign guides to cells, normalise, measure what each knockout does, "
-            "use the non-targeting guides to check a test, and score single cells for a pathway.", "39_perturb_seq")
-
-CONTROL = "non-targeting"
+P = project("P39", "Find and align LC-MS features",
+            "Before any statistics, an LC-MS run has to be turned into a table of features: a mass, a retention time and an amount. Write the pieces of a feature finder, "
+            "run it on a real file, compare with what OpenMS found, and estimate the retention-time shift between runs.", "39_lcms_features")
 
 
-def load_screen():
-    """The screen of Papalexi et al. 2021 as shipped with the sceptre software (genes downsampled). Returns a dictionary: `counts` (cells × genes), `genes`, `guide_counts` (cells × guides),
-    `guides`, `guide_target` (the gene each guide targets, or "non-targeting"), `replicate` (per cell) and `total` (counts per cell over the kept genes)."""
-    import rdata
-    import scipy.sparse as sp
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore"); d = rdata.read_rda(str(data.fetch("perturbseq_thp1")))["lowmoi_example_data"]
-    def dense(m): return sp.coo_matrix((np.asarray(m.x, float), (np.asarray(m.i), np.asarray(m.j))), shape=tuple(int(v) for v in m.Dim)).toarray().T, np.asarray(m.Dimnames[0]).astype(str)
-    counts, genes = dense(d["response_matrix"]); guide_counts, guides = dense(d["grna_matrix"]); t = d["grna_target_data_frame"]; target = dict(zip(t.grna_id.astype(str), t.grna_target.astype(str)))
-    return dict(counts=counts, genes=genes, guide_counts=guide_counts, guides=guides, guide_target=np.array([target[g] for g in guides]), replicate=d["extra_covariates"].bio_rep.astype(str).to_numpy(), total=counts.sum(1))
+def load_run(name="metab_mzml"):
+    """MS1 scans of a run and their retention times in seconds."""
+    scans = [s for s in io.read_mzml(data.fetch(name)) if s["level"] == 1]; return scans, np.array([s["rt"] for s in scans])
 
 
-def _guide_counts(seed, n=200, g=6):
-    r = np.random.default_rng(seed); G = r.poisson(0.4, (n, g)); own = r.integers(0, g, n); G[np.arange(n), own] += r.poisson(40, n) * (r.random(n) < 0.85); second = r.integers(0, g, n); G[np.arange(n), second] += r.poisson(30, n) * (r.random(n) < 0.1); return G
+def openms_features(name="metab_features_1"):
+    """Features found by OpenMS: an array with columns m/z, retention time, intensity."""
+    text = open(data.fetch(name), encoding="latin-1").read()
+    return np.array([(float(m[2]), float(m[1]), float(m[3])) for m in re.finditer(r'<feature id="[^"]+">\s*<position dim="0">([\d.]+)</position>\s*<position dim="1">([\d.]+)</position>\s*<intensity>([\d.e+-]+)</intensity>', text)])
 
 
-@P.task(3, "`G` is a cells × guides array of guide counts. A guide counts as present in a cell if it has at least `threshold` counts. Return, for every cell, the index of its guide if exactly one is present, and −1 otherwise (none, or several).",
-        "present = G >= threshold; where present.sum(1) == 1 take present.argmax(1).", cases(lambda G, t: assign_guides(G, t), lambda: [(_guide_counts(0), 5), (_guide_counts(1), 1), (_guide_counts(2, 50, 3), 20), (np.array([[9, 0], [9, 9], [0, 0], [4, 5]]), 5)], label=lambda a: f"{len(a[0])} cells, threshold {a[1]}"))
-def assign_guides(G, threshold=5):
-    present = np.asarray(G) >= threshold
-    return np.where(present.sum(1) == 1, present.argmax(1), -1)
+def _xic_cases(): s, rt = load_run(); return [(s, 427.3029, 10), (s, 445.3139, 5), (s, 300.2031, 20), (s[:20], 999.0, 10)]
 
 
-def _counts(seed, n=300, g=8):
-    r = np.random.default_rng(seed); depth = r.gamma(4, 50, n); return r.poisson(depth[:, None] * r.dirichlet(np.ones(g))[None, :]).astype(float), depth
+@P.task(3, "`scans` is a list of spectra (each a dictionary with arrays 'mz' and 'intensity'). Return the extracted ion chromatogram of `mz`: for every scan, the summed intensity of its peaks within `ppm` parts per million of that mass.",
+        "The window is |peak − mz| / mz × 1e6 ≤ ppm. One number per scan, zero where nothing is found.", cases(lambda *a: extract_chromatogram(*a), _xic_cases, label=lambda a: f"m/z {a[1]}, {a[2]} ppm, {len(a[0])} scans"))
+def extract_chromatogram(scans, mz, ppm):
+    return np.array([s["intensity"][np.abs(s["mz"] - mz) / mz * 1e6 <= ppm].sum() for s in scans])
 
 
-@P.task(2, "`counts` is cells × genes and `total` the number of counts per cell. Return log(1 + counts / total × median(total)): every cell is scaled to the median depth, then logged.",
-        "Divide by total[:, None].", cases(lambda c, t: log_normalise(c, t), lambda: [(lambda c: (c, c.sum(1)))(_counts(0)[0]), (lambda c: (c, c.sum(1) + 5))(_counts(1, 40, 3)[0]), (np.array([[1.0, 3], [10, 30]]), np.array([4.0, 40]))], label=lambda a: f"{a[0].shape[0]} cells"))
-def log_normalise(counts, total):
-    total = np.asarray(total, float); return np.log1p(np.asarray(counts, float) / total[:, None] * np.median(total))
+def _peak_cases():
+    x = np.arange(60.0); g = lambda c, w, h: h * np.exp(-0.5 * ((x - c) / w) ** 2)
+    return [(g(30, 4, 100), 30), (g(20, 2, 50) + g(40, 3, 80), 40), (g(5, 6, 10), 5), (np.r_[0, 1, 5, 9, 10, 9, 5, 1, 0.0], 4), (np.ones(10), 3)]
 
 
-def _groups(seed, n=400, g=10, k=4):
-    r = np.random.default_rng(seed); who = r.integers(0, k, n); L = r.normal(0, 1, (n, g)) * r.uniform(0.5, 2, g); L[who == 1, 0] -= 1.5; return L, who
+@P.task(3, "Given a chromatogram and the index of a peak's apex, return (left, right): the indices of the outermost points on each side that are still at or above half the apex height, walking outwards from the apex.",
+        "Step left while the next point is at least half the apex value, then the same to the right. Their distance is the full width at half maximum, in scans.",
+        cases(lambda *a: half_height_bounds(*a), _peak_cases, same=lambda x, y: tuple(map(int, x)) == tuple(map(int, y)), label=lambda a: f"{len(a[0])} points, apex at {a[1]}"))
+def half_height_bounds(intensity, apex):
+    half = intensity[apex] / 2; lo = hi = apex
+    while lo > 0 and intensity[lo - 1] >= half: lo -= 1
+    while hi < len(intensity) - 1 and intensity[hi + 1] >= half: hi += 1
+    return lo, hi
 
 
-@P.task(4, "The calibration check. `L` is cells × genes, `guide` gives the guide index of every cell and `controls` lists the indices of the non-targeting guides. For each control guide in turn, compare its cells with the cells of all the **other** control guides, "
-           "gene by gene, with Welch's t-test (scipy.stats.ttest_ind with equal_var=False). Return the control guides × genes array of p-values. No guide here does anything, so these p-values should be uniform.",
-        "For control c: a = guide == c; b = np.isin(guide, controls) & ~a; stats.ttest_ind(L[a], L[b], axis=0, equal_var=False).pvalue.",
-        cases(lambda L, g, c: control_pvalues(L, g, c), lambda: [(*_groups(0), [0, 2, 3]), (*_groups(1, 200, 5, 6), [1, 2, 4, 5]), (*_groups(2, 90, 3, 3), [0, 1])], label=lambda a: f"{len(a[2])} control guides, {a[0].shape[1]} genes"))
-def control_pvalues(L, guide, controls):
-    guide = np.asarray(guide); pool = np.isin(guide, controls)
-    return np.stack([stats.ttest_ind(L[guide == c], L[pool & (guide != c)], axis=0, equal_var=False).pvalue for c in controls])
+@P.task(2, "Return the area under a chromatographic peak between scan indices `lo` and `hi` (both included), by the trapezoid rule on the retention times.", "np.trapezoid(intensity[lo:hi + 1], rt[lo:hi + 1]). Scans are not evenly spaced, so a plain sum is not the area.",
+        cases(lambda *a: peak_area(*a), lambda: [(np.array([0.0, 1.0, 2.5, 3.0, 5.0]), np.array([0.0, 4.0, 10.0, 4.0, 0.0]), 0, 4), (np.array([0.0, 1.0, 2.5, 3.0, 5.0]), np.array([0.0, 4.0, 10.0, 4.0, 0.0]), 1, 3), (np.arange(5.0), np.ones(5), 2, 2)]))
+def peak_area(rt, intensity, lo, hi):
+    return float(np.trapezoid(intensity[lo:hi + 1], rt[lo:hi + 1]))
 
 
-@P.task(3, "What a knockout does. Return, per gene, the mean of `L` over the cells where `perturbed` is True minus the mean over the cells where `control` is True.",
-        "Two boolean masks, two means along axis 0.", cases(lambda L, a, b: effect_profile(L, a, b), lambda: [(lambda L, w: (L, w == 1, w == 0))(*_groups(0)), (lambda L, w: (L, w >= 2, w == 0))(*_groups(3, 100, 4)), (np.array([[1.0, 2], [3, 4], [5, 9]]), np.array([True, False, False]), np.array([False, True, True]))], label=lambda a: f"{int(a[1].sum())} against {int(a[2].sum())} cells"))
-def effect_profile(L, perturbed, control):
-    return L[perturbed].mean(0) - L[control].mean(0)
+def build_traces(scans, ppm=10, min_scans=5, gap=1, min_height=1e4):
+    """Mass traces: runs of peaks with the same m/z (within ppm of the trace's running mean) in consecutive scans, at most `gap` scans missing.
+    Returns a list of dictionaries with 'scans', 'mz' and 'intensity' (lists, one entry per peak)."""
+    done, active = [], []
+    for k, s in enumerate(scans):
+        mz, inten = s["mz"], s["intensity"]; used = np.zeros(len(active), bool); new = []
+        if active:
+            mean = np.array([a["mean"] for a in active]); order = np.argsort(mean); srt = mean[order]
+            i = np.clip(np.searchsorted(srt, mz), 1, len(srt) - 1) if len(srt) > 1 else np.zeros(len(mz), int)
+            nearest = np.where(np.abs(srt[i - 1] - mz) < np.abs(srt[i] - mz), i - 1, i) if len(srt) > 1 else i
+            for p in np.argsort(-inten):                                        # the strongest peaks choose first
+                j = order[nearest[p]]
+                if not used[j] and abs(mean[j] - mz[p]) / mz[p] * 1e6 <= ppm:
+                    a = active[j]; used[j] = True; a["scans"].append(k); a["mz"].append(float(mz[p])); a["intensity"].append(float(inten[p])); a["mean"] += (mz[p] - a["mean"]) / len(a["mz"])
+                else: new.append(dict(mean=float(mz[p]), scans=[k], mz=[float(mz[p])], intensity=[float(inten[p])]))
+        else: new = [dict(mean=float(m), scans=[k], mz=[float(m)], intensity=[float(i)]) for m, i in zip(mz, inten)]
+        keep = []
+        for a in active:
+            if k - a["scans"][-1] <= gap: keep.append(a)
+            elif len(a["mz"]) >= min_scans and max(a["intensity"]) >= min_height: done.append(a)
+        active = keep + new
+    return done + [a for a in active if len(a["mz"]) >= min_scans and max(a["intensity"]) >= min_height]
 
 
-def _score_case(seed):
-    r = np.random.default_rng(seed); L, who = _groups(seed, 500, 12); w = r.normal(0, 0.5, 12); L[who == 1] += w * (r.random((int((who == 1).sum()), 1)) < 0.7); return L, w, who == 0, who == 1, 5
+def recall(found, truth, ppm=10, seconds=20):
+    """Share of the rows of `truth` (m/z, time, …) that have a row of `found` within the tolerances."""
+    return float(np.mean([np.any((np.abs(found[:, 0] - m) / m * 1e6 <= ppm) & (np.abs(found[:, 1] - t) <= seconds)) for m, t in truth[:, :2]]))
 
 
-@P.task(5, "A pathway score for single cells. `weights` is an effect profile (one value per gene). Keep the `n_top` genes with the largest absolute weight, and score every cell as the weighted sum of its expression over those genes. "
-           "Then rescale so that the median of the `control` cells is 0 and the median of the `reference` cells (the knockout that defined the weights) is 1. Return one score per cell.",
-        "top = np.argsort(-np.abs(weights))[:n_top]; raw = L[:, top] @ weights[top]; then (raw − median(raw[control])) / (median(raw[reference]) − median(raw[control])).",
-        cases(lambda *a: pathway_score(*a), lambda: [_score_case(0), _score_case(1), (lambda L, w, c, ref, n: (L, w, c, ref, 12))(*_score_case(2))], label=lambda a: f"{a[0].shape[0]} cells, top {a[4]} genes"))
-def pathway_score(L, weights, control, reference, n_top=30):
-    weights = np.asarray(weights, float); top = np.argsort(-np.abs(weights))[:n_top]; raw = L[:, top] @ weights[top]; zero = np.median(raw[control])
-    return (raw - zero) / (np.median(raw[reference]) - zero)
+def _finder(fn):
+    scans, rt = load_run(); truth = openms_features(); got = np.asarray(fn(scans, rt), float)
+    if got.ndim != 2 or got.shape[1] < 3: return 0.0, f"Expected an array with columns m/z, retention time, height; got shape {got.shape}."
+    if len(got) > 5000: return 0.0, f"{len(got):,} features. Reporting every peak finds everything and means nothing: keep traces that last several scans and rise well above the noise."
+    r = recall(got, truth)
+    return (1.0 if r >= 0.75 else 0.5 if r >= 0.5 else 0.0), f"You report {len(got):,} features. {r:.0%} of the {len(truth)} features that OpenMS found in this run have one of yours within 10 ppm and 20 seconds (full marks from 75%)."
+
+
+@P.task(7, "Find the features of a run. `scans` are the MS1 spectra and `rt` their retention times. Return an array with one row per feature and columns m/z, retention time of the apex, apex height. "
+           "The grader compares with the features OpenMS found in the same real file.",
+        "Build mass traces first (seqlab.projects.p39.build_traces links peaks of the same m/z across consecutive scans). For each trace report its intensity-weighted mean m/z, and the retention time and height of its highest point.", _finder)
+def find_features(scans, rt):
+    out = []
+    for a in build_traces(scans):
+        top = int(np.argmax(a["intensity"])); out.append((np.average(a["mz"], weights=a["intensity"]), rt[a["scans"][top]], a["intensity"][top]))
+    return np.array(out)
+
+
+def _warp(fn):
+    worst = 0; rows = []
+    for seed, (slope, shift) in enumerate(((1.0, 12.0), (1.03, -20.0), (0.98, 5.0))):
+        r = np.random.default_rng(seed); a = np.sort(r.uniform(100, 900, 300)); b = slope * a + shift + r.normal(0, 1.5, 300); wrong = r.random(300) < 0.25; b[wrong] = r.uniform(100, 900, wrong.sum())
+        s, i = fn(a.copy(), b.copy()); err = np.abs((s * a + i) - (slope * a + shift)).max(); worst = max(worst, err); rows.append(f"largest error {err:.1f} s")
+    return (1.0 if worst < 3 else 0.5 if worst < 8 else 0.0), "Simulated pairs of retention times, a quarter of them mismatched. " + "; ".join(rows) + ". Full marks below 3 seconds. Ordinary least squares is pulled away by the mismatches."
+
+
+@P.task(5, "`rt_a` and `rt_b` are retention times of features matched between two runs by their mass. Some matches are wrong. Return (slope, intercept) of a straight line rt_b ≈ slope · rt_a + intercept that the wrong matches do not distort.",
+        "RANSAC works even when nearly half the matches are wrong: many times, draw two pairs at random, take the line through them, and count the pairs within 3 seconds of it. Keep the line with the most support, then fit its supporters by least squares. Retention times never run backwards or stretch much, so reject slopes far from 1.", _warp)
+def fit_alignment(rt_a, rt_b):
+    rng = np.random.default_rng(0); best, support = (1.0, float(np.median(rt_b - rt_a))), -1
+    for _ in range(500):                                                       # RANSAC: a line through two random pairs, judged by how many pairs lie within 3 seconds of it
+        i, j = rng.choice(len(rt_a), 2, replace=False)
+        if abs(rt_a[i] - rt_a[j]) < 30: continue
+        slope = (rt_b[i] - rt_b[j]) / (rt_a[i] - rt_a[j]); intercept = rt_b[i] - slope * rt_a[i]; n = int((np.abs(rt_b - (slope * rt_a + intercept)) <= 3).sum())
+        if 0.8 < slope < 1.25 and n > support: best, support = (slope, intercept), n
+    slope, intercept = best
+    for _ in range(2):                                                         # then least squares on the supporters of the best line
+        keep = np.abs(rt_b - (slope * rt_a + intercept)) <= 3
+        if keep.sum() >= 3: slope, intercept = np.polyfit(rt_a[keep], rt_b[keep], 1)
+    return float(slope), float(intercept)

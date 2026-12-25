@@ -28,10 +28,10 @@ def test_stub_and_wrong_answers_earn_nothing(pid, tmp_path, monkeypatch):
 
 def test_grader_survives_a_crash(tmp_path, monkeypatch):
     monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path))
-    (tmp_path / "P21.py").write_text("def peptide_mass(sequence):\n    raise ValueError('boom')\n", encoding="utf-8")
-    result = core.grade("P21")
+    (tmp_path / "P35.py").write_text("def peptide_mass(sequence):\n    raise ValueError('boom')\n", encoding="utf-8")
+    result = core.grade("P35")
     first = next(t for t in result["tasks"] if t["task"] == "peptide_mass")
-    assert first["earned"] == 0 and "boom" in first["message"] and len(result["tasks"]) == len(PROJECTS["P21"].tasks)
+    assert first["earned"] == 0 and "boom" in first["message"] and len(result["tasks"]) == len(PROJECTS["P35"].tasks)
 
 
 def test_api_cache_names_do_not_depend_on_parameter_order():
@@ -49,67 +49,67 @@ def test_mzml_reader_against_known_masses():
 
 
 def test_masses_against_textbook_values():
-    from seqlab.projects import p21, p22
-    assert abs(p21.peptide_mass("PEPTIDE") - 799.35997) < 1e-3                        # the standard example peptide
-    assert abs(p22.adduct_mz(180.06339, "[M+H]+") - 181.07066) < 1e-4                # protonated glucose
-    assert abs(p22.adduct_mz(180.06339, "[M+Na]+") - 203.05261) < 1e-4
+    from seqlab.projects import p35, p38
+    assert abs(p35.peptide_mass("PEPTIDE") - 799.35997) < 1e-3                        # the standard example peptide
+    assert abs(p38.adduct_mz(180.06339, "[M+H]+") - 181.07066) < 1e-4                # protonated glucose
+    assert abs(p38.adduct_mz(180.06339, "[M+Na]+") - 203.05261) < 1e-4
 
 
 def test_translation_matches_uniprot():
     import json
-    from seqlab.projects import p19
-    gene, _ = p19.load_hbb()
-    protein = p19.translate(p19.coding_sequence(*p19.model(gene)))
+    from seqlab.projects import p08
+    gene, _ = p08.load_hbb()
+    protein = p08.translate(p08.coding_sequence(*p08.model(gene)))
     assert protein.rstrip("*") == json.loads(api.get("https://rest.uniprot.org/uniprotkb/P68871.json"))["sequence"]["value"]
 
 
 def test_two_way_anova_against_statsmodels():
     import statsmodels.api as sm
     from statsmodels.formula.api import ols
-    from seqlab.projects import p23
+    from seqlab.projects import p42
     gene, _, mice = omics.load_nutrimouse()
     d = mice.assign(y=gene["CYP4A14"].to_numpy())
     table = sm.stats.anova_lm(ols("y ~ C(genotype) * C(diet)", d).fit(), typ=2)
-    ours = p23.two_way_anova(d.y.to_numpy(), d.genotype.to_numpy(), d.diet.to_numpy())
+    ours = p42.two_way_anova(d.y.to_numpy(), d.genotype.to_numpy(), d.diet.to_numpy())
     assert np.allclose(np.log10(ours), np.log10(table["PR(>F)"].to_numpy()[:3]), rtol=1e-6)
 
 
 def test_rv_and_loaders():
-    from seqlab.projects import p23
+    from seqlab.projects import p42
     r = np.random.default_rng(0); A = r.normal(size=(30, 6)); Q = np.linalg.qr(r.normal(size=(6, 6)))[0]
-    assert abs(p23.rv_coefficient(A, 3 * A @ Q) - 1) < 1e-9                           # unchanged by rotation and scale
+    assert abs(p42.rv_coefficient(A, 3 * A @ Q) - 1) < 1e-9                           # unchanged by rotation and scale
     X, meta = omics.load_mtbls79(); assert X.shape == (172, 2488) and meta.animal[meta.group != "QC"].nunique() == 20
     (blocks, sub), _ = omics.load_breast_tcga(); assert {k: v.shape for k, v in blocks.items()} == {"mirna": (150, 184), "mrna": (150, 200), "protein": (150, 142)}
 
 
 def test_one_hanging_function_does_not_cost_the_others(tmp_path, monkeypatch):
     monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path))
-    (tmp_path / "P22.py").write_text("import sys\ndef ppm_error(o, t):\n    return (o - t) / t * 1e6\ndef adduct_mz(m, a):\n    while True: pass\ndef carbon_count(a, b):\n    sys.exit(0)\n", encoding="utf-8")
-    result = core.grade("P22", timeout=6)
+    (tmp_path / "P38.py").write_text("import sys\ndef ppm_error(o, t):\n    return (o - t) / t * 1e6\ndef adduct_mz(m, a):\n    while True: pass\ndef carbon_count(a, b):\n    sys.exit(0)\n", encoding="utf-8")
+    result = core.grade("P38", timeout=6)
     marks = {t["task"]: (t["earned"], t["message"]) for t in result["tasks"]}
     assert marks["ppm_error"][0] == 1 and marks["adduct_mz"][0] == 0 and "Stopped after" in marks["adduct_mz"][1] and marks["carbon_count"][0] == 0
 
 
 def test_printing_and_syntax_errors_are_reported_cleanly(tmp_path, monkeypatch):
     monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path))
-    (tmp_path / "P22.py").write_text("print('debug \\x1e {}')\ndef ppm_error(o, t):\n    print('inside'); return (o - t) / t * 1e6\n", encoding="utf-8")
-    assert core.grade("P22")["tasks"][0]["earned"] == 1
-    (tmp_path / "P22.py").write_text("def ppm_error(o, t)\n    return 1\n", encoding="utf-8")
-    assert "SyntaxError" in core.grade("P22")["error"]
+    (tmp_path / "P38.py").write_text("print('debug \\x1e {}')\ndef ppm_error(o, t):\n    print('inside'); return (o - t) / t * 1e6\n", encoding="utf-8")
+    assert core.grade("P38")["tasks"][0]["earned"] == 1
+    (tmp_path / "P38.py").write_text("def ppm_error(o, t)\n    return 1\n", encoding="utf-8")
+    assert "SyntaxError" in core.grade("P38")["error"]
 
 
 def test_panel_never_overwrites_work_done_in_another_editor(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from seqlab.projects import panel
-    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path)); f = tmp_path / "P22.py"
-    form, _ = panel.editor("P22"); shown = panel._LOADED["P22"]
+    monkeypatch.setenv("SEQLAB_SOLUTIONS", str(tmp_path)); f = tmp_path / "P38.py"
+    form, _ = panel.editor("P38"); shown = panel._LOADED["P38"]
     outside = "def ppm_error(o, t):\n    return (o - t) / t * 1e6\n"
     f.write_text(outside, encoding="utf-8")                                           # edited in another editor; the notebook still shows the old text
-    panel.result("P22", SimpleNamespace(value=dict(code=shown, grade=True)))
+    panel.result("P38", SimpleNamespace(value=dict(code=shown, grade=True)))
     assert f.read_text(encoding="utf-8") == outside                                   # graded as it is, not overwritten
     typed = shown + "\n# typed in the notebook\n"
-    panel.result("P22", SimpleNamespace(value=dict(code=typed, grade=True)))
-    assert f.read_text(encoding="utf-8") == typed and (tmp_path / "P22.backup.py").read_text(encoding="utf-8") == outside
+    panel.result("P38", SimpleNamespace(value=dict(code=typed, grade=True)))
+    assert f.read_text(encoding="utf-8") == typed and (tmp_path / "P38.backup.py").read_text(encoding="utf-8") == outside
 
 
 @pytest.mark.parametrize("pid", sorted(PROJECTS))

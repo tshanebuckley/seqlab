@@ -1,212 +1,286 @@
 {
-"default_features": [
+"E_centred": [
 "array",
 [
-1761,
+10849,
+20
+],
+216980,
+2.334958579,
+3.952843077
+],
+"E_mnn": [
+"array",
+[
+10849,
+20
+],
+216980,
+2.424732133,
+3.975820169
+],
+"E_raw": [
+"array",
+[
+10849,
+20
+],
+216980,
+2.471480842,
+4.063790398
+],
+"Ek_centred": [
+"array",
+[
+9348,
+20
+],
+186960,
+2.203419363,
+3.750430288
+],
+"Ek_mnn": [
+"array",
+[
+9348,
+20
+],
+186960,
+2.337557369,
+3.759061672
+],
+"Ek_raw": [
+"array",
+[
+9348,
+20
+],
+186960,
+2.334981531,
+3.906422772
+],
+"adt": [
+"array",
+[
+10849,
+14
+],
+151886,
+1.463253527,
+1.82173985
+],
+"batch": [
+"array",
+[
+10849
+],
+10849,
+0.6318554706,
+0.4823008759
+],
+"batch_k": [
+"array",
+[
+9348
+],
+9348,
+0.7333119384,
+0.442227927
+],
+"broken": [
+"table",
+[
+3,
 3
 ],
-5283,
-1269920.14,
-46892406.28
-],
-"features2": [
-"array",
+3.361188444,
 [
-1144,
-3
-],
-3432,
-49092.75478,
-570400.9746
-],
-"found": [
-"array",
-[
-1761,
-3
-],
-5283,
-1269920.14,
-46892406.28
-],
-"found_recall": [
-"number",
-0.8783783784
-],
-"hit": [
-"array",
-[
-74
-],
-74,
-0.8783783784,
-0.3268482871
-],
-"is_isotope": [
-"array",
-[
-1761
-],
-1761,
-0.09710391823,
-0.2960992187
-],
-"n_peaks": [
-"number",
-259204.0
-],
-"ols": [
-"array",
-[
-2
-],
-2,
-7.088014453,
-7.088014453
-],
-"ours_in_reference": [
-"array",
-[
-1761
-],
-1761,
-0.02896081772,
-0.1676964184
-],
-"pairs": [
-"array",
-[
-324,
-2
-],
-648,
-373.497302,
-128.9089903
-],
-"real_pairs": [
-"array",
-[
-276,
-2
-],
-552,
-378.4987363,
-131.757767
-],
-"real_shift": [
-"array",
-[
-276
-],
-276,
-14.64642352,
-23.22986741
-],
-"reference": [
-"array",
-[
-74,
-3
-],
-222,
-131570857.2,
-982497814.2
-],
-"robust": [
-"array",
-[
-2
-],
-2,
-7.805511646,
-6.774127692
-],
-"rt": [
-"array",
-[
-334
-],
-334,
-397.6955984,
-115.2603637
-],
-"rt2": [
-"array",
-[
-329
-],
-329,
-399.833167,
-115.6053362
-],
-"text: 334 MS1 scans, one every 1.2 s, with 259": [
-"numbers in text",
-[
-"334",
-"1.2",
-"259,204",
-"74"
+"mixing_of_shared_types",
+"purity",
+"wrong_neighbours_of_orphans"
 ]
 ],
-"text: A peak only a few scans wide is measured": [
+"keep": [
+"array",
+[
+10849
+],
+10849,
+0.8616462347,
+0.3452709095
+],
+"log_rna": [
+"array",
+[
+10849,
+2004
+],
+21741396,
+0.3701666697,
+0.6592377146
+],
+"n_pairs": [
+"number",
+17593.0
+],
+"orphan": [
+"array",
+[
+9348
+],
+9348,
+0.2348095849,
+0.4238797515
+],
+"pair_table": [
+"table",
+[
+11,
+6
+],
+8727.56,
+[
+"protein",
+"gene",
+"cells_with_protein",
+"of_those_with_any_RNA",
+"median_tags_with",
+"median_tags_without"
+]
+],
+"protein": [
+"array",
+[
+10849,
+14
+],
+151886,
+304.7933187,
+849.6715726
+],
+"quality": [
+"table",
+[
+3,
+2
+],
+3.453322597,
+[
+"mixing",
+"purity"
+]
+],
+"rna": [
+"array",
+[
+10849,
+2004
+],
+21741396,
+0.5687941106,
+4.431756828
+],
+"rna_k": [
+"array",
+[
+9348,
+2004
+],
+18733392,
+0.476785998,
+4.046320223
+],
+"shares": [
+"table",
+[
+6,
+2
+],
+2.0,
+[
+"5k run",
+"10k run"
+]
+],
+"text: 1. A protein and its own RNA Take a prot": [
 "numbers in text",
 [
-"1.2",
+"1."
+]
+],
+"text: 3,994 cells in the 5k run and 6,855 in t": [
+"numbers in text",
+[
+"3,994",
 "5",
-"1",
+"6,855",
+"10",
+"2,004",
+"14",
+"1,",
+"4,340",
+"3,048"
+]
+],
+"text: 96% of cells fall in one of five gates. ": [
+"numbers in text",
+[
+"96%",
+"9%",
+"5",
+"16%",
+"10"
+]
+],
+"text: CD4: 65% of cells are in the high group.": [
+"numbers in text",
+[
+"65%",
+"44%",
+"866.",
+"16",
+"0.21"
+]
+],
+"text: CITE-seq adds antibodies to a single-cel": [
+"numbers in text",
+[
+"10",
+"5,000",
+"10,000",
+"14"
+]
+],
+"text: How mutual nearest neighbours works (Hag": [
+"numbers in text",
+[
+"2018"
+]
+],
+"text: Read the table for the default (monocyte": [
+"numbers in text",
+[
+"5"
+]
+],
+"text: The gates are crude on purpose. They use": [
+"numbers in text",
+[
 "3."
 ]
 ],
-"text: Added: stretch 1.03, shift +15 s. Least ": [
+"text: The picture shows two of twenty dimensio": [
 "numbers in text",
 [
-"1.03",
-"15",
-"1.054",
-"-13.1",
-"1.031",
-"14.6"
+"30",
+"1",
+"0"
 ]
 ],
-"text: Move the sliders. With a minimum length ": [
+"text: Where the simple correction goes wrong. ": [
 "numbers in text",
 [
-"1,",
-"2."
+"5"
 ]
-],
-"text: Pairs matched by mass alone include wron": [
-"numbers in text",
-[
-"300",
-"350",
-"3"
-]
-],
-"text: The two lists answer different questions": [
-"numbers in text",
-[
-"4."
-]
-],
-"text: With default settings we report 1,761 tr": [
-"numbers in text",
-[
-"1,761",
-"88%",
-"74",
-"74",
-"24"
-]
-],
-"warped": [
-"array",
-[
-1144,
-3
-],
-3432,
-49101.77568,
-570400.2049
 ]
 }

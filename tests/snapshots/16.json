@@ -1,168 +1,345 @@
 {
-"Y": [
+"R_net": [
 "array",
 [
-301,
-445
+600,
+600
 ],
-133945,
-0.7888137217,
-0.9804930832
+360000,
+0.3438449785,
+0.3959244909
 ],
-"eq_Q": [
+"adj": [
 "array",
 [
-445,
-27
+600,
+600
 ],
-12015,
-0.03814666402,
-0.04737202175
+360000,
+0.02081220131,
+0.06024858234
 ],
-"eq_df": [
-"number",
-417.0
-],
-"eq_geno": [
-"array",
-[
-210838,
-445
-],
-93822910,
-0.6556557242,
-0.7615351291
-],
-"eq_var": [
+"anno": [
 "table",
 [
-210838,
-4
+64102,
+8
 ],
-8910750151000.0,
+9809691610000.0,
 [
-"pos",
-"id",
-"ref",
-"alt"
+"entrez",
+"symbol",
+"chr",
+"start",
+"end",
+"strand",
+"biotype",
+"description"
 ]
 ],
-"eqtl": [
+"counts": [
 "table",
 [
-301,
-9
+16139,
+8
 ],
-30245172.61,
+175281854.0,
 [
-"gene",
-"top variant",
-"variants tested",
-"r",
-"nominal p",
-"gene p",
-"idx",
-"vidx",
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"decon": [
+"table",
+[
+320,
+3
+],
+80.0,
+[
+"type",
+"true",
+"estimate"
+]
+],
+"expr_lin": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.7291818623,
+7.090705502
+],
+"geu": [
+"table",
+[
+19836,
+445
+],
+6967375.309,
+[
+"HG00096",
+"HG00097",
+"HG00099",
+"HG00100",
+"HG00101",
+"HG00102",
+"HG00103",
+"HG00105",
+"HG00106",
+"HG00108",
+"HG00109",
+"HG00110"
+]
+],
+"gsea_res": [
+"table",
+[
+50,
+6
+],
+6036.54076,
+[
+"pathway",
+"genes",
+"ES",
+"NES",
+"p",
 "FDR"
 ]
 ],
-"gene_tss": [
-"array",
-[
-301
-],
-301,
-37717965.91,
-25036653.43
-],
-"hits": [
+"log_counts": [
 "table",
 [
-18046,
+16139,
+8
+],
+712201.5363,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"log_ratio": [
+"table",
+[
+16072,
+8
+],
+36355.8029,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"logn": [
+"table",
+[
+16139,
+8
+],
+1048589.553,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"meta": [
+"table",
+[
+8,
 3
 ],
-275836.9672,
+0.0,
 [
-"BF",
-"lfc",
-"guides"
+"dex",
+"celltype",
+"geo_id"
 ]
 ],
-"lfc": [
+"module": [
+"array",
+[
+600
+],
+600,
+3.61,
+1.680644718
+],
+"n_down": [
+"number",
+458.0
+],
+"n_up": [
+"number",
+488.0
+],
+"net_order": [
+"array",
+[
+600
+],
+600,
+299.5,
+173.2048402
+],
+"norm": [
 "table",
 [
-69981,
-5
+16139,
+8
 ],
-208701.8432,
+171324201.5,
 [
-"T18_A",
-"T18_B",
-"T18_C",
-"GENE",
-"mean"
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"lfc_all": [
+"pc_var": [
+"array",
+[
+8
+],
+8,
+0.125,
+0.1361272621
+],
+"pcs": [
+"array",
+[
+8,
+8
+],
+64,
+7.28020322,
+10.67754346
+],
+"rank_stat": [
+"array",
+[
+16122
+],
+16122,
+1.933356757,
+2.959324256
+],
+"ranked": [
 "table",
 [
-69981,
-4
+16122,
+9
 ],
-161303.1659,
+21495046.45,
 [
-"T18_A",
-"T18_B",
-"T18_C",
-"GENE"
+"baseMean",
+"log2FoldChange",
+"lfcSE",
+"stat",
+"pvalue",
+"padj",
+"lfc_shrunk",
+"symbol",
+"neglog10p"
 ]
 ],
-"screen": [
+"raw": [
 "table",
 [
-70877,
-12
+64102,
+8
 ],
-127861811.0,
+175516423.0,
 [
-"GENE_CLONE",
-"GENE",
-"T0_-",
-"T3_A",
-"T3_B",
-"T3_C",
-"T18_A",
-"T18_B",
-"T18_C",
-"T18_A_Starved",
-"T18_B_Starved",
-"T18_C_Starved"
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"t0_col": [
-"text",
-"T0_-"
-],
-"text: 1. A pooled CRISPR knockout screen Each ": [
-"numbers in text",
+"res": [
+"table",
 [
-"1.",
-"18",
-"70,000",
-"4"
+16139,
+9
+],
+21502198.06,
+[
+"baseMean",
+"log2FoldChange",
+"lfcSE",
+"stat",
+"pvalue",
+"padj",
+"lfc_shrunk",
+"symbol",
+"neglog10p"
 ]
 ],
-"text: 5. MPRA: activity as a slope Thousands o": [
+"size_factors": [
+"array",
+[
+8
+],
+8,
+1.024575783,
+0.2082221079
+],
+"text: 1. The experiment Airway smooth muscle c": [
 "numbers in text",
 [
-"5.",
-"4"
+"1."
 ]
 ],
-"text: The colours show the central weakness: m": [
+"text: 6. Volcano plot, with brushing Set the c": [
 "numbers in text",
 [
-"3."
+"6."
+]
+],
+"text: The random set has 65 significant genes;": [
+"numbers in text",
+[
+"65",
+"72",
+"16,139",
+"0.9",
+"0.85"
 ]
 ]
 }

@@ -1,52 +1,54 @@
-"""P14: proximity labelling, crosslinks and RNA structure."""
+"""P14: checks on depth, evenness, strand and design."""
 import numpy as np
 from scipy import stats
 
 from .core import cases, project
 
-P = project("P14", "Enrichment, crosslinks and base pairs",
-            "Score RNAs for enrichment in a labelled fraction, locate protein-RNA crosslinks from read ends, test a region for binding, and fold an RNA by dynamic programming.", "14_apexseq_clip_structure")
+P = project("P14", "Can you trust it? Four checks",
+            "Downsample counts correctly, measure how unevenly a genome is covered, score strand bias at a variant, and put a number on confounding between batch and condition.", "14_can_you_trust_it")
 
 
-def _count_pairs():
-    r = np.random.default_rng(0); out = []
-    for n in (30, 8): out.append((r.poisson(50, n).astype(float), r.poisson(80, n).astype(float), 1.0))
-    return out + [(np.array([0.0, 10, 100]), np.array([0.0, 10, 50]), 0.5)]
+def _thin(fn):
+    r = np.random.default_rng(0); c = np.r_[np.full(4000, 100), r.poisson(20, 4000), np.zeros(50, int)]; out = np.asarray(fn(c.copy(), 0.3, np.random.default_rng(1)))
+    if out.shape != c.shape or (out < 0).any() or (out > c).any() or not np.allclose(out, np.round(out)): return 0.0, "Return whole numbers between 0 and the original count, one per input."
+    mean, var = out[:4000].mean(), out[:4000].var()
+    if abs(mean - 30) > 0.5: return 0.0, f"Counts of 100 thinned to 30% average {mean:.1f}; expected 30."
+    if not 17 < var < 25: return 0.0, f"Counts of 100 thinned to 30% have variance {var:.1f}. Keeping each read with probability 0.3 gives 100 × 0.3 × 0.7 = 21. Multiplying and rounding gives 0, which makes downsampled data look far too precise."
+    return 1.0, f"Counts of 100 thinned to 30%: mean {mean:.1f}, variance {var:.1f} (binomial: 30 and 21)."
 
 
-@P.task(3, "Given counts per RNA in a labelled sample and in a control, return the log2 enrichment of each RNA: convert both to counts per million, add `pseudocount` to both, and take log2 of the ratio.",
-        "Without the scaling, a deeper library looks enriched everywhere. Without the pseudocount, zeros give infinities.", cases(lambda *a: log2_enrichment(*a), _count_pairs, label=lambda a: f"{len(a[0])} RNAs"))
-def log2_enrichment(labelled, control, pseudocount=1.0):
-    return np.log2((labelled / labelled.sum() * 1e6 + pseudocount) / (control / control.sum() * 1e6 + pseudocount))
+@P.task(4, "Downsample an array of counts to a `fraction` of the reads, as if each read had been kept independently with that probability. Use the generator `rng`. Return whole numbers.",
+        "rng.binomial(counts, fraction). Multiplying by the fraction and rounding gets the mean right and the noise wrong.", _thin)
+def thin_counts(counts, fraction, rng):
+    return rng.binomial(np.asarray(counts, int), fraction)
 
 
-@P.task(3, "In iCLIP the reverse transcriptase stops at the crosslinked base, so the crosslink lies one base before the start of the read. Reads are 0-based half-open (start, end) with a strand. "
-           "Return the crosslink position of each read: start − 1 on the '+' strand, and `end` on the '−' strand.",
-        "On the minus strand the read's first base is its rightmost one, at end − 1, and 'before' means one further right.",
-        cases(lambda *a: crosslink_positions(*a), [(np.array([100, 200, 300]), np.array([140, 230, 350]), np.array(["+", "-", "+"])), (np.array([5]), np.array([9]), np.array(["-"]))], same=lambda x, y: list(map(int, x)) == list(map(int, y))))
-def crosslink_positions(starts, ends, strands):
-    return np.where(np.asarray(strands) == "+", np.asarray(starts) - 1, np.asarray(ends))
+def _depths():
+    r = np.random.default_rng(0); return [(r.poisson(30, 5000).astype(float),), (np.full(100, 7.0),), (np.r_[np.zeros(99), 500.0],), (r.negative_binomial(2, 0.05, 5000).astype(float),)]
 
 
-@P.task(3, "A transcript has `n` crosslinks, `k` of them inside a region that covers a fraction `share` of its length. Return the probability of `k` or more in the region if crosslinks fell uniformly.",
-        "Binomial: scipy.stats.binom.sf(k − 1, n, share).", cases(lambda *a: region_enrichment_p(*a), [(12, 40, 0.05), (0, 40, 0.05), (3, 3, 0.5), (30, 500, 0.02), (1, 10, 0.1)], same=lambda x, y: abs(np.log(x) - np.log(y)) < 1e-6))
-def region_enrichment_p(k, n, share):
-    return float(stats.binom.sf(k - 1, n, share))
+@P.task(4, "Return the Gini coefficient of an array of depths: 0 if every position has the same depth, close to 1 if a few positions hold all the reads.",
+        "Sort the values. With x sorted and i = 1…n: G = 2·Σ i·xᵢ / (n·Σ xᵢ) − (n + 1) / n. It is also 1 minus twice the area under the Lorenz curve.",
+        cases(lambda d: gini(d), _depths, label=lambda a: f"{len(a[0])} positions"))
+def gini(depth):
+    x = np.sort(np.asarray(depth, float)); n = len(x); return float(2 * (np.arange(1, n + 1) * x).sum() / (n * x.sum()) - (n + 1) / n)
 
 
-def _rnas():
-    r = np.random.default_rng(0); return [("GGGAAAUCCC", 3), ("GCGCGCGC", 3), ("AAAAAA", 3), ("GGGGAAAACCCCUUUUGGGG", 3), ("".join(r.choice(list("ACGU"), 45)), 3), ("GUGUAAAUGUG", 3), ("GGAAACC", 0)]
+@P.task(3, "Return the FisherStrand score of a variant: −10·log10 of the two-sided Fisher exact p-value of the 2 × 2 table of reference and alternative reads on the forward and reverse strands.",
+        "scipy.stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]. High values mean the alternative allele is seen mostly on one strand, the mark of an artefact.",
+        cases(lambda *a: fisher_strand(*a), [(20, 20, 10, 10), (25, 25, 14, 0), (40, 2, 3, 12), (5, 5, 1, 1), (100, 100, 30, 5)]))
+def fisher_strand(ref_fwd, ref_rev, alt_fwd, alt_rev):
+    return float(-10 * np.log10(stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]))
 
 
-@P.task(6, "Return the largest number of base pairs an RNA can form (Nussinov). Allowed pairs are A-U, G-C and G-U. Pairs may nest but not cross, and the two bases of a pair must have at least `min_loop` bases between them.",
-        "N[i][j] is the best for the stretch i..j: either j is unpaired (N[i][j−1]) or j pairs with some k in i..j−min_loop−1 (N[i][k−1] + 1 + N[k+1][j−1]). Fill by increasing length.",
-        cases(lambda *a: max_base_pairs(*a), _rnas, same=lambda x, y: int(x) == int(y), label=lambda a: f"{a[0][:20]}{'…' if len(a[0]) > 20 else ''}, loop ≥ {a[1]}"))
-def max_base_pairs(sequence, min_loop=3):
-    n = len(sequence); ok = {("A", "U"), ("U", "A"), ("G", "C"), ("C", "G"), ("G", "U"), ("U", "G")}; N = np.zeros((n + 1, n + 1), int)
-    for span in range(min_loop + 1, n):
-        for i in range(n - span):
-            j = i + span; best = N[i, j - 1]
-            for k in range(i, j - min_loop):
-                if (sequence[k], sequence[j]) in ok: best = max(best, (N[i, k - 1] if k > i else 0) + 1 + N[k + 1, j - 1])
-            N[i, j] = best
-    return int(N[0, n - 1]) if n else 0
+def _designs():
+    return [(np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 1, 1, 0, 0, 1, 1])), (np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 0, 1, 0, 1, 1, 1])), (np.array([0, 0, 0, 1, 1, 1]), np.array([0, 0, 0, 1, 1, 1])),
+            (np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), np.array([0, 0, 0, 0, 1, 0, 1, 1, 1, 1]))]
+
+
+@P.task(4, "`condition` and `batch` are arrays of 0 and 1, one entry per sample. Return the variance inflation factor 1 / (1 − r²), with r their correlation: the factor by which the variance of the "
+           "estimated condition effect grows when batch is also in the model. Return infinity if the two coincide.",
+        "np.corrcoef(condition, batch)[0, 1]. A balanced design gives 1; batch equal to condition gives infinity: no data can separate them.",
+        cases(lambda *a: variance_inflation(*a), _designs, same=lambda x, y: (np.isinf(x) and np.isinf(y)) or abs(x - y) < 1e-9, label=lambda a: f"{len(a[0])} samples"))
+def variance_inflation(condition, batch):
+    r2 = np.corrcoef(condition, batch)[0, 1] ** 2; return float("inf") if r2 > 1 - 1e-12 else float(1 / (1 - r2))

@@ -1,209 +1,101 @@
 {
-"Ms": [
+"exon_len": [
 "array",
 [
-3696,
-1500
+13
 ],
-5544000,
-1.887707192,
-6.488189208
+13,
+199.8461538,
+381.2822185
 ],
-"Mu": [
-"array",
+"gene_name": [
+"text",
+"IL17RA"
+],
+"genes": [
+"table",
 [
-3696,
-1500
+7,
+8
 ],
-5544000,
-0.3013349002,
-2.449583973
-],
-"V_cells": [
-"array",
+146935524.0,
 [
-3696,
-1500
+"name",
+"start",
+"end",
+"strand",
+"cds_start",
+"cds_end",
+"exon_starts",
+"exon_ends"
+]
 ],
-5544000,
-0.05870705867,
-0.3123053496
-],
-"arrow": [
-"array",
+"svs": [
+"table",
 [
-3696,
-2
+42,
+9
 ],
-7392,
-0.1056039102,
-0.1716374113
-],
-"clusters": [
-"array",
+482931258.0,
 [
-2638
+"start",
+"end",
+"size",
+"type",
+"class",
+"condition",
+"name",
+"hit",
+"content"
+]
 ],
-2638,
-1.943896892,
-1.54361616
-],
-"excess": [
-"array",
-[
-13714
-],
-13714,
-1.932091451,
-3.701050748
-],
-"gene_mean": [
-"array",
-[
-13714
-],
-13714,
-0.1613679518,
-1.246644258
-],
-"gene_var": [
-"array",
-[
-13714
-],
-13714,
-0.9081821789,
-18.43920093
-],
-"lognorm": [
-"array",
-[
-2638,
-13714
-],
-36177532,
-0.1253725693,
-0.5276096428
-],
-"moran_null": [
-"array",
-[
-500
-],
-500,
-0.01414658371,
-0.01762481126
-],
-"moran_obs": [
-"number",
-0.4018974825
-],
-"p_cells": [
-"array",
-[
-1000
-],
-1000,
-0.1886073434,
-0.2816692413
-],
-"p_pseudo": [
-"array",
-[
-1000
-],
-1000,
-0.505773318,
-0.2785069374
-],
-"panc_xy": [
-"array",
-[
-3696,
-2
-],
-7392,
-4.521797835,
-5.519964952
-],
-"pc": [
-"array",
-[
-2638,
-15
-],
-39570,
-2.128187959,
-3.232265498
-],
-"r2_vel": [
-"array",
-[
-1500
-],
-1500,
-0.4878929737,
-0.6324178853
-],
-"slopes": [
-"array",
-[
-1500
-],
-1500,
-0.732546848,
-1.819257631
-],
-"spots": [
-"array",
-[
-40,
-40
-],
-1600,
-2.99,
-2.33423435
-],
-"text: A warning about these p-values. Clusters": [
+"text: An equivalent way to see it: a deletion ": [
 "numbers in text",
 [
+"19",
 "4.",
-"3",
-"3",
-"3",
-"3"
+"2019",
+"0.99",
+"0.90",
+"0.98",
+"2"
 ]
 ],
-"text: Now real data: developing mouse pancreas": [
+"text: Comparing calls. Two callers, or a call ": [
 "numbers in text",
 [
-"15.5"
+"2."
 ]
 ],
-"text: The UMAP layout is precomputed, only the": [
+"text: Notebook 04 detected copy-number changes": [
 "numbers in text",
 [
-"3."
+"04",
+"19",
+"50",
+"42",
+"11",
+"75",
+"18",
+"1.",
+"04",
+"1"
 ]
 ],
-"umi": [
-"array",
+"text: One odd pair proves nothing: chimeric mo": [
+"numbers in text",
 [
-2638,
-13714
+"28"
+]
 ],
-36177532,
-0.1728940493,
-1.733446469
-],
-"vel_nn": [
-"array",
+"text: The small one lies directly upstream of ": [
+"numbers in text",
 [
-3696,
-30
-],
-110880,
-1836.774937,
-1067.554289
+"13",
+"10",
+"3.",
+"22",
+"28"
+]
 ]
 }

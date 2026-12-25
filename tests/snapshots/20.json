@@ -1,428 +1,217 @@
 {
-"auc_all": [
-"number",
-0.9707303513
-],
-"below": [
+"frame_all": [
 "array",
 [
-8938
-],
-8938,
-0.7016110987,
-0.4575510517
-],
-"cleaned": [
-"array",
-[
-2638,
-13714
-],
-36177532,
-0.1784620959,
-1.736911354
-],
-"counts": [
-"array",
-[
-2638,
-13714
-],
-36177532,
-0.1728940493,
-1.733446469
-],
-"cut": [
-"number",
-299.9983333
-],
-"detect": [
-"table",
-[
-3,
 2
 ],
-4.808847032,
+2,
+80.0,
+31.0
+],
+"frame_p": [
+"array",
 [
-"T cells with LYZ detected",
-"monocytes with LYZ detected"
+2
+],
+2,
+0.2074256207,
+0.1960188396
+],
+"frame_unique": [
+"array",
+[
+2
+],
+2,
+40.0,
+19.0
+],
+"n_ribo": [
+"number",
+400000.0
+],
+"n_rna": [
+"number",
+200000.0
+],
+"naive_ntr": [
+"number",
+0.2833333333
+],
+"ntr_hat": [
+"number",
+0.4304351764
+],
+"ribo": [
+"table",
+[
+11444,
+7
+],
+64390138.0,
+[
+"gene",
+"pos",
+"len",
+"cds0",
+"cds1",
+"rel",
+"P"
 ]
 ],
-"dirty": [
-"array",
+"rnaq": [
+"table",
 [
-2638,
-13714
-],
-36177532,
-0.1921192689,
-1.869013334
-],
-"drop_soup": [
-"array",
-[
-13714
-],
-13714,
-7.291818579e-05,
-0.0005553832288
-],
-"drop_total": [
-"array",
-[
-8938
-],
-8938,
-740.8007384,
-1184.968769
-],
-"drops": [
-"array",
-[
-8938,
-13714
-],
-122575732,
-0.05401784588,
-0.9472820681
-],
-"embedding": [
-"array",
-[
-5276,
-20
-],
-105520,
-1.947256054,
-2.934155001
-],
-"flagged": [
-"array",
-[
-2638
-],
-2638,
-0.03449583017,
-0.1824989531
-],
-"hetero_sim": [
-"array",
-[
-2638
-],
-2638,
-0.7323730099,
-0.4427220169
-],
-"is_planted": [
-"array",
-[
-2788
-],
-2788,
-0.05380200861,
-0.2256265775
-],
-"is_sim": [
-"array",
-[
-5276
-],
-5276,
-0.5,
-0.5
-],
-"lymphocytes": [
-"array",
-[
-2638
-],
-2638,
-0.7414708112,
-0.4378262753
-],
-"markers": [
-"array",
-[
+166685,
 6
 ],
-6,
-4533.0,
-3585.553467
+865650155.0,
+[
+"gene",
+"pos",
+"len",
+"cds0",
+"cds1",
+"rel"
+]
 ],
-"mono": [
+"rt_bins": [
 "array",
 [
-2638
+250
 ],
-2638,
-0.1819560273,
-0.3858082833
+250,
+6490.0,
+7216.82063
 ],
-"p_ambient": [
+"rt_counts": [
 "array",
 [
-6271
+250
 ],
-6271,
-0.4862519539,
-0.2924921944
+250,
+19.72,
+19.48808867
 ],
-"pairs": [
+"rt_index": [
+"number",
+0.1199034982
+],
+"rt_rate": [
+"number",
+0.135578331
+],
+"rt_truth": [
+"number",
+0.1204762277
+],
+"slam_grid": [
 "array",
 [
-2638,
-2
+401
 ],
-5276,
-1320.554397,
-768.0142247
+401,
+0.5,
+0.2893959226
 ],
-"planted_counts": [
+"slam_k": [
 "array",
 [
-2788,
-13714
+300
 ],
-38234632,
-0.1822495114,
-1.83318269
+300,
+0.5,
+0.9363047937
 ],
-"planted_hetero": [
+"slam_post": [
 "array",
 [
-150
+401
 ],
-150,
-0.7466666667,
-0.4349201715
+401,
+0.002493765586,
+0.006028154231
 ],
-"planted_score": [
-"array",
-[
-2788
-],
-2788,
-0.2045671927,
-0.2482969732
-],
-"q_ambient": [
-"array",
-[
-6271
-],
-6271,
-0.9155872137,
-0.1527491595
-],
-"recall": [
+"slam_tab": [
 "table",
 [
-2,
-3
+1045,
+79
 ],
-279.61,
+201621953.0,
 [
-"planted",
-"found in the top 8%",
-"recall"
+"Gene",
+"Symbol",
+"Mock.no4sU.A Readcount",
+"Mock.1h.A Readcount",
+"Mock.2h.A Readcount",
+"Mock.2h.B Readcount",
+"Mock.3h.A Readcount",
+"Mock.4h.A Readcount",
+"SARS.no4sU.A Readcount",
+"SARS.1h.A Readcount",
+"SARS.2h.A Readcount",
+"SARS.2h.B Readcount"
 ]
 ],
-"rescued": [
-"array",
+"stops": [
+"table",
 [
-6271
+372,
+11
 ],
-6271,
-0.006378568011,
-0.0796108151
-],
-"rho_added": [
-"number",
-0.1009382373
-],
-"rho_after": [
-"number",
-0.1543967772
-],
-"rho_before": [
-"number",
-0.05946036428
-],
-"score": [
-"array",
+1100426.0,
 [
-2638
-],
-2638,
-0.1660348749,
-0.2034876726
-],
-"score_all": [
-"array",
-[
-5276
-],
-5276,
-0.4983447056,
-0.3928819186
-],
-"score_sim": [
-"array",
-[
-2638
-],
-2638,
-0.8306545363,
-0.2155122361
-],
-"simulated": [
-"array",
-[
-2638,
-13714
-],
-36177532,
-0.3435462651,
-3.054085456
-],
-"soup": [
-"array",
-[
-13714
-],
-13714,
-7.291818579e-05,
-0.0005553832288
-],
-"t_cells": [
-"array",
-[
-2638
-],
-2638,
-0.553449583,
-0.4971349335
-],
-"text: 2,638 cells × 13,714 genes, median 2,213": [
-"numbers in text",
-[
-"2,638",
-"13,714",
-"2,213",
-"1144,",
-"480,",
-"342,",
-"316,",
-"154,",
-"150,",
-"37,",
-"15."
+"gene",
+"stop context",
+"extension nt",
+"CDS reads",
+"CDS nt",
+"ext reads",
+"in frame",
+"distinct positions",
+"beyond reads",
+"beyond nt",
+"where"
 ]
 ],
-"text: A threshold on the total calls 100% of t": [
-"numbers in text",
+"te": [
+"table",
 [
-"100%",
-"0.1%",
-"7%",
-"14%",
-"1%",
-"0"
+169,
+4
+],
+90776.74101,
+[
+"ribo",
+"rna",
+"log2TE",
+"se"
 ]
 ],
-"text: At 3,000 cells: about 2.4% doublets, 71 ": [
+"text: At 2% read-through even a gene with thou": [
 "numbers in text",
 [
-"3,000",
-"2.4%",
-"71",
-"53",
-"0.8%"
+"2%"
 ]
 ],
-"text: Even in the data as published, about hal": [
+"text: The three-nucleotide rhythm Ribosomes st": [
 "numbers in text",
 [
-"10%",
-"4.",
-"2,638",
-"6,000",
-"300",
-"100",
-"300"
+"5"
 ]
 ],
-"text: For this dataset (about 2,700 cells) exp": [
+"text: This is a trap, and the data set it for ": [
 "numbers in text",
 [
-"2,700",
-"2%",
-"60"
+"1%"
 ]
 ],
-"text: Independent checks on the flagged cells:": [
+"text: What TE is not. It is ribosome occupancy": [
 "numbers in text",
 [
-"1.7",
-"26%",
-"2",
-"9%",
-"38,",
-"23,",
-"16,",
-"7,",
-"3,",
-"3,",
-"1."
-]
-],
-"text: Neither check was used by the method, an": [
-"numbers in text",
-[
-"150"
-]
-],
-"text: Notebook 09 filtered cells by counts and": [
-"numbers in text",
-[
-"09",
-"2,638",
-"09",
-"10"
-]
-],
-"text: Two lessons. The total alone cannot sepa": [
-"numbers in text",
-[
-"100",
-"300",
-"5.",
 "1.",
-"2.",
-"3.",
-"4.",
-"5.",
-"09",
-"6."
+"14"
 ]
-],
-"top": [
-"array",
-[
-2788
-],
-2788,
-0.08285509326,
-0.2756630675
-],
-"types": [
-"array",
-[
-8
-],
-8,
-329.75,
-341.6660467
 ]
 }

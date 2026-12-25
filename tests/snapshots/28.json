@@ -1,140 +1,428 @@
 {
-"classes": [
+"auc_all": [
+"number",
+0.9707303513
+],
+"below": [
+"array",
+[
+8938
+],
+8938,
+0.7016110987,
+0.4575510517
+],
+"cleaned": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.1784620959,
+1.736911354
+],
+"counts": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.1728940493,
+1.733446469
+],
+"cut": [
+"number",
+299.9983333
+],
+"detect": [
 "table",
 [
-5,
-4
+3,
+2
 ],
-2131.0,
+4.808847032,
 [
-"K562 direct RNA",
-"MCF7 direct RNA",
-"K562 direct cDNA",
-"MCF7 direct cDNA"
+"T cells with LYZ detected",
+"monocytes with LYZ detected"
 ]
 ],
-"known_ends": [
+"dirty": [
 "array",
 [
-263
+2638,
+13714
 ],
-263,
-15840662.74,
-1729172.829
+36177532,
+0.1921192689,
+1.869013334
 ],
-"known_starts": [
+"drop_soup": [
 "array",
 [
-256
+13714
 ],
-256,
-15826233.66,
-1773674.584
+13714,
+7.291818579e-05,
+0.0005553832288
 ],
-"lib_table": [
-"table",
+"drop_total": [
+"array",
 [
-4,
+8938
+],
+8938,
+740.8007384,
+1184.968769
+],
+"drops": [
+"array",
+[
+8938,
+13714
+],
+122575732,
+0.05401784588,
+0.9472820681
+],
+"embedding": [
+"array",
+[
+5276,
+20
+],
+105520,
+1.947256054,
+2.934155001
+],
+"flagged": [
+"array",
+[
+2638
+],
+2638,
+0.03449583017,
+0.1824989531
+],
+"hetero_sim": [
+"array",
+[
+2638
+],
+2638,
+0.7323730099,
+0.4427220169
+],
+"is_planted": [
+"array",
+[
+2788
+],
+2788,
+0.05380200861,
+0.2256265775
+],
+"is_sim": [
+"array",
+[
+5276
+],
+5276,
+0.5,
+0.5
+],
+"lymphocytes": [
+"array",
+[
+2638
+],
+2638,
+0.7414708112,
+0.4378262753
+],
+"markers": [
+"array",
+[
 6
 ],
-44404.0,
-[
-"library",
-"reads",
-"median length",
-"N50",
-"longest",
-"reads with introns"
-]
+6,
+4533.0,
+3585.553467
 ],
-"novel_len": [
+"mono": [
 "array",
 [
-525
+2638
 ],
-525,
-27277.97714,
-48903.9691
+2638,
+0.1819560273,
+0.3858082833
 ],
-"novel_support": [
+"p_ambient": [
 "array",
 [
-525
+6271
 ],
-525,
-1.733333333,
-3.33028432
+6271,
+0.4862519539,
+0.2924921944
 ],
-"text: 1. Read lengths and the N50 Read lengths": [
-"numbers in text",
+"pairs": [
+"array",
 [
-"1."
+2638,
+2
+],
+5276,
+1320.554397,
+768.0142247
+],
+"planted_counts": [
+"array",
+[
+2788,
+13714
+],
+38234632,
+0.1822495114,
+1.83318269
+],
+"planted_hetero": [
+"array",
+[
+150
+],
+150,
+0.7466666667,
+0.4349201715
+],
+"planted_score": [
+"array",
+[
+2788
+],
+2788,
+0.2045671927,
+0.2482969732
+],
+"q_ambient": [
+"array",
+[
+6271
+],
+6271,
+0.9155872137,
+0.1527491595
+],
+"recall": [
+"table",
+[
+2,
+3
+],
+279.61,
+[
+"planted",
+"found in the top 8%",
+"recall"
 ]
 ],
-"text: 2. From an alignment to an intron chain ": [
+"rescued": [
+"array",
+[
+6271
+],
+6271,
+0.006378568011,
+0.0796108151
+],
+"rho_added": [
+"number",
+0.1009382373
+],
+"rho_after": [
+"number",
+0.1543967772
+],
+"rho_before": [
+"number",
+0.05946036428
+],
+"score": [
+"array",
+[
+2638
+],
+2638,
+0.1660348749,
+0.2034876726
+],
+"score_all": [
+"array",
+[
+5276
+],
+5276,
+0.4983447056,
+0.3928819186
+],
+"score_sim": [
+"array",
+[
+2638
+],
+2638,
+0.8306545363,
+0.2155122361
+],
+"simulated": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.3435462651,
+3.054085456
+],
+"soup": [
+"array",
+[
+13714
+],
+13714,
+7.291818579e-05,
+0.0005553832288
+],
+"t_cells": [
+"array",
+[
+2638
+],
+2638,
+0.553449583,
+0.4971349335
+],
+"text: 2,638 cells × 13,714 genes, median 2,213": [
 "numbers in text",
 [
-"2."
+"2,638",
+"13,714",
+"2,213",
+"1144,",
+"480,",
+"342,",
+"316,",
+"154,",
+"150,",
+"37,",
+"15."
 ]
 ],
-"text: 3. Known, fragment, or new? Compare each": [
+"text: A threshold on the total calls 100% of t": [
 "numbers in text",
 [
-"3."
-]
-],
-"text: Direct RNA agrees with the annotation al": [
-"numbers in text",
-[
-"5.",
-"08."
-]
-],
-"text: Notebook 08 had to infer isoforms from s": [
-"numbers in text",
-[
-"08",
-"17.5",
-"22.",
-"3",
-"50",
-"150"
-]
-],
-"text: Read the middle and right panels before ": [
-"numbers in text",
-[
-"70",
-"22",
-"3",
-"4.",
-"5"
-]
-],
-"text: The 3′ end is reached more often than th": [
-"numbers in text",
-[
-"3",
-"5",
-"5",
-"5"
-]
-],
-"text: The read is 3,265 bases long with 12 int": [
-"numbers in text",
-[
-"3,265",
-"12",
+"100%",
+"0.1%",
+"7%",
+"14%",
+"1%",
 "0"
 ]
 ],
-"toy_lengths": [
+"text: At 3,000 cells: about 2.4% doublets, 71 ": [
+"numbers in text",
+[
+"3,000",
+"2.4%",
+"71",
+"53",
+"0.8%"
+]
+],
+"text: Even in the data as published, about hal": [
+"numbers in text",
+[
+"10%",
+"4.",
+"2,638",
+"6,000",
+"300",
+"100",
+"300"
+]
+],
+"text: For this dataset (about 2,700 cells) exp": [
+"numbers in text",
+[
+"2,700",
+"2%",
+"60"
+]
+],
+"text: Independent checks on the flagged cells:": [
+"numbers in text",
+[
+"1.7",
+"26%",
+"2",
+"9%",
+"38,",
+"23,",
+"16,",
+"7,",
+"3,",
+"3,",
+"1."
+]
+],
+"text: Neither check was used by the method, an": [
+"numbers in text",
+[
+"150"
+]
+],
+"text: Notebook 09 filtered cells by counts and": [
+"numbers in text",
+[
+"09",
+"2,638",
+"09",
+"10"
+]
+],
+"text: Two lessons. The total alone cannot sepa": [
+"numbers in text",
+[
+"100",
+"300",
+"5.",
+"1.",
+"2.",
+"3.",
+"4.",
+"5.",
+"09",
+"6."
+]
+],
+"top": [
 "array",
 [
-5
+2788
 ],
-5,
-4.0,
-2.28035085
+2788,
+0.08285509326,
+0.2756630675
+],
+"types": [
+"array",
+[
+8
+],
+8,
+329.75,
+341.6660467
 ]
 }

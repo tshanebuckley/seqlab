@@ -1,54 +1,54 @@
-"""P17: checks on depth, evenness, strand and design."""
+"""P17: isoform abundance and splicing."""
 import numpy as np
 from scipy import stats
 
 from .core import cases, project
 
-P = project("P17", "Can you trust it? Four checks",
-            "Downsample counts correctly, measure how unevenly a genome is covered, score strand bias at a variant, and put a number on confounding between batch and condition.", "17_can_you_trust_it")
+P = project("P17", "Isoforms and splicing",
+            "Assign reads that fit several transcripts with the EM algorithm, turn the result into TPM, and estimate how often an exon is included, with its uncertainty.", "17_isoforms_splicing")
 
 
-def _thin(fn):
-    r = np.random.default_rng(0); c = np.r_[np.full(4000, 100), r.poisson(20, 4000), np.zeros(50, int)]; out = np.asarray(fn(c.copy(), 0.3, np.random.default_rng(1)))
-    if out.shape != c.shape or (out < 0).any() or (out > c).any() or not np.allclose(out, np.round(out)): return 0.0, "Return whole numbers between 0 and the original count, one per input."
-    mean, var = out[:4000].mean(), out[:4000].var()
-    if abs(mean - 30) > 0.5: return 0.0, f"Counts of 100 thinned to 30% average {mean:.1f}; expected 30."
-    if not 17 < var < 25: return 0.0, f"Counts of 100 thinned to 30% have variance {var:.1f}. Keeping each read with probability 0.3 gives 100 × 0.3 × 0.7 = 21. Multiplying and rounding gives 0, which makes downsampled data look far too precise."
-    return 1.0, f"Counts of 100 thinned to 30%: mean {mean:.1f}, variance {var:.1f} (binomial: 30 and 21)."
+def simulate_reads(seed=0, transcripts=6, reads=4000):
+    """A compatibility matrix (reads × transcripts, 1 where the read fits) and the true share of reads from each transcript."""
+    r = np.random.default_rng(seed); theta = r.dirichlet(np.full(transcripts, 0.7)); origin = r.choice(transcripts, reads, p=theta)
+    regions = np.zeros((2 * transcripts, transcripts), bool); regions[:transcripts] = np.eye(transcripts, dtype=bool)   # one region of its own for every transcript, so the shares can be told apart
+    for t in range(transcripts): regions[transcripts + r.choice(transcripts, 3, replace=False), t] = True                 # and three shared ones: a read is equally likely to come from each of the four
+    C = np.zeros((reads, transcripts), int)
+    for i, t in enumerate(origin): C[i] = regions[r.choice(np.flatnonzero(regions[:, t]))]
+    return C, theta
 
 
-@P.task(4, "Downsample an array of counts to a `fraction` of the reads, as if each read had been kept independently with that probability. Use the generator `rng`. Return whole numbers.",
-        "rng.binomial(counts, fraction). Multiplying by the fraction and rounding gets the mean right and the noise wrong.", _thin)
-def thin_counts(counts, fraction, rng):
-    return rng.binomial(np.asarray(counts, int), fraction)
+def _em(fn):
+    worst = 0; err = []
+    for seed in (0, 1, 2):
+        C, truth = simulate_reads(seed); got = np.asarray(fn(C.copy(), 300), float); want = em_abundances(C, 300)
+        if got.shape != truth.shape or abs(got.sum() - 1) > 1e-6: return 0.0, f"Expected {len(truth)} shares that sum to 1, got shape {got.shape} summing to {got.sum():.3f}."
+        worst = max(worst, np.abs(got - want).max()); err.append(np.abs(got - truth).max())
+    return (1.0 if worst < 0.005 else 0.0), f"Simulated reads. Largest difference from the maximum-likelihood shares: {worst:.4f} (0.005 allowed). Largest error against the truth: {max(err):.3f}, which is sampling noise that no method removes."
 
 
-def _depths():
-    r = np.random.default_rng(0); return [(r.poisson(30, 5000).astype(float),), (np.full(100, 7.0),), (np.r_[np.zeros(99), 500.0],), (r.negative_binomial(2, 0.05, 5000).astype(float),)]
+@P.task(6, "`compat` is reads × transcripts, with 1 where a read is compatible with a transcript. Return the share of reads that come from each transcript, by `iterations` rounds of EM starting from equal shares.",
+        "E-step: give each read to its compatible transcripts in proportion to the current shares (multiply the rows by the shares and divide each row by its sum). M-step: the new shares are the column means.", _em)
+def em_abundances(compat, iterations=200):
+    theta = np.full(compat.shape[1], 1 / compat.shape[1])
+    for _ in range(iterations):
+        w = compat * theta; theta = (w / w.sum(1, keepdims=True)).mean(0)
+    return theta
 
 
-@P.task(4, "Return the Gini coefficient of an array of depths: 0 if every position has the same depth, close to 1 if a few positions hold all the reads.",
-        "Sort the values. With x sorted and i = 1…n: G = 2·Σ i·xᵢ / (n·Σ xᵢ) − (n + 1) / n. It is also 1 minus twice the area under the Lorenz curve.",
-        cases(lambda d: gini(d), _depths, label=lambda a: f"{len(a[0])} positions"))
-def gini(depth):
-    x = np.sort(np.asarray(depth, float)); n = len(x); return float(2 * (np.arange(1, n + 1) * x).sum() / (n * x.sum()) - (n + 1) / n)
+@P.task(3, "Turn read shares into TPM. A longer transcript yields more reads per molecule, so divide each share by the transcript's effective length, then scale to sum to one million.",
+        "share / length, divided by the sum of those, times 1e6.", cases(lambda *a: shares_to_tpm(*a), [(np.array([0.5, 0.5]), np.array([1000.0, 2000.0])), (np.array([0.1, 0.2, 0.7]), np.array([500.0, 500.0, 3500.0])), (np.array([1.0, 0.0]), np.array([10.0, 10.0]))]))
+def shares_to_tpm(shares, effective_lengths):
+    rate = np.asarray(shares, float) / np.asarray(effective_lengths, float); return rate / rate.sum() * 1e6
 
 
-@P.task(3, "Return the FisherStrand score of a variant: −10·log10 of the two-sided Fisher exact p-value of the 2 × 2 table of reference and alternative reads on the forward and reverse strands.",
-        "scipy.stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]. High values mean the alternative allele is seen mostly on one strand, the mark of an artefact.",
-        cases(lambda *a: fisher_strand(*a), [(20, 20, 10, 10), (25, 25, 14, 0), (40, 2, 3, 12), (5, 5, 1, 1), (100, 100, 30, 5)]))
-def fisher_strand(ref_fwd, ref_rev, alt_fwd, alt_rev):
-    return float(-10 * np.log10(stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]))
+@P.task(2, "An exon is supported by `inclusion` reads across its two flanking junctions and skipped by `exclusion` reads across one junction. Return PSI, the fraction of transcripts that include the exon.",
+        "Inclusion has two junctions to be seen at, so halve its reads: (I / 2) / (I / 2 + E).", cases(lambda *a: psi(*a), [(20, 10), (0, 7), (40, 0), (3, 3), (101, 13)]))
+def psi(inclusion, exclusion):
+    return (inclusion / 2) / (inclusion / 2 + exclusion)
 
 
-def _designs():
-    return [(np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 1, 1, 0, 0, 1, 1])), (np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 0, 1, 0, 1, 1, 1])), (np.array([0, 0, 0, 1, 1, 1]), np.array([0, 0, 0, 1, 1, 1])),
-            (np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), np.array([0, 0, 0, 0, 1, 0, 1, 1, 1, 1]))]
-
-
-@P.task(4, "`condition` and `batch` are arrays of 0 and 1, one entry per sample. Return the variance inflation factor 1 / (1 − r²), with r their correlation: the factor by which the variance of the "
-           "estimated condition effect grows when batch is also in the model. Return infinity if the two coincide.",
-        "np.corrcoef(condition, batch)[0, 1]. A balanced design gives 1; batch equal to condition gives infinity: no data can separate them.",
-        cases(lambda *a: variance_inflation(*a), _designs, same=lambda x, y: (np.isinf(x) and np.isinf(y)) or abs(x - y) < 1e-9, label=lambda a: f"{len(a[0])} samples"))
-def variance_inflation(condition, batch):
-    r2 = np.corrcoef(condition, batch)[0, 1] ** 2; return float("inf") if r2 > 1 - 1e-12 else float(1 / (1 - r2))
+@P.task(3, "Return a 95% credible interval (low, high) for PSI, given `k` inclusion and `n − k` exclusion observations (already corrected for the number of junctions) and a uniform prior.",
+        "The posterior is Beta(k + 1, n − k + 1). scipy.stats.beta.ppf gives its 2.5% and 97.5% points.", cases(lambda *a: psi_interval(*a), [(5, 10), (0, 4), (50, 100), (99, 100), (1, 1)]))
+def psi_interval(k, n):
+    return tuple(float(v) for v in stats.beta.ppf([0.025, 0.975], k + 1, n - k + 1))

@@ -248,14 +248,14 @@ def _():
 
 @app.cell
 def _(bench, pick03):
-    form03, view03 = bench.editor(pick03.value)
-    view03
-    return (form03,)
+    form06, view06 = bench.editor(pick03.value)
+    view06
+    return (form06,)
 
 
 @app.cell
-def _(bench, form03, pick03):
-    bench.result(pick03.value, form03)
+def _(bench, form06, pick03):
+    bench.result(pick03.value, form06)
 
 
 @app.cell(hide_code=True)

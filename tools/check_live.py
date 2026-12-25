@@ -1,4 +1,4 @@
-"""Ask every service used or mentioned in notebook 18 for real, and say which calls work from this machine.
+"""Ask every service used or mentioned in notebook 04 for real, and say which calls work from this machine.
 
     pixi run test-live                 all services
     pixi run test-live ena ncbi pdb    only some

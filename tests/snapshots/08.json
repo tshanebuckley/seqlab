@@ -1,216 +1,389 @@
 {
-"alt_events": [
-"table",
-[
-19,
-7
-],
-33794.0,
-[
-"gene",
-"type",
-"shift (nt)",
-"reads 1",
-"reads 2",
-"junction 1",
-"junction 2"
-]
-],
-"cluster_res": [
-"table",
-[
-9,
-7
-],
-34.80091839,
-[
-"gene",
-"junctions",
-"reads GBR",
-"reads YRI",
-"largest change",
-"p",
-"FDR"
-]
-],
-"ds_res": [
-"table",
-[
-1932,
-5
-],
-4064.573934,
-[
-"dPSI",
-"p",
-"p_pooled",
-"FDR",
-"FDR_pooled"
-]
-],
-"ds_rho": [
+"CDS_END": [
 "number",
-0.04983214809
+5227021.0
 ],
-"ds_truth": [
-"array",
-[
-1932
+"CDS_START": [
+"number",
+5225597.0
 ],
-1932,
-0.1035196687,
-0.3046364176
+"OFFSET": [
+"number",
+5225000.0
 ],
-"em_path": [
-"array",
-[
-201,
-3
+"STRAND": [
+"text",
+"-"
 ],
-603,
-0.3333333333,
-0.241760174
+"agreement": [
+"number",
+1.0
 ],
-"em_share": [
-"array",
-[
-4,
-3
-],
-12,
-0.3333333333,
-0.3763558287
-],
-"gene_span": [
+"annotated": [
 "table",
 [
-80,
-3
+1448,
+19
 ],
-345444780.0,
-[
-"lo",
-"hi",
-"strand"
-]
-],
-"gtf": [
-"table",
-[
-5260,
-9
-],
-23104170840.0,
+22703236410.0,
 [
 "chrom",
-"feature",
-"start",
-"end",
-"strand",
-"frame",
-"gene_id",
-"gene_name",
-"transcript_id"
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
 ]
 ],
-"introns": [
+"auc_cons": [
+"number",
+0.7493055556
+],
+"auc_dist": [
+"number",
+0.8090277778
+],
+"clinvar": [
 "table",
 [
-154,
-8
+1837,
+17
 ],
-699699187.6,
+28802642250.0,
 [
-"gene",
-"start",
-"end",
-"length",
-"spliced reads",
-"mean depth",
-"fraction covered",
-"retention"
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
 ]
 ],
-"pooled_depth": [
-"array",
-[
-3400020
-],
-3400020,
-0.694176799,
-24.08446223
-],
-"psi": [
+"compare": [
 "table",
 [
 5,
-7
+3
 ],
-84.26832156,
+3.0,
 [
-"sample",
-"I1",
-"I2",
-"skip",
-"PSI",
-"low",
-"high"
+"all possible changes",
+"all ClinVar records",
+"ClinVar pathogenic"
 ]
 ],
-"real_rho": [
+"cons_table": [
+"table",
+[
+11,
+5
+],
+1534.0,
+[
+"Pathogenic",
+"Conflicting",
+"Uncertain",
+"Other",
+"Benign"
+]
+],
+"exon_cds": [
+"array",
+[
+3
+],
+3,
+148.0,
+55.14224031
+],
+"indels": [
+"table",
+[
+268,
+19
+],
+4202088040.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"iron": [
+"array",
+[
+3
+],
+3,
+27.06366667,
+22.32701811
+],
+"last_junction": [
 "number",
-0.01650602437
+315.0
 ],
-"text: 2. Real junction reads RNA-seq from four": [
-"numbers in text",
+"missense": [
+"table",
 [
-"2."
+477,
+22
+],
+7479115852.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
 ]
 ],
-"text: 4. The five event types PSI is always re": [
-"numbers in text",
+"nonsense": [
+"table",
 [
-"4."
+26,
+23
+],
+407669619.4,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
 ]
 ],
-"text: Find them in the real data Two junctions": [
-"numbers in text",
+"p_cons": [
+"number",
+0.0004118046741
+],
+"p_dist": [
+"number",
+1.196783611e-05
+],
+"phylop": [
+"array",
 [
-"5"
+1700
+],
+1700,
+1.430936577,
+2.30740954
+],
+"possible": [
+"table",
+[
+1332,
+2
+],
+296370.0,
+[
+"c",
+"consequence"
 ]
 ],
-"text: Look for DDX3X , whose two acceptors lie": [
+"protein": [
+"text",
+"MVHLTPEEKSAVTALWGKVNVDEVGGEALGRLLVVYPWTQRFFESFGDLSTPDAVMGNPKVKAHGKKVLGAFSDGLAHLDNLKGTFATLSELHCDKLHVDPENFRLLGNVLVCVLAHHFGKEFTPPVQAAYQKVVAGVANALAHKYH*"
+],
+"snv": [
+"table",
+[
+1534,
+20
+],
+24051776210.0,
+[
+"chrom",
+"chromStart",
+"chromEnd",
+"name",
+"clinSign",
+"type",
+"molConseq",
+"vcfDesc",
+"_hgvsProt",
+"_starCount",
+"origName",
+"phenotypeList"
+]
+],
+"text: 1. From genome to protein A variant is r": [
 "numbers in text",
 [
+"1.",
+"1",
+"2",
 "3"
 ]
 ],
-"text: No intron here is retained. Most have no": [
+"text: 19 · Variant interpretation: from a chan": [
 "numbers in text",
 [
+"19",
+"80",
+"3"
+]
+],
+"text: 8. What a classification is, and is not ": [
+"numbers in text",
+[
+"8."
+]
+],
+"text: HBB (NM_000518.5), strand - . Coding seq": [
+"numbers in text",
+[
+"444",
+"148"
+]
+],
+"text: Nonsense changes are 2.6% of what can ha": [
+"numbers in text",
+[
+"2.6%",
+"17%",
+"2%",
+"3."
+]
+],
+"text: Notebook 03 ended with a list of variant": [
+"numbers in text",
+[
+"03",
+"147",
+"1,800",
+"3,000",
+"1,837",
+"2026",
+"18,"
+]
+],
+"text: Our consequence agrees with ClinVar's ow": [
+"numbers in text",
+[
+"100.0%",
+"1,448"
+]
+],
+"text: Pathogenic missense variants are at a me": [
+"numbers in text",
+[
+"11",
+"20",
+"0.81",
+"20",
+"7",
+"0.6",
+"1.7",
+"5.",
 "50",
-"110"
+"50"
 ]
 ],
-"text: Now the real data: two against two Two s": [
+"text: Pathogenic missense variants sit at more": [
 "numbers in text",
 [
-"1"
+"0.75",
+"20",
+"4.",
+"18"
 ]
 ],
-"text: Read this as a demonstration of the meth": [
+"text: Set the inheritance to recessive, preval": [
 "numbers in text",
 [
-"8,100",
+"1",
+"400",
+"2.6",
+"1",
+"1",
+"5%",
+"18"
+]
+],
+"text: The default, c.20A&gt;T , turns glutamat": [
+"numbers in text",
+[
+"7",
+"40,",
+"1",
+"1",
 "2",
-"6."
+"78",
+"110",
+"1",
+"2",
+"3",
+"3",
+"2."
 ]
 ],
-"text: Try it where the truth is known 2,000 si": [
+"text: The order makes biological sense: Splice": [
 "numbers in text",
 [
-"2,000",
-"10%"
+"14"
 ]
+],
+"text: This matters clinically. Stops in exons ": [
+"numbers in text",
+[
+"1",
+"2",
+"3",
+"50"
+]
+],
+"text: With the default (one moderate, one supp": [
+"numbers in text",
+[
+"0.50",
+"0.10",
+"0.90",
+"0.10"
+]
+],
+"to_iron": [
+"array",
+[
+146
+],
+146,
+14.91622708,
+5.859953862
 ]
 }

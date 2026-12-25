@@ -55,7 +55,7 @@ def test_smith_waterman_score_by_brute_force():
 
 
 def test_viterbi_by_brute_force():
-    vit = defs("04")["viterbi"]
+    vit = defs("07")["viterbi"]
     rng = np.random.default_rng(2); means, sd, tau = np.array([-0.5, 0, 0.5]), 0.3, 0.05
     for _ in range(5):
         x = rng.normal(0, 0.5, 7)
@@ -67,13 +67,13 @@ def test_viterbi_by_brute_force():
 
 
 def test_nmf_loss_never_rises():
-    loss = defs("04")["nmf_loss"]
+    loss = defs("07")["nmf_loss"]
     assert np.all(np.diff(loss) <= 1e-6 * loss[0])
 
 
 def test_nb_regression_matches_statsmodels():
     import statsmodels.api as sm
-    fit = defs("07")["fit_nb"]; rng = np.random.default_rng(3)
+    fit = defs("16")["fit_nb"]; rng = np.random.default_rng(3)
     X = np.column_stack([np.ones(12), np.repeat([0, 1], 6), np.tile([0, 1, 0], 4)]).astype(float); off = rng.normal(0, 0.2, 12)
     y = rng.negative_binomial(5, 5 / (5 + np.exp(4 + X[:, 1] + off))).astype(float)
     b, se, *_ = fit(y, X, off, 0.2)
@@ -82,19 +82,19 @@ def test_nb_regression_matches_statsmodels():
 
 
 def test_isoform_em_increases_likelihood():
-    em = defs("08")["em_isoforms"]; M = np.array([[1, 1, 1], [1, 1, 0], [0, 1, 1]]); n = np.array([500, 200, 90]); L = np.array([1000, 2000, 1500])
+    em = defs("17")["em_isoforms"]; M = np.array([[1, 1, 1], [1, 1, 0], [0, 1, 1]]); n = np.array([500, 200, 90]); L = np.array([1000, 2000, 1500])
     ll = [(n * np.log((M * t / L).sum(1))).sum() for t in em(M, n, L, 50)[0]]
     assert np.all(np.diff(ll) >= -1e-9)
 
 
 def test_ice_equalises_row_sums():
-    ice = defs("13")["ice"]; rng = np.random.default_rng(4); b = rng.uniform(0.5, 2, 40)
+    ice = defs("25")["ice"]; rng = np.random.default_rng(4); b = rng.uniform(0.5, 2, 40)
     T = 1 / (1 + np.abs(np.subtract.outer(np.arange(40), np.arange(40)))); W = ice(T * np.outer(b, b), 60)[0]
     assert W.sum(0).std() / W.sum(0).mean() < 1e-4
 
 
 def test_partition_function_by_enumeration():
-    d = defs("14"); pp, PAIR = d["pair_probabilities"], d["PAIR_E"]; init = 1.8; beta = 1 / (0.0019872 * 310.15)
+    d = defs("19"); pp, PAIR = d["pair_probabilities"], d["PAIR_E"]; init = 1.8; beta = 1 / (0.0019872 * 310.15)
 
     def structures(seq, i, j):
         if j - i < 4:
@@ -117,17 +117,17 @@ def test_partition_function_by_enumeration():
 
 
 def test_morans_i_reference_values():
-    m = defs("09")["morans_i"]; yy, xx = np.mgrid[:20, :20]
+    m = defs("18")["morans_i"]; yy, xx = np.mgrid[:20, :20]
     assert m(((yy + xx) % 2).astype(float)) == pytest.approx(-1) and m(xx.astype(float)) > 0.9
 
 
 def test_variant_calls_are_accurate():
-    d = defs("03"); call = d["usable"] & (d["genotype"] > 0) & (d["qual"] >= 100); truth = d["is_true"]
+    d = defs("06"); call = d["usable"] & (d["genotype"] > 0) & (d["qual"] >= 100); truth = d["is_true"]
     assert (call & truth).sum() / truth.sum() > 0.95 and (call & truth).sum() / call.sum() > 0.95
 
 
 def test_ctcf_motif_is_found():
-    d = defs("10"); s = "".join("ACGT"[i] for i in d["pwm"].argmax(1)); both = s + "|" + io.revcomp(s)
+    d = defs("22"); s = "".join("ACGT"[i] for i in d["pwm"].argmax(1)); both = s + "|" + io.revcomp(s)
     assert "AGGGGGC" in both or "AGGTGGC" in both or "AGATGGC" in both, both
 
 
@@ -136,28 +136,28 @@ def test_reference_table_is_complete():
 
 
 def test_splicing_test_is_calibrated():
-    d = defs("08"); k, n, g, changed = d["simulate_splicing"](3, 40, 0.05, 0.3, events=4000, frac=0.0, seed=7); rho = d["shared_rho"](k, n, g)
+    d = defs("17"); k, n, g, changed = d["simulate_splicing"](3, 40, 0.05, 0.3, events=4000, frac=0.0, seed=7); rho = d["shared_rho"](k, n, g)
     assert abs(rho - 0.05) < 0.015
     assert (d["splicing_test"](k, n, g, rho) < 0.05).mean() < 0.08          # close to the promised 5%
     assert (d["splicing_test"](k, n, g, 1e-4) < 0.05).mean() > 0.15         # ignoring replicate spread is not
 
 
 def test_dirichlet_multinomial_reduces_to_beta_binomial():
-    d = defs("08"); g = np.array([0, 0, 0, 1, 1, 1]); k = np.array([10, 14, 9, 25, 22, 28]); n = np.full(6, 40)
+    d = defs("17"); g = np.array([0, 0, 0, 1, 1, 1]); k = np.array([10, 14, 9, 25, 22, 28]); n = np.full(6, 40)
     assert d["cluster_test"](np.column_stack([k, n - k]), g, 0.05) == pytest.approx(d["splicing_test"](k[None], n[None], g, 0.05)[0], rel=0.02)
 
 
 def test_no_stop_codon_readthrough_after_removing_stacks():
-    d = defs("15"); assert d["frame_p"][0] < 0.05 < d["frame_p"][1]
+    d = defs("20"); assert d["frame_p"][0] < 0.05 < d["frame_p"][1]
 
 
 def test_purity_ploidy_solutions_are_tied():
-    d = defs("04"); m, psi = d["misfit"], d["PSI"]
+    d = defs("07"); m, psi = d["misfit"], d["PSI"]
     wells = [m[:, (psi > c - 0.4) & (psi < c + 0.4)].min() for c in (2, 3, 4)]
     assert max(wells) - min(wells) < 0.005
 
 
-@pytest.mark.parametrize("nb, name", [("01", "shrink_map"), ("03", "vaf_map"), ("06", "tpm_map"), ("12", "conv_map"), ("15", "turnover_map"), ("16", "pseq_map")])
+@pytest.mark.parametrize("nb, name", [("01", "shrink_map"), ("06", "vaf_map"), ("15", "tpm_map"), ("24", "conv_map"), ("20", "turnover_map"), ("41", "pseq_map")])
 def test_formula_maps_compute(nb, name):
     v = defs(nb)[name].value; assert not v["error"] and not v["output_errors"] and v["outputs"]
     if name == "tpm_map": assert v["outputs"]["t1"] + v["outputs"]["t2"] == pytest.approx(1e6)
@@ -180,39 +180,39 @@ def test_read_mapper_finds_simulated_pairs(tmp_path):
 
 
 def test_strand_settings():
-    r = defs("17")["strand_res"]; assert r["reverse"][1] > 0.9 > r["unstranded"][1] > r["forward"][1]
+    r = defs("14")["strand_res"]; assert r["reverse"][1] > 0.9 > r["unstranded"][1] > r["forward"][1]
 
 
 def test_strand_scores_behave_as_described():
-    f = defs("17")["strand_scores"]; big, small = f([[500, 500], [500, 250]]), f([[5, 5], [5, 0]])
+    f = defs("14")["strand_scores"]; big, small = f([[500, 500], [500, 250]]), f([[5, 5], [5, 0]])
     assert big[0] > 60 and big[1] < 3 and small[0] < 20 and small[1] > 3
 
 
 def test_batch_model_is_calibrated_and_refuses_confounded_designs():
-    f = defs("17")["batch_experiment"]; null = [f(1, 1.0, 0.0, seed=s)[3]["Batch in the model"] for s in range(5)]
+    f = defs("14")["batch_experiment"]; null = [f(1, 1.0, 0.0, seed=s)[3]["Batch in the model"] for s in range(5)]
     assert abs(np.mean(np.concatenate(null) < 0.05) - 0.05) < 0.01
     assert f(3, 1.0, 1.0)[3]["Batch in the model"] is None
 
 
 def test_swaps_are_found_and_donor_sex_is_flagged():
-    d = defs("17"); m, s = d["margin"], d["is_swapped"]; assert (m[s] >= 8).mean() > 0.8 and (m[~s] >= 8).mean() < 0.05
+    d = defs("14"); m, s = d["margin"], d["is_swapped"]; assert (m[s] >= 8).mean() > 0.8 and (m[~s] >= 8).mean() < 0.05
     assert set(d["air_sex"].query("XIST > 10").donor) == {"N061011"}
 
 
 def test_contamination_estimate():
-    f = defs("17")["contamination_fit"]; rng = np.random.default_rng(0); q = rng.uniform(0.05, 0.95, 2000); n = np.full(2000, 30)
+    f = defs("14")["contamination_fit"]; rng = np.random.default_rng(0); q = rng.uniform(0.05, 0.95, 2000); n = np.full(2000, 30)
     for a in (0.0, 0.05): g, ll = f(rng.binomial(n, a * rng.binomial(2, q) / 2 + (1 - a) * 0.002), n, q); assert abs(g[ll.argmax()] - a) < 0.006
 
 
 def test_idr_separates_signal_from_noise():
     rng = np.random.default_rng(0); t = np.r_[rng.normal(4, 1, 400), np.zeros(800)]; a, b = t + rng.normal(0, 0.5, 1200), t + rng.normal(0, 0.5, 1200)
-    p = defs("10")["fit_idr"](a, b)[0]; o = np.argsort(p); idr = np.cumsum(p[o]) / np.arange(1, 1201); passed = o[idr <= 0.05]
+    p = defs("22")["fit_idr"](a, b)[0]; o = np.argsort(p); idr = np.cumsum(p[o]) / np.arange(1, 1201); passed = o[idr <= 0.05]
     assert (passed < 400).sum() > 360 and (passed >= 400).mean() < 0.08
-    p = np.sort(defs("10")["fit_idr"](rng.random(1000), rng.random(1000))[0]); assert p[0] > 0.05                    # nothing passes when there is no signal
+    p = np.sort(defs("22")["fit_idr"](rng.random(1000), rng.random(1000))[0]); assert p[0] > 0.05                    # nothing passes when there is no signal
 
 
 def test_stress_genes_open():
-    a = defs("11")["acc"].drop_duplicates("name").set_index("name"); assert (a.loc[["HSP12", "TPS2", "PGM2", "GLC3"], "log2 change"] > 1).all()
+    a = defs("23")["acc"].drop_duplicates("name").set_index("name"); assert (a.loc[["HSP12", "TPS2", "PGM2", "GLC3"], "log2 change"] > 1).all()
 
 
 # ---------------------------------------------------------------- the textbook track
