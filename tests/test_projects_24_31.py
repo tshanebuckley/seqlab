@@ -466,3 +466,23 @@ def test_notebook_46_claims_on_real_data():
     assert auc(p46.predict(big, Xd), dev.diabetes.to_numpy()) > auc(p46.predict(beta, dev[p46.PIMA]), dev.diabetes.to_numpy()) and auc(pb, yv) < auc(p, yv) and p46.logistic(np.log(pb / (1 - pb))[:, None], yv)[1] < 0.7
     wgt = np.where(yv == 1, 0.08 / yv.mean(), 0.92 / (1 - yv.mean())); assert np.average(p, weights=wgt) > 0.2 and abs(np.average(p46.shift_prevalence(p, dev.diabetes.mean(), 0.08), weights=wgt) - 0.08) < 0.03
     assert p46.net_benefit(p, yv, 0.2) > p46.net_benefit(np.ones(len(yv)), yv, 0.2) > 0 and p46.net_benefit(np.ones(len(yv)), yv, 0.5) < 0 < p46.net_benefit(p, yv, 0.5)
+
+
+def test_notebook_47_claims_on_real_data():
+    """The trial's overall effect, the discordant subgroups without any interaction, and how often null trials produce subgroup findings."""
+    from scipy import stats
+    from statsmodels.stats.multitest import multipletests
+    from seqlab.projects import p47
+    t, y, S = p47.load_trial(); assert len(t) == 602 and t.sum() == 295 and y[t == 0].sum() == 52 and y[t == 1].sum() == 27 and S.shape[1] == 16
+    rd, se = p47.risk_difference(t, y); rr, lo, hi = p47.relative_risk(t, y); assert abs(rd + 0.078) < 0.002 and rd + 1.96 * se < 0 and 0.5 < rr < 0.58 and hi < 1 and 11 < 1 / abs(rd) < 14
+    assert max(abs(p47.standardised_difference(t, S[c])) for c in S) < 0.2
+    def row(g): d1, s1 = p47.risk_difference(t[g == 1], y[g == 1]); d0, s0 = p47.risk_difference(t[g == 0], y[g == 0]); return d1, 2 * stats.norm.sf(abs(d1 / s1)), d0, 2 * stats.norm.sf(abs(d0 / s0)), p47.interaction(t, y, g)[1]
+    R = np.array([row(S[c].to_numpy()) for c in S]); assert (R[:, [0, 2]] < 0).all() and ((R[:, 1] < 0.05) != (R[:, 3] < 0.05)).sum() >= 10 and (R[:, 4] < 0.05).sum() == 0
+    male = row(S["Male"].to_numpy()); assert male[1] > 0.3 and male[3] < 0.01 and male[4] > 0.4 and np.allclose(p47.holm(R[:, 4]), multipletests(R[:, 4], method="holm")[1])
+    r = np.random.default_rng(2); G = S.to_numpy(); hits = []
+    for _ in range(150):
+        tp = r.permutation(t); ben = inter = False
+        for j in range(16):
+            g = G[:, j]; d1, s1 = p47.risk_difference(tp[g == 1], y[g == 1]); d0, s0 = p47.risk_difference(tp[g == 0], y[g == 0]); ben |= (d1 / s1 < -1.96) or (d0 / s0 < -1.96); inter |= abs((d1 - d0) / np.hypot(s1, s0)) > 1.96
+        hits.append((ben, inter))
+    hits = np.array(hits); assert 0.15 < hits[:, 0].mean() < 0.45 and 0.4 < hits[:, 1].mean() < 0.7

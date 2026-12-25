@@ -191,3 +191,8 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 - Done: notebook 46 and project P46, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
 - Still open: single-cell ATAC proper; subgroup analysis in trials, virtual screening, ChEMBL.
+
+## Twenty-second round
+
+- Done: notebook 47 and project P47, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
+- Still open: single-cell ATAC proper; virtual screening, ChEMBL.
