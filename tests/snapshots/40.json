@@ -1,0 +1,366 @@
+{
+"at_promoter": [
+"array",
+[
+17976
+],
+17976,
+244592.3356,
+137260.1446
+],
+"atac": [
+"array",
+[
+451283,
+16
+],
+7220528,
+1.06659823,
+1.020921014
+],
+"by_distance": [
+"table",
+[
+4,
+6
+],
+208870.1479,
+[
+"distance",
+"pairs",
+"median_r",
+"linked",
+"false_share",
+"links"
+]
+],
+"chance_rate": [
+"number",
+0.01761472007
+],
+"closest": [
+"table",
+[
+16,
+2
+],
+0.0,
+[
+"closest by accessibility",
+"closest by expression"
+]
+],
+"corr_atac": [
+"array",
+[
+16,
+16
+],
+256,
+0.3291884045,
+0.3389190484
+],
+"corr_rna": [
+"array",
+[
+16,
+16
+],
+256,
+0.7402225839,
+0.1323084139
+],
+"effective_n": [
+"number",
+7.803798199
+],
+"far": [
+"array",
+[
+196086
+],
+196086,
+221130.3317,
+128790.3845
+],
+"far_distance": [
+"array",
+[
+196086
+],
+196086,
+75136.30734,
+134434.9001
+],
+"far_gene": [
+"array",
+[
+196086
+],
+196086,
+16020.36176,
+9446.774237
+],
+"has_gene": [
+"array",
+[
+451283
+],
+451283,
+0.539371082,
+0.4984475077
+],
+"menu_r": [
+"array",
+[
+10
+],
+10,
+0.8070608318,
+0.08592172556
+],
+"n_types": [
+"number",
+16.0
+],
+"neighbourhood": [
+"table",
+[
+15572,
+4
+],
+96612.31863,
+[
+"genes",
+"nearest_is_best",
+"best_r",
+"nearest_r"
+]
+],
+"peaks": [
+"table",
+[
+451283,
+5
+],
+37161176880000.0,
+[
+"chr",
+"mid",
+"nearest",
+"distance",
+"gene_row"
+]
+],
+"promoter": [
+"array",
+[
+451283
+],
+451283,
+0.07021757966,
+0.2555133483
+],
+"promoter_gene": [
+"array",
+[
+17976
+],
+17976,
+16255.08217,
+9625.497549
+],
+"r_far": [
+"array",
+[
+196086
+],
+196086,
+0.3385146425,
+0.3727809671
+],
+"r_far_random": [
+"array",
+[
+196086
+],
+196086,
+0.2989075285,
+0.3602524495
+],
+"r_promoter": [
+"array",
+[
+17976
+],
+17976,
+0.4068198328,
+0.4093560219
+],
+"r_random": [
+"array",
+[
+89880
+],
+89880,
+0.3201624753,
+0.3833754173
+],
+"rna": [
+"array",
+[
+32643,
+16
+],
+522288,
+1.668978301,
+2.453619969
+],
+"strong": [
+"table",
+[
+1415,
+4
+],
+11159.46253,
+[
+"genes",
+"nearest_is_best",
+"best_r",
+"nearest_r"
+]
+],
+"tail": [
+"table",
+[
+5,
+5
+],
+560.7699116,
+[
+"threshold",
+"textbook",
+"random_pairs",
+"promoters",
+"excess"
+]
+],
+"text: 1. Two views of the same cells If access": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 2. A promoter and its gene Start with th": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. How large is a large correlation? Is ": [
+"numbers in text",
+[
+"3.",
+"0.7"
+]
+],
+"text: 4. Distant elements Now the real questio": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 451,283 peaks and 32,643 genes in 16 cel": [
+"numbers in text",
+[
+"451,283",
+"32,643",
+"16",
+"10,767",
+"10",
+"31,688",
+"1",
+"322,598",
+"10"
+]
+],
+"text: 5. From sorted populations to single cel": [
+"numbers in text",
+[
+"5.",
+"3,"
+]
+],
+"text: For 15,572 variable distal peaks with at": [
+"numbers in text",
+[
+"15,572",
+"4",
+"500",
+"38%",
+"26%",
+"1,415",
+"0.8",
+"47%",
+"3,",
+"39"
+]
+],
+"text: Is the nearest gene the right one? Linki": [
+"numbers in text",
+[
+"500"
+]
+],
+"text: Notebook 11 took ATAC-seq from reads to ": [
+"numbers in text",
+[
+"11",
+"2016,",
+"2019"
+]
+],
+"text: The menu holds 10 well-known lineage gen": [
+"numbers in text",
+[
+"10",
+"10",
+"0.5",
+"0.67",
+"0.92",
+"0.29",
+"28%"
+]
+],
+"text: The two maps agree (rank correlation of ": [
+"numbers in text",
+[
+"120",
+"0.77",
+"14",
+"16"
+]
+],
+"usable": [
+"array",
+[
+32643
+],
+32643,
+0.3298410073,
+0.4701552054
+],
+"variable_peaks": [
+"array",
+[
+451283
+],
+451283,
+0.06931349065,
+0.2539864773
+],
+"view_agreement": [
+"number",
+0.7725397597
+]
+}

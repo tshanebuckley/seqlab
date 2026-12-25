@@ -346,3 +346,26 @@ def test_notebook_39_claims_on_real_data():
     for t in ("IFNGR1", "IFNGR2", "STAT1"): assert 0.55 < (score[target == t] > 0.5).mean() < 0.9
     assert (score[control] > 0.5).mean() < 0.08 and (score[target == "ATF2"] > 0.5).mean() < 0.1
     by = {g: (score[guide == i] > 0.5).mean() for i, g in enumerate(d["guides"]) if d["guide_target"][i] == "IFNGR1"}; assert max(by.values()) - min(by.values()) > 0.2
+
+
+def test_notebook_40_claims_on_real_data():
+    """Accessibility and expression agree on how cell types relate; chance correlations are far wider than the textbook null; links thin out with distance."""
+    from scipy import stats
+    from seqlab.projects import p40
+    b = p40.load_blood(); atac, rna, peaks, genes = b["atac"], b["rna"], b["peaks"], b["genes"]; assert atac.shape == (451283, 16) and rna.shape[1] == 16 and list(b["types"])[:2] == ["HSC", "MPP"]
+    usable = (rna.max(1) >= np.log2(11)) & (rna.std(1) > 0.5); promoter = (peaks.distance <= 1000).to_numpy(); has = (peaks.gene_row >= 0).to_numpy(); has[has] = usable[peaks.gene_row[has]]
+    iu = np.triu_indices(16, 1); assert stats.spearmanr(np.corrcoef(atac[atac.std(1) > 1].T)[iu], np.corrcoef(rna[usable].T)[iu]).statistic > 0.65
+    at = np.flatnonzero(promoter & has & (atac.std(1) > 0)); gene = peaks.gene_row.to_numpy()[at]; r = p40.row_correlation(atac[at], rna[gene]); assert 0.2 < np.median(r) < 0.4 and 0.2 < (r < 0).mean() < 0.35
+    for name in ("GATA1", "CD79A", "CD3E", "KLF1"): assert r[genes[gene] == name].max() > 0.7
+    null = p40.row_correlation(atac[at], rna[np.random.default_rng(0).permutation(gene)]); textbook = stats.t.sf(0.7 * np.sqrt(14 / (1 - 0.49)), 14)
+    assert abs(np.median(null)) < 0.05 and (null >= 0.7).mean() > 8 * textbook and 6 < 1 + 1 / null.var() < 11 and (r >= 0.7).mean() > 3 * (null >= 0.7).mean()
+    far = np.flatnonzero(~promoter & has & (atac.std(1) > 0.3)); fg = peaks.gene_row.to_numpy()[far]; d = peaks.distance.to_numpy()[far]; rf = p40.row_correlation(atac[far], rna[fg]); rn = p40.row_correlation(atac[far], rna[np.random.default_rng(1).permutation(fg)])
+    near, distant = (d > 1000) & (d <= 10000), d > 200000; assert (rf[near] >= 0.7).mean() > 1.5 * (rf[distant] >= 0.7).mean() > 1.5 * (rn >= 0.7).mean()
+    assert p40.false_share(rf[near], rn, 0.7) < p40.false_share(rf[distant], rn, 0.7) < 0.6 and p40.false_share(rf[near], rn, 0.7) > 0.1
+
+
+def test_nearest_start_site_and_empirical_p_have_their_known_values():
+    from seqlab.projects import p40
+    i, d = p40.nearest_tss(np.array([5, 10, 15, 100]), np.array([0, 10, 20])); assert list(i) == [0, 1, 1, 2] and list(d) == [5, 0, 5, 80]
+    assert np.allclose(p40.empirical_p(np.array([0.0, 1.0, 2.0]), np.array([0.5, 1.0, 1.5])), [1.0, 0.75, 0.25]) and p40.false_share(np.array([0.1]), np.array([0.5]), 0.3) == 1.0
+    x = np.random.default_rng(0).normal(0, 1, (5, 16)); y = np.random.default_rng(1).normal(0, 1, (5, 16)); assert np.allclose(p40.row_correlation(x, y), [np.corrcoef(a, c)[0, 1] for a, c in zip(x, y)])

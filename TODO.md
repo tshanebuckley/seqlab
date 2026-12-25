@@ -162,3 +162,9 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Done: notebook 39 and project P39, Perturb-seq on the Papalexi et al. 2021 screen (sceptre example data, 299 genes kept). Kept as found: Welch's t-test gives p < 0.001 about ten times too often on non-targeting guides; 16 of 26 knockouts change two genes or fewer; a fifth to a third of guided cells are escapers.
 - GEO cannot be reached from the cloud workspace in this session, so new datasets must come from GitHub-hosted files (or be developed on the user's computer).
 - Next, in order: single-cell ATAC and multiome, co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
+
+## Seventeenth round
+
+- Done: notebook 40 and project P40, linking accessible chromatin to genes on matched ATAC-seq and RNA-seq of 16 sorted blood populations. Kept as found: median promoter-gene correlation 0.29; random pairs reach r of 0.7 about eighteen times more often than the textbook formula says; the nearest gene is the best-correlated candidate in 38% of cases.
+- Not done: single-cell ATAC or multiome proper. No small dataset is hosted on GitHub; 10x-hosted files are reachable from the user's computer only. Notebook 40 covers the peak-to-gene reasoning on bulk populations and says so.
+- Next, in order: co-expression networks, chromatin states, survival analysis, heritability from summary statistics.
