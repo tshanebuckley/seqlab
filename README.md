@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Forty-five interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Forty-six interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 44 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 45 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -86,6 +86,7 @@ internet connection to draw; without one, open the text version below each.
 | 42 | [Chemoinformatics](notebooks/42_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
 | 43 | [Co-expression networks](notebooks/43_coexpression_networks.py) | Gene-gene correlation against chance, known complexes as a yardstick, what removing broad components gains and destroys, soft thresholds and topological overlap, modules and their stability | GEUVADIS expression, 445 lymphoblastoid cell lines |
 | 44 | [Chromatin states](notebooks/44_chromatin_states.py) | Combinations of histone marks, a hidden Markov model with on/off emissions fitted by Baum-Welch, naming states by enrichment, what transitions add, two cell types compared, how many states and how stable | ENCODE marks on chromosome 11 in GM12878 and K562 (ChromHMM sample data) |
+| 45 | [Heritability](notebooks/45_heritability.py) | Variance components and relatedness between strangers, Haseman-Elston regression and maximum likelihood, a shuffled control, ancestry faking heritability, why sample size matters, LD score regression | Cis-heritability of 301 genes on chromosome 18 (GEUVADIS); simulated traits on the real genotypes for LD score regression |
 
 ## Algorithms: the textbook track
 
@@ -168,6 +169,7 @@ implementation, so a different but sound method earns full marks.
 | P42 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
 | P43 Building a co-expression network | Correlation matrix, removing principal components, AUROC by ranks, soft-threshold adjacency, topological overlap, module eigengene | Expression of 2,673 genes in 445 cell lines (GEUVADIS) |
 | P44 Segmenting the genome into chromatin states | Emission log-probabilities, forward pass, Viterbi path, enrichment of states at features, run length | Nine chromatin marks on chromosome 11 in two cell lines (ENCODE) |
+| P45 Estimating heritability | Relatedness matrix, Haseman-Elston regression, maximum likelihood on a grid, LD scores, LD score regression | Genotypes and expression of chromosome 18 in 445 people (GEUVADIS) |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -189,7 +191,7 @@ pixi run grade P21          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 125 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 126 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -228,10 +230,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-44 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-45 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 55 graded projects (p01.py to p44.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 56 graded projects (p01.py to p45.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

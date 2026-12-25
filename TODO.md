@@ -181,3 +181,8 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Still open: chromatin states, heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
 - Done in the same round: notebook 44 and project P44, chromatin states with a from-scratch hidden Markov model on the ChromHMM sample data. Kept as found: BIC never stops improving with more states; two random starts agree on about half of the marked bins.
 - Still open: heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
+
+## Twentieth round
+
+- Done: notebook 45 and project P45, heritability. Real: cis-heritability of 301 chromosome-18 genes (mean 0.17; shuffled control 0.00 with spread 0.04; an invented ancestry-only trait gets 0.52 without correction). Simulated and labelled as such: traits on the real genotypes for LD score regression, which is right on average and useless per trait at n = 445.
+- Still open: single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.

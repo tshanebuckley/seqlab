@@ -432,3 +432,19 @@ def test_notebook_44_claims_on_real_data():
     enh = int(np.argmax(E.H3K4me1 - E.H3K4me3)); shared = lambda s: (z[1][z[0] == s] == s).mean(); assert shared(prom) > 1.5 * shared(enh) and (z[0] == z[1])[(z[0] != 0) | (z[1] != 0)].mean() < 0.5 < (z[0] == z[1]).mean()
     ll = [p44.fitted(k)["loglik"][-1] for k in (4, 8, 12)]; assert ll[0] < ll[1] < ll[2]
     T = np.array([[0.9, 0.1], [0.2, 0.8]]); B = np.log(np.array([[0.5, 0.1], [0.4, 0.3]])); brute = sum(0.5 * np.exp(B[0, i]) * T[i, j] * np.exp(B[1, j]) for i in range(2) for j in range(2)); assert np.isclose(p44.forward_loglik(B, np.log(T), np.log([0.5, 0.5])), np.log(brute))
+
+
+def test_notebook_45_claims_on_real_data():
+    """Heritability: real cis estimates well above a shuffled control, ancestry fakes heritability, precision falls with region size, LD score regression unbiased but noisy."""
+    from seqlab.projects import p32, p45
+    d = p45.load_chr18(); Z = d["Z"]; n, m = Z.shape; assert n == 445 and 40000 < m < 50000 and len(d["Y"]) == 301 and np.allclose(Z.std(0), 1, atol=1e-3)
+    real, null = p45.cis_estimates("corrected"), p45.cis_estimates("permuted"); assert len(real) > 280 and 0.1 < real.he.mean() < 0.25 and 0.1 < real.reml.mean() < 0.22 and abs(null.he.mean()) < 0.01 and null.he.std() < 0.06
+    assert (real.he > null.he.quantile(0.95)).mean() > 0.4 and np.corrcoef(real.he, real.reml)[0, 1] > 0.6 and real.top_r2.mean() > 2 * null.top_r2.mean() > 0.03 and (real.he > 1).sum() >= 1
+    g = int(np.flatnonzero(d["genes"] == real.sort_values("reml").gene.iloc[-1])[0]); near = np.abs(d["pos"] - d["tss"][g]) < 1_000_000; K = p45.grm(Z[:, near]); assert abs(p45.reml_h2(K, d["Y"][g]) - real.reml.max()) < 1e-9 and np.allclose(np.diag(K).mean(), 1, atol=0.05)
+    ids, yoruba = p32.people(); r = np.random.default_rng(0); fake = np.where(yoruba, 1.0, 0.0) + r.normal(0, 1, n); fake = (fake - fake.mean()) / fake.std(); w = np.abs(d["pos"] - d["tss"][150]) < 1_000_000
+    assert p45.haseman_elston(p45.grm(d["Z_raw"][:, w]), fake) > 0.25 and 80 < yoruba.sum() < 95
+    off = lambda K: K[np.triu_indices(n, 1)]; assert off(p45.grm(Z[:, w])).std() > 2.5 * off(p45.grm(Z)).std() and 0.1 < 1 / np.sqrt((off(p45.grm(Z)) ** 2).sum()) < 0.2
+    ld = p45.ld_scores(Z, d["pos"], 1_000_000); assert 5 < np.median(ld) < 15 and ld.min() > -2; est = []
+    for _ in range(12):
+        beta = np.zeros(m); c = r.choice(m, 2000, replace=False); beta[c] = r.normal(0, 1, 2000); gen = Z @ beta; y = np.sqrt(0.5) * (gen - gen.mean()) / gen.std() + np.sqrt(0.5) * r.normal(0, 1, n); y = (y - y.mean()) / y.std(); est.append(p45.ldsc(n * (Z.T @ y / n) ** 2, ld, n)[1])
+    assert 0.1 < np.mean(est) < 0.9 and np.std(est) > 0.2
