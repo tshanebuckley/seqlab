@@ -134,3 +134,12 @@ def test_the_documentation_names_only_commands_and_files_that_exist():
     sys.path.insert(0, str(REPO / "tools")); import build_analyses
     assert f"lists all {len(build_analyses.ROWS)} analyses" in readme
     assert (REPO / "LICENSE").read_text().startswith("MIT License")
+
+
+def test_every_cross_reference_points_at_a_real_notebook():
+    """A sentence that says "notebook 27" must mean a notebook that exists."""
+    import re
+    here = Path(__file__).resolve().parents[1] / "notebooks"
+    have = {p.name.split("_")[0] for p in here.glob("*.py")}
+    missing = sorted({(p.name, m.group(1)) for p in here.glob("*.py") for m in re.finditer(r"notebooks? (\d\d|A\d\d)", p.read_text()) if m.group(1) not in have})
+    assert not missing, f"cross-references to notebooks that do not exist: {missing}"

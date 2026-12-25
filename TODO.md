@@ -202,3 +202,4 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Done: notebook 48 and project P48, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 38 said spatial data were in notebooks 28 and 35 (28 is long-read isoforms; now 09 and 35); notebook 48 said protein structures were in notebook 17 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.

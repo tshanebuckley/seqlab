@@ -236,7 +236,7 @@ def _(mo):
 
     Even with perfect protein measurements, the score has no place for three things that signalling needs.
 
-    - **Proximity.** Most ligands act over a few cell diameters. Blood cells in a tube are not neighbours in any meaningful sense; in a tissue, two types may never touch. Spatial data (notebooks 28 and 35) can at least say who is next to whom.
+    - **Proximity.** Most ligands act over a few cell diameters. Blood cells in a tube are not neighbours in any meaningful sense; in a tissue, two types may never touch. Spatial data (notebooks 09 and 35) can at least say who is next to whom.
     - **Amounts and competition.** The score is symmetric and additive: a huge ligand level and no receptor gives the same value as moderate levels of both. Real binding saturates, and receptors are shared between ligands.
     - **A response.** Evidence of communication is a change in the receiving cell. Some tools (NicheNet, CellPhoneDB's own newer module) look for target genes or transcription factors downstream of the receptor, which is a real step up. An experiment that blocks the ligand is the proof.
     """)

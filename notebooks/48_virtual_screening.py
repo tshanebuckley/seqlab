@@ -265,7 +265,7 @@ def _(mo):
     mo.md(r"""
     ## 6. What this does not cover
 
-    - **Docking.** Where a protein structure is known (notebook 17), a physics-based score can rank compounds without any known actives. It is slower, needs a good structure and a sensible binding site, and its enrichment is usually in the same range as a ligand-based model when actives are available.
+    - **Docking.** Where a protein structure is known (notebook 18 fetches them), a physics-based score can rank compounds without any known actives. It is slower, needs a good structure and a sensible binding site, and its enrichment is usually in the same range as a ligand-based model when actives are available.
     - **Decoys.** Benchmarks built by pairing actives with property-matched decoys (DUD-E and relatives) flatter methods that learn the property difference. MUV was built to avoid exactly that, which is why its numbers look worse and are more honest.
     - **Everything after the hit.** Screening finds starting points. Optimising one into a compound that works in an animal is where most of the time and failure lies.
     """)
