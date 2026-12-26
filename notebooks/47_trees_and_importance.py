@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("53 · Trees, forests and what a feature importance is worth", 55, [
+    ui.header("47 · Trees, forests and what a feature importance is worth", 55, [
         "write the impurity and the split rule a decision tree uses, and see it learn an interaction a linear model cannot",
         "understand bagging, the out-of-bag third, and boosting as stagewise fitting",
         "watch one forest score 0.72, 0.57 and 0.49 on the same data under three validation schemes",
@@ -43,11 +43,11 @@ def _(mo):
 
 @app.cell
 def _(pd):
-    from seqlab.projects import p53
+    from seqlab.projects import p47
 
-    abundance, label, subject, site, species = p53.load_microbiome()
+    abundance, label, subject, site, species = p47.load_microbiome()
     per_person = pd.Series(subject).value_counts()
-    return abundance, label, p53, per_person, site
+    return abundance, label, p47, per_person, site
 
 
 @app.cell(hide_code=True)
@@ -89,16 +89,16 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(C, depth_ui, mo, np, p53, plt):
-    _X, _y = p53._toy(0, 400, 2)
-    _tree = p53.tree_fit(_X, _y, max_depth=depth_ui.value)
+def _(C, depth_ui, mo, np, p47, plt):
+    _X, _y = p47._toy(0, 400, 2)
+    _tree = p47.tree_fit(_X, _y, max_depth=depth_ui.value)
     _g = np.linspace(-3, 3, 160); _gx, _gy = np.meshgrid(_g, _g)
-    _pred = p53.tree_predict(_tree, np.column_stack([_gx.ravel(), _gy.ravel()])).reshape(_gx.shape)
+    _pred = p47.tree_predict(_tree, np.column_stack([_gx.ravel(), _gy.ravel()])).reshape(_gx.shape)
     _fig, _ax = plt.subplots(1, 2, figsize=(10, 3.9))
     _ax[0].contourf(_gx, _gy, _pred, levels=np.linspace(0, 1, 11), cmap="coolwarm", alpha=0.6)
     _ax[0].scatter(_X[:, 0], _X[:, 1], c=np.where(_y == 1, C["orange"], C["blue"]), s=9, alpha=0.8)
-    _ax[0].set(xlabel="Feature 1", ylabel="Feature 2", title=f"Depth {depth_ui.value}: training accuracy {((p53.tree_predict(_tree, _X) > 0.5).astype(int) == _y).mean():.2f}")
-    _acc = [((p53.tree_predict(p53.tree_fit(_X, _y, max_depth=d), _X) > 0.5).astype(int) == _y).mean() for d in range(1, 6)]
+    _ax[0].set(xlabel="Feature 1", ylabel="Feature 2", title=f"Depth {depth_ui.value}: training accuracy {((p47.tree_predict(_tree, _X) > 0.5).astype(int) == _y).mean():.2f}")
+    _acc = [((p47.tree_predict(p47.tree_fit(_X, _y, max_depth=d), _X) > 0.5).astype(int) == _y).mean() for d in range(1, 6)]
     _ax[1].plot(range(1, 6), _acc, "o-", color=C["orange"], lw=2); _ax[1].axhline(0.5, color="k", ls="--", lw=0.8)
     _ax[1].set(xlabel="Depth", ylabel="Training accuracy", title="One split is not enough", ylim=(0.45, 1.03))
     mo.vstack([_fig, mo.md(f"The labels here are an exclusive-or of two features: class 1 when exactly one of them is high. **No linear model can represent this at all**, and neither can a tree of depth 1, which manages {_acc[0]:.2f}. "
@@ -144,9 +144,9 @@ def _(mo):
 
 
 @app.cell
-def _(p53):
-    cascade = p53.validation_cascade()
-    models = p53.model_comparison()
+def _(p47):
+    cascade = p47.validation_cascade()
+    models = p47.model_comparison()
     return cascade, models
 
 
@@ -180,8 +180,8 @@ def _(mo):
 
 
 @app.cell
-def _(p53):
-    importance, overlap, always_top = p53.importance_comparison()
+def _(p47):
+    importance, overlap, always_top = p47.importance_comparison()
     noise_rows = importance[importance.feature.str.startswith("NOISE")]
     ranks = {r.feature: (int(importance.impurity.rank(ascending=False)[importance.feature == r.feature].iloc[0]),
                          int(importance.permutation.rank(ascending=False)[importance.feature == r.feature].iloc[0])) for r in noise_rows.itertuples()}
@@ -256,7 +256,7 @@ def _(mo, ui):
                  "The average of the three",
                  "0.57, as a compromise between optimism and pessimism"],
                 1, "A validation scheme is a claim about what the model is for. Reporting the loosest one is reporting the question nobody asked."),
-        mo.md("## Limits"), ui.limitations("53"),
+        mo.md("## Limits"), ui.limitations("47"),
         mo.accordion({"Exercises": mo.md("""
     1. **How much is the person worth?** Train on one sample per person, chosen at random, and compare the subject-held-out AUC with the full-data version. How much of the 0.57 comes from having many samples each, and how much from having 92 people?
     2. **Your own forest.** Bag 200 of the `tree_fit` trees here, each on a bootstrap resample with a random subset of features at each tree, and compare with scikit-learn's forest on the subject-held-out split. How many trees before the gain flattens?
@@ -271,14 +271,14 @@ def _(mo, ui):
 def _():
     from seqlab.projects import panel
 
-    form53, view53 = panel.editor("P53")
-    view53
-    return form53, panel
+    form47, view47 = panel.editor("P47")
+    view47
+    return form47, panel
 
 
 @app.cell
-def _(form53, panel):
-    panel.result("P53", form53)
+def _(form47, panel):
+    panel.result("P47", form47)
 
 
 if __name__ == "__main__":

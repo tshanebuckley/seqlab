@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("52 · Ridge, lasso and the elastic net: what a sparse signature is worth", 55, [
+    ui.header("46 · Ridge, lasso and the elastic net: what a sparse signature is worth", 55, [
         "see why least squares has no answer when there are more genes than samples, and what adding a penalty does about it",
         "read ridge's shrinkage straight off the singular values, and count its effective degrees of freedom",
         "write the lasso yourself by coordinate descent, from the soft-thresholding rule",
@@ -41,12 +41,12 @@ def _(mo):
 
 @app.cell
 def _():
-    from seqlab.projects import p52
+    from seqlab.projects import p46
 
-    mrna, protein, subtype = p52.load_layers()
-    mrna_z, _, _ = p52.standardise(mrna.to_numpy(float))
-    r2_table = p52.protein_r2()
-    return mrna_z, p52, protein, r2_table
+    mrna, protein, subtype = p46.load_layers()
+    mrna_z, _, _ = p46.standardise(mrna.to_numpy(float))
+    r2_table = p46.protein_r2()
+    return mrna_z, p46, protein, r2_table
 
 
 @app.cell(hide_code=True)
@@ -77,9 +77,9 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(C, lam_ui, mo, mrna_z, np, p52, plt):
+def _(C, lam_ui, mo, mrna_z, np, p46, plt):
     _lam = 10 ** lam_ui.value
-    _f, _df = p52.shrinkage(mrna_z, _lam)
+    _f, _df = p46.shrinkage(mrna_z, _lam)
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.6))
     _d = np.linalg.svd(mrna_z, compute_uv=False)
     _ax[0].semilogy(_d, color=C["blue"], lw=2); _ax[0].set(xlabel="Direction", ylabel="Singular value", title="The data are far from isotropic")
@@ -112,10 +112,10 @@ def _(ui):
 
 
 @app.cell
-def _(p52, protein):
+def _(p46, protein):
     example = "ER-alpha"
     target = protein[example].to_numpy(float); target = (target - target.mean()) / target.std()
-    path_lams, path, path_genes = p52.lasso_path(example)
+    path_lams, path, path_genes = p46.lasso_path(example)
     return example, path, path_genes, path_lams
 
 
@@ -147,8 +147,8 @@ def _(mo):
 
 
 @app.cell
-def _(np, p52):
-    twins, twin_gene = p52.twin_demo()
+def _(np, p46):
+    twins, twin_gene = p46.twin_demo()
     twin_only_one = float(((twins.lasso_a != 0) ^ (twins.lasso_b != 0)).mean())
     twin_share = (twins.lasso_a / (twins.lasso_a + twins.lasso_b)).replace([np.inf, -np.inf], np.nan).dropna()
     return twin_gene, twin_only_one, twin_share, twins
@@ -179,8 +179,8 @@ def _(mo):
 
 
 @app.cell
-def _(example, p52):
-    freq, chosen_alpha, kept = p52.bootstrap_selection(example)
+def _(example, p46):
+    freq, chosen_alpha, kept = p46.bootstrap_selection(example)
     stable = freq[freq.frequency > 0.8]
     return chosen_alpha, freq, kept, stable
 
@@ -265,7 +265,7 @@ def _(mo, ui):
                  "The calculation is wrong, since R² cannot be negative",
                  "The model explains 15% of the variance in the wrong direction"],
                 1, "R² is only bounded below by zero in-sample. Out of sample a model can be arbitrarily worse than the mean, and 36% of the proteins here are."),
-        mo.md("## Limits"), ui.limitations("52"),
+        mo.md("## Limits"), ui.limitations("46"),
         mo.accordion({"Exercises": mo.md("""
     1. **Effective degrees of freedom in practice.** For the ER-alpha model, plot cross-validated R² against the effective degrees of freedom instead of against lambda. Where is the optimum, and how does it compare with the number of genes the lasso keeps at its own optimum?
     2. **Elastic net on the twins.** Repeat the twin experiment with an elastic net at a few values of the mixing parameter. At what point do both copies reliably survive, and what does it cost in sparsity?
@@ -280,14 +280,14 @@ def _(mo, ui):
 def _():
     from seqlab.projects import panel
 
-    form52, view52 = panel.editor("P52")
-    view52
-    return form52, panel
+    form46, view46 = panel.editor("P46")
+    view46
+    return form46, panel
 
 
 @app.cell
-def _(form52, panel):
-    panel.result("P52", form52)
+def _(form46, panel):
+    panel.result("P46", form46)
 
 
 if __name__ == "__main__":

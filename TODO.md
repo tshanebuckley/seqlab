@@ -171,7 +171,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Eighteenth round
 
-- Done at the user's request (clinical and chemoinformatics): notebook 45 and project P45, survival analysis on the TRANSBIG breast cancer series; notebook 48 and project P48, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
+- Done at the user's request (clinical and chemoinformatics): notebook 49 and project P49, survival analysis on the TRANSBIG breast cancer series; notebook 52 and project P52, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
 
@@ -189,20 +189,20 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Twenty-first round
 
-- Done: notebook 46 and project P46, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
+- Done: notebook 50 and project P50, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
 - Still open: single-cell ATAC proper; subgroup analysis in trials, virtual screening, ChEMBL.
 
 ## Twenty-second round
 
-- Done: notebook 47 and project P47, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
+- Done: notebook 51 and project P51, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
 - Still open: single-cell ATAC proper; virtual screening, ChEMBL.
 
 ## Twenty-third round
 
-- Done: notebook 49 and project P49, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
+- Done: notebook 53 and project P53, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
-- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 49 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 53 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
 
 ## Twenty-fourth round
 
@@ -213,7 +213,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Twenty-fifth round
 
 - Fixed what the renumbering missed: every notebook's own title still carried its old number, since `ui.header("NN · ...")` was not in the rule list. The rule is there now, and all 60 titles agree with their file names.
-- Notebook 50, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P50, five real datasets from the `drc` package.
+- Notebook 54, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P54, five real datasets from the `drc` package.
 - Still to add: protein structure analysis, observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.
 
 ## Twenty-sixth round
@@ -222,3 +222,13 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - RCSB PDB and AlphaFold DB are refused from this workspace's network, so the structures come from copies in the ProDy and Biopython test suites on GitHub. Comparing a predicted model with both experiments is left as the last exercise.
 - Renumbering the notebook into the proteins group caught two bugs in `tools/renumber.py`: a rule that would have rewritten `N50`, the assembly statistic, in the algorithms notebook, and a second mermaid rule that double-applied because rules run one after another over the whole text. There is one mermaid rule again, and it only matches a node id that is followed by a label, an arrow or the end of the line.
 - Still to add: observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.
+
+## Twenty-seventh round
+
+- A machine learning group at 45 to 48, built on omics data rather than the usual toy sets. The clinical and chemical notebooks moved to 49 to 54.
+  - **45 Machine learning on omics data.** With 526 measurements on 150 tumours, shuffled labels are separated perfectly in sample, so an in-sample fit says nothing. Feature selection outside the folds scores 0.72 on shuffled labels against 0.52 inside, and the damage is worst for a small panel. The tuning leak is real but eight times smaller.
+  - **46 Regularised regression.** Ridge from the SVD with effective degrees of freedom, the lasso written by coordinate descent and checked against scikit-learn, and the instability of sparsity: two columns correlated at 0.995 are kept one-or-the-other two thirds of the time, and only 6 genes of a 43-gene signature survive 80% of bootstraps. Predicting protein from mRNA has a median R² of 0.05, with a third of proteins worse than their own mean.
+  - **47 Trees, forests and importance.** The same forest scores 0.72 on random folds, 0.57 keeping each person whole and 0.49 holding out a clinical centre. A pure-noise continuous column ranks in the top ten by impurity importance while its binary twin ranks near the bottom, which is cardinality, not information.
+  - **48 Sequence models.** A convolution over one-hot DNA is a PWM scan; the gradients through max pooling are derived and checked against finite differences; a filter trained from random noise becomes the CTCF motif and matches an EM-derived PWM to within 0.001 of AUC. GC content alone separates peaks from random background at 0.77 and from shuffled peaks at exactly 0.50.
+- `tools/renumber.py` was dry-run first, as it should be: the audit found the Tox21 assay name `SR-p53`, which the rules correctly leave alone.
+- Still to add: observational causal inference, meta-analysis across studies, selection and the molecular clock.

@@ -1,115 +1,172 @@
-"""P45: time-to-event analysis with gene expression: Kaplan-Meier, the log-rank test, Cox regression and honest evaluation."""
-import io
-
+"""P45: learning from omics data: p > n, cross-validation, and the leaks that inflate it."""
 import numpy as np
 import pandas as pd
-from scipy import stats
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold
 
 from .. import data
-from .core import cases, project
+from .core import cases, close, project
 
-P = project("P45", "Survival analysis with omics predictors",
-            "198 women with breast cancer followed for up to 25 years, with clinical variables and 76 genes. Estimate survival under censoring, compare groups, write the likelihood behind Cox regression, "
-            "and measure how well a risk score orders patients.", "45_survival_analysis")
+P = project("P45", "Validating a classifier on omics data",
+            "The TCGA breast cohort as mixOmics distributes it: 150 training samples with 200 mRNA, 184 miRNA and 142 protein measurements each, 70 held-out samples, and three subtypes. "
+            "Build the pieces of an honest estimate: a per-feature t statistic, a ranking, the AUC from first principles, cross-validation with feature selection inside or outside the folds, and a nested estimate.",
+            "45_learning_and_leakage")
 
-
-def load_breast():
-    """The TRANSBIG validation series (Desmedt et al. 2007). Returns (clinical, genes): `clinical` has `years` (follow-up), `event` (1 = distant metastasis seen, 0 = censored), `age`, `size` (cm),
-    `grade3` (1 = poorly differentiated) and `er_positive`; `genes` is patients × 76 probe sets (log2 expression)."""
-    text = data.fetch("breast_survival").read_text(); head, body = text.split("@data"); names = [line.split()[1] for line in head.splitlines() if line.lower().startswith("@attribute")]
-    d = pd.read_csv(io.StringIO(body), header=None, names=names, quotechar="'")
-    clinical = pd.DataFrame(dict(years=d["t.tdm"] / 365.25, event=d["e.tdm"].astype(int), age=d.age.astype(float), size=d["size"].astype(float), grade3=(d.grade == "poorly differentiated").astype(int), er_positive=(d.er == "positive").astype(int)))
-    return clinical, d.iloc[:, 6:].rename(columns=lambda c: c.lstrip("X"))
+SOFT = dict(same=lambda a, b: close(a, b, 0.01))
 
 
-def cox_fit(X, time, event, ridge=0.0, iterations=100):
-    """Cox regression by Newton's method with step halving (Breslow's handling of ties) and an optional ridge penalty ridge/2·|β|². Returns (coefficients, standard errors); NaN where the fit does not converge."""
-    X = np.asarray(X, float); X = X[:, None] if X.ndim == 1 else X; time, event = np.asarray(time, float), np.asarray(event, float); order = np.argsort(-time, kind="stable"); X, t, e = X[order], time[order], event[order]
-    last = np.searchsorted(-t, -t, side="right") - 1; beta = np.zeros(X.shape[1])
-    def parts(b):
-        eta = X @ b
-        if np.abs(eta).max() > 500: return -np.inf, None, None
-        w = np.exp(eta); s0 = np.cumsum(w)[last]; s1 = np.cumsum(w[:, None] * X, 0)[last] / s0[:, None]; s2 = np.cumsum(w[:, None, None] * X[:, :, None] * X[:, None, :], 0)[last] / s0[:, None, None]
-        return (e * (eta - np.log(s0))).sum() - ridge / 2 * b @ b, (e[:, None] * (X - s1)).sum(0) - ridge * b, (e[:, None, None] * (s2 - s1[:, :, None] * s1[:, None, :])).sum(0) + ridge * np.eye(len(b))
-    value, gradient, hessian = parts(beta)
-    for _ in range(iterations):
-        try: step = np.linalg.solve(hessian, gradient)
-        except np.linalg.LinAlgError: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
-        scale = 1.0
-        while scale > 1e-6:
-            new = parts(beta + scale * step)
-            if new[0] >= value - 1e-12: break
-            scale /= 2
-        if scale <= 1e-6: break
-        beta = beta + scale * step; moved = np.abs(scale * step).max(); value, gradient, hessian = new
-        if moved < 1e-8: break
-    if not np.isfinite(value) or np.abs(beta).max() > 50 or np.abs(gradient).max() > 1e-4: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
-    return beta, np.sqrt(np.diag(np.linalg.inv(hessian)))
+def _cache(name):
+    """Where a cached experiment lives, under the data directory so that nothing lands in the repository."""
+    folder = data.DATA_DIR / "ml"; folder.mkdir(parents=True, exist_ok=True); return folder / name
 
 
-def cross_validated_risk(X, time, event, ridge, folds=5, seed=0):
-    """A risk score for every patient from a model that never saw that patient: columns are standardised and the Cox model fitted on the other folds."""
-    X = np.asarray(X, float); fold = np.random.default_rng(seed).permutation(len(time)) % folds; risk = np.zeros(len(time))
-    for k in range(folds):
-        train = fold != k; mean, sd = X[train].mean(0), X[train].std(0) + 1e-12; beta, _ = cox_fit((X[train] - mean) / sd, time[train], event[train], ridge); risk[~train] = (X[~train] - mean) / sd @ beta
-    return risk
+def load_breast(layers=("mrna", "mirna")):
+    """The cohort. Returns (X_train, y_train, X_test, y_test) with the named layers side by side; 'protein' exists only in the training set, so asking for it leaves the test set empty."""
+    import rdata
+    r = rdata.read_rda(data.fetch("breast_tcga"))["breast.TCGA"]
+
+    def block(part, key):
+        a = part[key]; return pd.DataFrame(np.asarray(a), columns=[f"{key}:{c}" for c in a.coords[a.dims[1]].values])
+    tr, te = r["data.train"], r["data.test"]
+    xtr = pd.concat([block(tr, k) for k in layers], axis=1)
+    ytr = np.array([str(v) for v in np.asarray(tr["subtype"])])
+    have = [k for k in layers if k in te]
+    xte = pd.concat([block(te, k) for k in have], axis=1) if have else pd.DataFrame()
+    yte = np.array([str(v) for v in np.asarray(te["subtype"])])
+    return xtr, ytr, xte, yte
 
 
-def _followup(seed, n=60, ties=False):
-    r = np.random.default_rng(seed); x = r.normal(0, 1, n); t = r.exponential(np.exp(-0.7 * x)); c = r.exponential(1.5, n); time = np.minimum(t, c); event = (t <= c).astype(int)
-    return (np.ceil(time * 4) / 4 if ties else time), event, x
+# ------------------------------------------------------------------ tasks
+def _xy(seed=0, n_features=60):
+    x, y, _, _ = load_breast(); r = np.random.default_rng(seed)
+    cols = r.choice(x.shape[1], n_features, replace=False)
+    return x.to_numpy(float)[:, cols], (y == "Her2").astype(int)
 
 
-@P.task(4, "The Kaplan-Meier estimate. `time` is each patient's follow-up and `event` is 1 if the event was seen at that time, 0 if the patient was censored. Return (times, survival): the distinct times at which events happened, in increasing order, "
-           "and the estimated share still event-free just after each: the running product of (1 − d/n), with d the events at that time and n the patients still under observation just before it (follow-up ≥ that time).",
-        "times = np.unique(time[event == 1]); for each, d = ((time == t) & (event == 1)).sum() and n = (time >= t).sum(); np.cumprod(1 − d/n).",
-        cases(lambda t, e: kaplan_meier(t, e), lambda: [_followup(0)[:2], _followup(1, 200, True)[:2], (np.array([1.0, 2, 2, 3, 4]), np.array([1, 0, 1, 1, 0])), (lambda c: (c.years.to_numpy(), c.event.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[1]))} events"))
-def kaplan_meier(time, event):
-    time, event = np.asarray(time, float), np.asarray(event); times = np.unique(time[event == 1])
-    d = np.array([((time == t) & (event == 1)).sum() for t in times]); n = np.array([(time >= t).sum() for t in times])
-    return times, np.cumprod(1 - d / n)
+@P.task(3, "The two-sample t statistic for every feature at once. Given X as (samples, features) and a 0/1 label, return one t per feature: the difference in group means divided by the standard error of that difference, "
+           "sqrt(s1^2/n1 + s0^2/n0) with the sample variances (ddof=1). This is Welch's form, which does not assume the two groups have the same variance. Return the signed value, not its magnitude.",
+        "X[y == 1].mean(0) - X[y == 0].mean(0), all in array operations; no loop over features.",
+        cases(lambda X, y: tstat(X, y), lambda: [_xy(0), _xy(1, 120), (np.array([[1.0, 5], [2, 5], [3, 9], [9, 9]]), np.array([0, 0, 1, 1]))],
+              label=lambda a: f"{a[0].shape[0]} samples, {a[0].shape[1]} features", **SOFT))
+def tstat(X, y):
+    X = np.asarray(X, float); y = np.asarray(y)
+    a, b = X[y == 1], X[y == 0]
+    with np.errstate(divide="ignore", invalid="ignore"):  # a feature that is constant in both groups has no t statistic
+        return (a.mean(0) - b.mean(0)) / np.sqrt(a.var(0, ddof=1) / len(a) + b.var(0, ddof=1) / len(b))
 
 
-@P.task(4, "The log-rank test for two groups (`group` is 0 or 1). At every distinct event time, with n patients at risk (n₁ of them in group 1) and d events, group 1 is expected to have d·n₁/n events, with variance d·(n₁/n)·(1 − n₁/n)·(n − d)/(n − 1) (0 when n = 1). "
-           "Sum observed − expected and the variances over the event times; return (chi-square, p) with chi-square = (O − E)² / V and one degree of freedom.",
-        "Loop over np.unique(time[event == 1]); at_risk = time >= t. p = stats.chi2.sf(chi, 1).",
-        cases(lambda t, e, g: logrank(t, e, g), lambda: [(lambda t, e, x: (t, e, (x > 0).astype(int)))(*_followup(0)), (lambda t, e, x: (t, e, (x > 0.5).astype(int)))(*_followup(1, 200, True)), (lambda c: (c.years.to_numpy(), c.event.to_numpy(), c.er_positive.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[2]))} in group 1"))
-def logrank(time, event, group):
-    time, event, group = np.asarray(time, float), np.asarray(event), np.asarray(group); diff = var = 0.0
-    for t in np.unique(time[event == 1]):
-        at_risk = time >= t; n = at_risk.sum(); n1 = (at_risk & (group == 1)).sum(); here = (time == t) & (event == 1); d = here.sum()
-        diff += (here & (group == 1)).sum() - d * n1 / n; var += d * (n1 / n) * (1 - n1 / n) * (n - d) / (n - 1) if n > 1 else 0.0
-    chi = diff ** 2 / var
-    return float(chi), float(stats.chi2.sf(chi, 1))
+@P.task(3, "Rank the features. Return the indices of the `k` features with the largest absolute t statistic, strongest first. Ties broken by the lower index.",
+        "np.argsort on the negated magnitude, then take the first k.",
+        cases(lambda X, y, k: list(top_k(X, y, k)), lambda: [(*_xy(0), 5), (*_xy(2, 200), 20), (*_xy(3), 1)], label=lambda a: f"top {a[2]} of {a[0].shape[1]}"))
+def top_k(X, y, k):
+    return np.argsort(-np.abs(tstat(X, y)), kind="stable")[:k]
 
 
-def _cox_cases():
+@P.task(4, "The area under the ROC curve, from its definition rather than from a library. The AUC is the probability that a random positive scores above a random negative, with ties counting a half, "
+           "which equals (R - n1(n1+1)/2) / (n1 n0), where R is the sum of the ranks of the positives when all scores are ranked from lowest to highest and tied scores share the average rank.",
+        "scipy.stats.rankdata handles the average rank for ties.",
+        cases(lambda y, s: auc(y, s), lambda: [(np.array([0, 0, 1, 1]), np.array([0.1, 0.4, 0.35, 0.8])), (np.array([0, 1, 0, 1]), np.array([1.0, 1, 1, 1])),
+                                               (np.r_[np.zeros(30), np.ones(20)], np.random.default_rng(5).normal(size=50)), (np.array([0, 0, 1]), np.array([1.0, 2, 3]))],
+              label=lambda a: f"{int(np.sum(a[0]))} positives of {len(a[0])}", **SOFT))
+def auc(y_true, score):
+    from scipy import stats
+    y = np.asarray(y_true); r = stats.rankdata(np.asarray(score, float))
+    n1, n0 = int((y == 1).sum()), int((y == 0).sum())
+    return float((r[y == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+
+
+@P.task(5, "Cross-validated AUC, with the switch that matters. Split into `folds` stratified folds. For each fold, select the `k` best features and fit a logistic regression on the training part, then score the held-out part and take its AUC. "
+           "With `select_inside=True` the selection uses only that fold's training samples; with False it is done once on the whole dataset before splitting, which is the usual mistake. Return the mean AUC over the folds. "
+           "The signature is cv_auc(X, y, k=20, select_inside=True, folds=5, seed=0, alpha=1.0). Use StratifiedKFold(folds, shuffle=True, random_state=seed) and LogisticRegression(alpha=alpha, max_iter=5000).",
+        "The only difference between the two modes is whether top_k sees the held-out samples.",
+        cases(lambda X, y, k, ins: cv_auc(X, y, k=k, select_inside=ins), lambda: [(*_xy(0), 10, True), (*_xy(0), 10, False), (*_xy(4, 150), 25, True), (*_xy(4, 150), 25, False)],
+              label=lambda a: f"{a[0].shape[1]} features, selection {'inside' if a[3] else 'outside'} the folds", **SOFT))
+def cv_auc(X, y, k=20, select_inside=True, folds=5, seed=0, alpha=1.0):
+    X = np.asarray(X, float); y = np.asarray(y)
+    fixed = None if select_inside else top_k(X, y, k)
     out = []
-    for seed, ties in ((0, False), (1, True)): t, e, x = _followup(seed, 80, ties); X = np.c_[x, np.random.default_rng(seed).normal(0, 1, 80)]; out += [(np.array([0.5, -0.2]), X, t, e), (np.zeros(2), X, t, e)]
-    c, g = load_breast(); out.append((np.array([0.3, -0.7]), c[["size", "er_positive"]].to_numpy(float), c.years.to_numpy(), c.event.to_numpy())); return out
+    for fit, test in StratifiedKFold(folds, shuffle=True, random_state=seed).split(X, y):
+        idx = top_k(X[fit], y[fit], k) if select_inside else fixed
+        m = LogisticRegression(alpha=alpha, max_iter=5000).fit(X[fit][:, idx], y[fit])
+        out.append(auc(y[test], m.predict_proba(X[test][:, idx])[:, 1]))
+    return float(np.mean(out))
 
 
-@P.task(5, "The Cox partial log-likelihood (Breslow's form for tied times). With η = Xβ, return the sum over patients with an event of η_i − log(Σ exp(η_j)), the inner sum running over all patients still at risk at that patient's time (follow-up ≥ time_i).",
-        "For each i with event == 1: risk = time >= time[i]; add eta[i] − log(exp(eta[risk]).sum()). A double loop is fine at this size.",
-        cases(lambda b, X, t, e: partial_log_likelihood(b, X, t, e), _cox_cases, label=lambda a: f"{len(a[2])} patients, β = {np.round(a[0], 2).tolist()}"))
-def partial_log_likelihood(beta, X, time, event):
-    eta = np.asarray(X, float) @ np.asarray(beta, float); time = np.asarray(time, float)
-    return float(sum(eta[i] - np.log(np.exp(eta[time >= time[i]]).sum()) for i in np.flatnonzero(event)))
+@P.task(4, "A nested estimate. The outer loop holds out a fifth of the data; inside each outer training set, choose the regularisation strength alpha from `grid` by its own cross-validation, then fit with that alpha on the whole outer training set and score the held-out fifth. "
+           "Return the mean AUC over the outer folds. Selecting features and choosing alpha both happen inside, so nothing about the held-out fifth is used to build the model.",
+        "The inner loop is cv_auc on the outer training data with a smaller `folds`. Larger alpha means more regularisation; older code uses C = 1 / alpha.",
+        cases(lambda X, y: nested_cv_auc(X, y, grid=(0.3, 1.0, 30.0), k=10), lambda: [_xy(0), _xy(6, 100)], label=lambda a: f"{a[0].shape[1]} features", **SOFT))
+def nested_cv_auc(X, y, grid=(0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0), k=20, outer=5, inner=4, seed=0):
+    X = np.asarray(X, float); y = np.asarray(y); out = []
+    for fit, test in StratifiedKFold(outer, shuffle=True, random_state=seed).split(X, y):
+        scores = {c: cv_auc(X[fit], y[fit], k=k, folds=inner, seed=seed, alpha=c) for c in grid}
+        best = max(scores, key=scores.get)
+        idx = top_k(X[fit], y[fit], k)
+        m = LogisticRegression(alpha=best, max_iter=5000).fit(X[fit][:, idx], y[fit])
+        out.append(auc(y[test], m.predict_proba(X[test][:, idx])[:, 1]))
+    return float(np.mean(out))
 
 
-@P.task(4, "Harrell's concordance index. Take every pair of patients in which the one with the shorter follow-up had the event (so the order of the two event times is known; skip pairs with equal times). "
-           "Return the share of those pairs in which the patient with the earlier event has the higher `risk`, counting ties in risk as half.",
-        "For each i with event == 1: later = time > time[i]; add (risk[i] > risk[later]).sum() + 0.5·(risk[i] == risk[later]).sum(); divide by the number of pairs.",
-        cases(lambda r, t, e: concordance(r, t, e), lambda: [(lambda t, e, x: (x, t, e))(*_followup(0)), (lambda t, e, x: (-x, t, e))(*_followup(1, 150, True)), (lambda t, e, x: (np.round(x), t, e))(*_followup(2)), (np.array([3.0, 2, 1]), np.array([1.0, 2, 3]), np.array([1, 1, 0]))], label=lambda a: f"{len(a[1])} patients"))
-def concordance(risk, time, event):
-    risk, time = np.asarray(risk, float), np.asarray(time, float); pairs = 0; good = 0.0
-    for i in np.flatnonzero(event):
-        later = time > time[i]; pairs += later.sum(); good += (risk[i] > risk[later]).sum() + 0.5 * (risk[i] == risk[later]).sum()
-    return float(good / pairs)
+@P.task(3, "Balanced accuracy, for labels that are not equally common. Return the mean over classes of the share of that class's samples which were given the right label, which is the mean of the diagonal of the row-normalised confusion matrix. "
+           "With 70% of samples in one class, calling everything that class gives 70% accuracy and 33% balanced accuracy on three classes.",
+        "Loop over np.unique(y_true); for each, the share of its members predicted correctly.",
+        cases(lambda t, p: balanced_accuracy(t, p), lambda: [(np.array(list("AAABBC")), np.array(list("AAABCC"))), (np.array(list("AAAAAB")), np.array(list("AAAAAA"))),
+                                                             (np.array([0, 0, 1, 1, 2]), np.array([0, 1, 1, 1, 2]))], label=lambda a: f"{len(set(a[0]))} classes, {len(a[0])} samples", **SOFT))
+def balanced_accuracy(y_true, y_pred):
+    y_true, y_pred = np.asarray(y_true), np.asarray(y_pred)
+    return float(np.mean([(y_pred[y_true == c] == c).mean() for c in np.unique(y_true)]))
 
 
-@P.task(3, "The cut-point search. `x` is a continuous marker and `cuts` a list of thresholds. For each threshold split the patients into x > threshold and the rest, run your log-rank test, and return the smallest p-value found.",
-        "min(logrank(time, event, (x > c).astype(int))[1] for c in cuts).",
-        cases(lambda x, t, e, c: smallest_p(x, t, e, c), lambda: [(lambda t, e, x: (x, t, e, np.quantile(x, [0.3, 0.5, 0.7])))(*_followup(0)), (lambda t, e, x: (np.random.default_rng(5).normal(0, 1, len(t)), t, e, np.linspace(-0.8, 0.8, 9)))(*_followup(1, 150))], label=lambda a: f"{len(a[3])} thresholds"))
-def smallest_p(x, time, event, cuts):
-    return float(min(logrank(time, event, (np.asarray(x) > c).astype(int))[1] for c in cuts))
+# ------------------------------------------------------------------ cached experiments the notebook uses
+def permutation_leak(n_permutations=20, k=20, seed=100):
+    """Cross-validated AUC under permuted labels, with feature selection inside and outside the folds. Returns a table with one row per permutation."""
+    path = _cache(f"permutation_leak_{n_permutations}_{k}.csv")
+    if path.exists(): return pd.read_csv(path)
+    x, y, _, _ = load_breast(("mrna", "mirna", "protein")); X = x.to_numpy(float); target = (y == "Basal").astype(int)
+    rows = []
+    for s in range(n_permutations):
+        p = np.random.default_rng(seed + s).permutation(target)
+        rows.append(dict(permutation=s, outside=cv_auc(X, p, k=k, seed=s, select_inside=False), inside=cv_auc(X, p, k=k, seed=s, select_inside=True)))
+    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out
+
+
+def tuning_leak(n_permutations=8, k=20, seed=7):
+    """The smaller leak: choosing C by the same cross-validation that reports the score, with feature selection already inside the folds. Returns a table with one row per permutation."""
+    path = _cache(f"tuning_leak_{n_permutations}_{k}.csv")
+    if path.exists(): return pd.read_csv(path)
+    x, y, _, _ = load_breast(("mrna", "mirna", "protein")); X = x.to_numpy(float); target = (y == "Basal").astype(int)
+    grid = (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0); rows = []
+    for s in range(n_permutations):
+        p = np.random.default_rng(seed + s).permutation(target)
+        flat = max(cv_auc(X, p, k=k, seed=s, alpha=c) for c in grid)
+        rows.append(dict(permutation=s, flat=flat, nested=nested_cv_auc(X, p, grid=grid, k=k, seed=s)))
+    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out
+
+
+def learning_curve(label="Her2", fractions=(0.3, 0.5, 0.7, 1.0), repeats=10, k=20):
+    """Cross-validated AUC against the number of samples, subsampling each class by the same fraction. Returns a table with one row per fraction."""
+    path = _cache(f"learning_curve_{label}_{repeats}_{k}.csv")
+    if path.exists(): return pd.read_csv(path)
+    x, y, _, _ = load_breast(); X = x.to_numpy(float); target = (y == label).astype(int); rows = []
+    for frac in fractions:
+        got = []
+        for s in range(repeats):
+            keep = np.concatenate([np.random.default_rng(s * 10 + c).choice(np.where(target == c)[0], max(6, int((target == c).sum() * frac)), replace=False) for c in (0, 1)])
+            got.append(cv_auc(X[keep], target[keep], k=k, seed=s))
+        rows.append(dict(fraction=frac, n=int(len(target) * frac), auc=float(np.mean(got)), spread=float(np.std(got, ddof=1))))
+    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out
+
+
+def k_sweep(ks=(2, 5, 10, 20, 50, 100), n_permutations=10, seed=200):
+    """How the selection leak grows with the number of features chosen. One row per k: the mean AUC under permuted labels with selection outside and inside the folds."""
+    path = _cache(f"k_sweep_{len(ks)}_{n_permutations}.csv")
+    if path.exists(): return pd.read_csv(path)
+    x, y, _, _ = load_breast(("mrna", "mirna", "protein")); X = x.to_numpy(float); target = (y == "Basal").astype(int)
+    rows = []
+    for k in ks:
+        o, i = [], []
+        for s in range(n_permutations):
+            p = np.random.default_rng(seed + s).permutation(target)
+            o.append(cv_auc(X, p, k=k, select_inside=False, seed=s)); i.append(cv_auc(X, p, k=k, select_inside=True, seed=s))
+        rows.append(dict(k=k, outside=float(np.mean(o)), inside=float(np.mean(i)), real=cv_auc(X, target, k=k, select_inside=True)))
+    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out

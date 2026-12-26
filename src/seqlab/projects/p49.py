@@ -1,139 +1,115 @@
-"""P49: virtual screening: ranking a library by similarity or by a model, and measuring what the ranking is worth."""
-import warnings
+"""P49: time-to-event analysis with gene expression: Kaplan-Meier, the log-rank test, Cox regression and honest evaluation."""
+import io
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .. import data
-from . import p48
-from .core import cases, project, threshold
+from .core import cases, project
 
-P = project("P49", "Ranking a compound library",
-            "Real high-throughput screens with a handful of actives among fifteen thousand molecules. Rank a library from known actives, measure enrichment at the top of a ranking, "
-            "build a model that uses the inactives too, and keep the evaluation honest when the actives come in families.", "49_virtual_screening")
-
-MUV_ASSAYS = ["MUV-466", "MUV-548", "MUV-600", "MUV-644", "MUV-652", "MUV-689", "MUV-692", "MUV-712", "MUV-713", "MUV-733", "MUV-737", "MUV-810", "MUV-832", "MUV-846", "MUV-852", "MUV-858", "MUV-859"]
-TOX21_ASSAYS = ["NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase", "NR-ER", "NR-ER-LBD", "NR-PPAR-gamma", "SR-ARE", "SR-ATAD5", "SR-HSE", "SR-MMP", "SR-p53"]
+P = project("P49", "Survival analysis with omics predictors",
+            "198 women with breast cancer followed for up to 25 years, with clinical variables and 76 genes. Estimate survival under censoring, compare groups, write the likelihood behind Cox regression, "
+            "and measure how well a risk score orders patients.", "49_survival_analysis")
 
 
-def load_assay(assay="MUV-846"):
-    """One screen. Returns a dictionary: `smiles`, `active` (0 or 1), `fingerprints` (molecules × 2048), `scaffold` and `assay`.
-    MUV assays (Rohrer and Baumann 2009) are PubChem screens whose decoys were chosen to make the task hard; Tox21 assays are toxicity screens with far more actives. Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / "chem" / f"{assay}.npz"
-    if not cache.exists():
-        table = pd.read_csv(data.fetch("muv_screens" if assay.startswith("MUV") else "tox21_screens")); d = table[table[assay].notna()].reset_index(drop=True)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p48.molecule(s) is not None]
-        smiles = [d.smiles[i] for i in keep]
-        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p48.fingerprints(smiles), scaffold=p48.scaffolds(smiles))
-    z = np.load(cache, allow_pickle=False); return dict(smiles=z["smiles"].astype(str), active=z["active"].astype(int), fingerprints=z["fingerprints"], scaffold=z["scaffold"].astype(str), assay=assay)
+def load_breast():
+    """The TRANSBIG validation series (Desmedt et al. 2007). Returns (clinical, genes): `clinical` has `years` (follow-up), `event` (1 = distant metastasis seen, 0 = censored), `age`, `size` (cm),
+    `grade3` (1 = poorly differentiated) and `er_positive`; `genes` is patients × 76 probe sets (log2 expression)."""
+    text = data.fetch("breast_survival").read_text(); head, body = text.split("@data"); names = [line.split()[1] for line in head.splitlines() if line.lower().startswith("@attribute")]
+    d = pd.read_csv(io.StringIO(body), header=None, names=names, quotechar="'")
+    clinical = pd.DataFrame(dict(years=d["t.tdm"] / 365.25, event=d["e.tdm"].astype(int), age=d.age.astype(float), size=d["size"].astype(float), grade3=(d.grade == "poorly differentiated").astype(int), er_positive=(d.er == "positive").astype(int)))
+    return clinical, d.iloc[:, 6:].rename(columns=lambda c: c.lstrip("X"))
 
 
-def forest(F_train, y_train, F_test, trees=300, seed=0):
-    """A random forest on fingerprints, weighted to compensate for the rarity of actives. Returns the predicted probability of being active for the test molecules."""
-    from sklearn.ensemble import RandomForestClassifier
-    return RandomForestClassifier(trees, n_jobs=2, random_state=seed, class_weight="balanced_subsample").fit(F_train, y_train).predict_proba(F_test)[:, 1]
+def cox_fit(X, time, event, ridge=0.0, iterations=100):
+    """Cox regression by Newton's method with step halving (Breslow's handling of ties) and an optional ridge penalty ridge/2·|β|². Returns (coefficients, standard errors); NaN where the fit does not converge."""
+    X = np.asarray(X, float); X = X[:, None] if X.ndim == 1 else X; time, event = np.asarray(time, float), np.asarray(event, float); order = np.argsort(-time, kind="stable"); X, t, e = X[order], time[order], event[order]
+    last = np.searchsorted(-t, -t, side="right") - 1; beta = np.zeros(X.shape[1])
+    def parts(b):
+        eta = X @ b
+        if np.abs(eta).max() > 500: return -np.inf, None, None
+        w = np.exp(eta); s0 = np.cumsum(w)[last]; s1 = np.cumsum(w[:, None] * X, 0)[last] / s0[:, None]; s2 = np.cumsum(w[:, None, None] * X[:, :, None] * X[:, None, :], 0)[last] / s0[:, None, None]
+        return (e * (eta - np.log(s0))).sum() - ridge / 2 * b @ b, (e[:, None] * (X - s1)).sum(0) - ridge * b, (e[:, None, None] * (s2 - s1[:, :, None] * s1[:, None, :])).sum(0) + ridge * np.eye(len(b))
+    value, gradient, hessian = parts(beta)
+    for _ in range(iterations):
+        try: step = np.linalg.solve(hessian, gradient)
+        except np.linalg.LinAlgError: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+        scale = 1.0
+        while scale > 1e-6:
+            new = parts(beta + scale * step)
+            if new[0] >= value - 1e-12: break
+            scale /= 2
+        if scale <= 1e-6: break
+        beta = beta + scale * step; moved = np.abs(scale * step).max(); value, gradient, hessian = new
+        if moved < 1e-8: break
+    if not np.isfinite(value) or np.abs(beta).max() > 50 or np.abs(gradient).max() > 1e-4: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+    return beta, np.sqrt(np.diag(np.linalg.inv(hessian)))
 
 
-def model_scores(assay="MUV-846", folds=5, seed=0):
-    """Cross-validated predictions for a whole assay: every molecule scored by a forest fitted on the other folds. Computed once and kept next to the downloads."""
-    from sklearn.model_selection import StratifiedKFold
-    cache = data.DATA_DIR / "chem" / f"{assay}_cv{folds}_{seed}.npy"
-    if not cache.exists():
-        d = load_assay(assay); F, y = d["fingerprints"], d["active"]; out = np.zeros(len(y))
-        for train, test in StratifiedKFold(folds, shuffle=True, random_state=seed).split(F, y): out[test] = forest(F[train], y[train], F[test], seed=seed)
-        np.save(cache, out)
-    return np.load(cache)
+def cross_validated_risk(X, time, event, ridge, folds=5, seed=0):
+    """A risk score for every patient from a model that never saw that patient: columns are standardised and the Cox model fitted on the other folds."""
+    X = np.asarray(X, float); fold = np.random.default_rng(seed).permutation(len(time)) % folds; risk = np.zeros(len(time))
+    for k in range(folds):
+        train = fold != k; mean, sd = X[train].mean(0), X[train].std(0) + 1e-12; beta, _ = cox_fit((X[train] - mean) / sd, time[train], event[train], ridge); risk[~train] = (X[~train] - mean) / sd @ beta
+    return risk
 
 
-def similarity_runs(assay="MUV-846", n_queries=5, repeats=20):
-    """Enrichment and related measures from `repeats` different query sets of `n_queries` known actives. Returns a table. Computed once and kept."""
-    cache = data.DATA_DIR / "chem" / f"{assay}_sim{n_queries}_{repeats}.csv"
-    if not cache.exists():
-        d = load_assay(assay); F, y, sc = d["fingerprints"], d["active"], d["scaffold"]; acts = np.flatnonzero(y == 1); rows = []
-        for k in range(repeats):
-            q = np.random.default_rng(k).choice(acts, n_queries, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = similarity_search(F[rest], F[q])
-            rows.append(dict(ef_01=enrichment(s, y[rest], 0.001), ef_1=enrichment(s, y[rest], 0.01), ef_5=enrichment(s, y[rest], 0.05), bedroc=bedroc(s, y[rest], 20.0), scaffolds=scaffold_hits(s, y[rest], sc[rest], 0.01)[0]))
-        pd.DataFrame(rows).to_csv(cache, index=False)
-    return pd.read_csv(cache)
+def _followup(seed, n=60, ties=False):
+    r = np.random.default_rng(seed); x = r.normal(0, 1, n); t = r.exponential(np.exp(-0.7 * x)); c = r.exponential(1.5, n); time = np.minimum(t, c); event = (t <= c).astype(int)
+    return (np.ceil(time * 4) / 4 if ties else time), event, x
 
 
-def _scores(seed, n=2000, rate=0.01, lift=1.2):
-    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y * lift, 1), 3), y
+@P.task(4, "The Kaplan-Meier estimate. `time` is each patient's follow-up and `event` is 1 if the event was seen at that time, 0 if the patient was censored. Return (times, survival): the distinct times at which events happened, in increasing order, "
+           "and the estimated share still event-free just after each: the running product of (1 − d/n), with d the events at that time and n the patients still under observation just before it (follow-up ≥ that time).",
+        "times = np.unique(time[event == 1]); for each, d = ((time == t) & (event == 1)).sum() and n = (time >= t).sum(); np.cumprod(1 − d/n).",
+        cases(lambda t, e: kaplan_meier(t, e), lambda: [_followup(0)[:2], _followup(1, 200, True)[:2], (np.array([1.0, 2, 2, 3, 4]), np.array([1, 0, 1, 1, 0])), (lambda c: (c.years.to_numpy(), c.event.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[1]))} events"))
+def kaplan_meier(time, event):
+    time, event = np.asarray(time, float), np.asarray(event); times = np.unique(time[event == 1])
+    d = np.array([((time == t) & (event == 1)).sum() for t in times]); n = np.array([(time >= t).sum() for t in times])
+    return times, np.cumprod(1 - d / n)
 
 
-@P.task(3, "Enrichment at the top of a ranking. Rank the molecules by `score`, highest first, and take the top `fraction` of the library (at least one molecule, rounded to the nearest whole number). "
-           "Return the share of actives in that slice divided by the share of actives in the whole library: how many times better than picking at random.",
-        "k = max(1, round(fraction * len(y))); top = np.argsort(-score, kind='stable')[:k]; y[top].mean() / y.mean().",
-        cases(lambda s, y, f: enrichment(s, y, f), lambda: [(*_scores(0), 0.01), (*_scores(1, 5000, 0.004, 2.0), 0.05), (*_scores(2), 1.0), (np.array([5.0, 4, 3, 2, 1]), np.array([1, 0, 0, 0, 1]), 0.2)], label=lambda a: f"{len(a[0])} molecules, top {a[2]:.0%}"))
-def enrichment(score, active, fraction=0.01):
-    active = np.asarray(active, float); k = max(1, int(round(fraction * len(active))))
-    return float(active[np.argsort(-np.asarray(score), kind="stable")[:k]].mean() / active.mean())
+@P.task(4, "The log-rank test for two groups (`group` is 0 or 1). At every distinct event time, with n patients at risk (n₁ of them in group 1) and d events, group 1 is expected to have d·n₁/n events, with variance d·(n₁/n)·(1 − n₁/n)·(n − d)/(n − 1) (0 when n = 1). "
+           "Sum observed − expected and the variances over the event times; return (chi-square, p) with chi-square = (O − E)² / V and one degree of freedom.",
+        "Loop over np.unique(time[event == 1]); at_risk = time >= t. p = stats.chi2.sf(chi, 1).",
+        cases(lambda t, e, g: logrank(t, e, g), lambda: [(lambda t, e, x: (t, e, (x > 0).astype(int)))(*_followup(0)), (lambda t, e, x: (t, e, (x > 0.5).astype(int)))(*_followup(1, 200, True)), (lambda c: (c.years.to_numpy(), c.event.to_numpy(), c.er_positive.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[2]))} in group 1"))
+def logrank(time, event, group):
+    time, event, group = np.asarray(time, float), np.asarray(event), np.asarray(group); diff = var = 0.0
+    for t in np.unique(time[event == 1]):
+        at_risk = time >= t; n = at_risk.sum(); n1 = (at_risk & (group == 1)).sum(); here = (time == t) & (event == 1); d = here.sum()
+        diff += (here & (group == 1)).sum() - d * n1 / n; var += d * (n1 / n) * (1 - n1 / n) * (n - d) / (n - 1) if n > 1 else 0.0
+    chi = diff ** 2 / var
+    return float(chi), float(stats.chi2.sf(chi, 1))
 
 
-@P.task(3, "The ranking a chemist would start from: score every molecule by its **largest** Tanimoto similarity to any of the query molecules. `F` is the library's fingerprints and `queries` the fingerprints of the known actives. "
-           "Return one score per library molecule.",
-        "p48.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
-        cases(lambda F, q: similarity_search(F, q), lambda: [(lambda r: (r.integers(0, 2, (60, 128)).astype(np.uint8), r.integers(0, 2, (4, 128)).astype(np.uint8)))(np.random.default_rng(0)), (lambda r: (r.integers(0, 2, (30, 64)).astype(np.uint8), r.integers(0, 2, (1, 64)).astype(np.uint8)))(np.random.default_rng(1))], label=lambda a: f"{len(a[0])} molecules, {len(a[1])} queries"))
-def similarity_search(F, queries):
-    return p48.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
+def _cox_cases():
+    out = []
+    for seed, ties in ((0, False), (1, True)): t, e, x = _followup(seed, 80, ties); X = np.c_[x, np.random.default_rng(seed).normal(0, 1, 80)]; out += [(np.array([0.5, -0.2]), X, t, e), (np.zeros(2), X, t, e)]
+    c, g = load_breast(); out.append((np.array([0.3, -0.7]), c[["size", "er_positive"]].to_numpy(float), c.years.to_numpy(), c.event.to_numpy())); return out
 
 
-def _ranked(seed, n=3000, rate=0.01):
-    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y, 1), 3), y
+@P.task(5, "The Cox partial log-likelihood (Breslow's form for tied times). With η = Xβ, return the sum over patients with an event of η_i − log(Σ exp(η_j)), the inner sum running over all patients still at risk at that patient's time (follow-up ≥ time_i).",
+        "For each i with event == 1: risk = time >= time[i]; add eta[i] − log(exp(eta[risk]).sum()). A double loop is fine at this size.",
+        cases(lambda b, X, t, e: partial_log_likelihood(b, X, t, e), _cox_cases, label=lambda a: f"{len(a[2])} patients, β = {np.round(a[0], 2).tolist()}"))
+def partial_log_likelihood(beta, X, time, event):
+    eta = np.asarray(X, float) @ np.asarray(beta, float); time = np.asarray(time, float)
+    return float(sum(eta[i] - np.log(np.exp(eta[time >= time[i]]).sum()) for i in np.flatnonzero(event)))
 
 
-@P.task(4, "The hit curve. For every number of molecules screened from the top of the ranking, from 0 to all of them, return the number of actives found by then: an array of length len(score) + 1 starting at 0.",
-        "order = np.argsort(-score, kind='stable'); np.r_[0, np.cumsum(active[order])].",
-        cases(lambda s, y: hit_curve(s, y), lambda: [_ranked(0), _ranked(1, 500, 0.05), (np.array([3.0, 1, 2]), np.array([0, 1, 1]))], label=lambda a: f"{len(a[0])} molecules"))
-def hit_curve(score, active):
-    return np.r_[0, np.cumsum(np.asarray(active)[np.argsort(-np.asarray(score), kind="stable")])]
+@P.task(4, "Harrell's concordance index. Take every pair of patients in which the one with the shorter follow-up had the event (so the order of the two event times is known; skip pairs with equal times). "
+           "Return the share of those pairs in which the patient with the earlier event has the higher `risk`, counting ties in risk as half.",
+        "For each i with event == 1: later = time > time[i]; add (risk[i] > risk[later]).sum() + 0.5·(risk[i] == risk[later]).sum(); divide by the number of pairs.",
+        cases(lambda r, t, e: concordance(r, t, e), lambda: [(lambda t, e, x: (x, t, e))(*_followup(0)), (lambda t, e, x: (-x, t, e))(*_followup(1, 150, True)), (lambda t, e, x: (np.round(x), t, e))(*_followup(2)), (np.array([3.0, 2, 1]), np.array([1.0, 2, 3]), np.array([1, 1, 0]))], label=lambda a: f"{len(a[1])} patients"))
+def concordance(risk, time, event):
+    risk, time = np.asarray(risk, float), np.asarray(time, float); pairs = 0; good = 0.0
+    for i in np.flatnonzero(event):
+        later = time > time[i]; pairs += later.sum(); good += (risk[i] > risk[later]).sum() + 0.5 * (risk[i] == risk[later]).sum()
+    return float(good / pairs)
 
 
-@P.task(3, "The Boltzmann-enhanced discrimination of ROC (BEDROC) in its simplest useful form: a weighted count of where the actives sit. With ranks r₁ … r_m of the actives (1 = best) among n molecules, "
-           "return (Σ exp(−alpha·rᵢ/n)) / m, divided by the value the same sum would have if the actives were spread evenly, that is by (1 − exp(−alpha))/(alpha·m/n) ÷ (m/n) = (1 − exp(−alpha))/alpha. "
-           "A value of 1 means no better than chance; larger means actives concentrated at the top.",
-        "ranks = np.argsort(np.argsort(-score, kind='stable'), kind='stable') + 1 gives each molecule's rank; take ranks[active == 1].",
-        cases(lambda s, y, a: bedroc(s, y, a), lambda: [(*_ranked(0), 20.0), (*_ranked(1, 500, 0.05), 20.0), (*_ranked(2), 100.0), (np.array([3.0, 2, 1]), np.array([1, 0, 0]), 10.0)], label=lambda a: f"{len(a[0])} molecules, alpha = {a[2]}"))
-def bedroc(score, active, alpha=20.0):
-    active = np.asarray(active); n = len(active); ranks = np.argsort(np.argsort(-np.asarray(score), kind="stable"), kind="stable") + 1
-    return float(np.exp(-alpha * ranks[active == 1] / n).mean() / ((1 - np.exp(-alpha)) / alpha))
-
-
-def _groups(seed, n=400, k=60): r = np.random.default_rng(seed); return r.integers(0, k, n).astype(str), (r.random(n) < 0.08).astype(int)
-
-
-@P.task(4, "Honest counting when actives come in families. `scaffold` gives each molecule's scaffold. Return the number of **distinct scaffolds** among the actives found in the top `fraction` of the ranking, "
-           "and the number among all actives, as a pair. Finding ten analogues of one compound is one discovery, not ten.",
-        "Take the same top slice as in your enrichment function, keep the actives in it, and count distinct scaffolds with len(set(...)).",
-        cases(lambda s, y, sc, f: scaffold_hits(s, y, sc, f), lambda: [(lambda sc, y: (np.random.default_rng(9).random(len(y)), y, sc, 0.05))(*_groups(0, 2000)), (lambda sc, y: (np.random.default_rng(3).random(400), y, sc, 0.1))(*_groups(1)),
-            (np.array([4.0, 3, 2, 1]), np.array([1, 1, 0, 1]), np.array(["a", "a", "b", "c"]), 0.5)], label=lambda a: f"{len(a[0])} molecules, top {a[3]:.0%}"))
-def scaffold_hits(score, active, scaffold, fraction=0.01):
-    active, scaffold = np.asarray(active), np.asarray(scaffold); k = max(1, int(round(fraction * len(active)))); top = np.argsort(-np.asarray(score), kind="stable")[:k]
-    return len(set(scaffold[top][active[top] == 1])), len(set(scaffold[active == 1]))
-
-
-def _library(seed=0):
-    d = load_assay("MUV-846"); r = np.random.default_rng(seed); keep = np.r_[np.flatnonzero(d["active"] == 1), r.choice(np.flatnonzero(d["active"] == 0), 3000, replace=False)]
-    return d["fingerprints"][keep], d["active"][keep], d["scaffold"][keep]
-
-
-def _ranking_quality(fn):
-    F, y, sc = _library(); r = np.random.default_rng(1); out = []
-    for seed in range(6):
-        q = np.random.default_rng(seed).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = np.asarray(fn(F[rest], F[q], y[rest]))
-        if s.shape != (len(rest),): return 0.0
-        out.append(enrichment(s, y[rest], 0.01))
-    return float(np.mean(out))
-
-
-@P.task(6, "Put it together: a scoring function for a real screen. Given the library's fingerprints `F`, the fingerprints `queries` of five known actives, and `labels` (0 or 1) for the library molecules **excluding** the queries, "
-           "return one score per library molecule. You may use similarity to the queries, a model trained on `labels` (the inactives are informative), or both. Graded on the mean enrichment in the top 1% over six choices of query, "
-           "on a real assay with 30 actives among 3,030 molecules; a similarity search alone scores about 17 and random order about 3.",
-        "p49.forest(F, labels, F) would be circular. Train on part and predict the rest, or combine a model trained on the labelled molecules with the similarity score.",
-        threshold(_ranking_quality, 30.0, 18.0, text="mean enrichment at 1% of {:.1f}", better="higher"))
-def rank_library(F, queries, labels):
-    from sklearn.model_selection import StratifiedKFold
-    out = np.zeros(len(F))
-    for train, test in StratifiedKFold(3, shuffle=True, random_state=0).split(F, labels): out[test] = forest(F[train], labels[train], F[test])
-    return out + 0.3 * similarity_search(F, queries)
+@P.task(3, "The cut-point search. `x` is a continuous marker and `cuts` a list of thresholds. For each threshold split the patients into x > threshold and the rest, run your log-rank test, and return the smallest p-value found.",
+        "min(logrank(time, event, (x > c).astype(int))[1] for c in cuts).",
+        cases(lambda x, t, e, c: smallest_p(x, t, e, c), lambda: [(lambda t, e, x: (x, t, e, np.quantile(x, [0.3, 0.5, 0.7])))(*_followup(0)), (lambda t, e, x: (np.random.default_rng(5).normal(0, 1, len(t)), t, e, np.linspace(-0.8, 0.8, 9)))(*_followup(1, 150))], label=lambda a: f"{len(a[3])} thresholds"))
+def smallest_p(x, time, event, cuts):
+    return float(min(logrank(time, event, (np.asarray(x) > c).astype(int))[1] for c in cuts))

@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("51 · Machine learning on omics data: what a reported accuracy is worth", 55, [
+    ui.header("45 · Machine learning on omics data: what a reported accuracy is worth", 55, [
         "see why an in-sample fit says nothing when there are more features than samples",
         "compute the AUC from its definition as a rank sum",
         "measure the selection leak: cross-validation around feature selection, instead of inside it, scores pure noise at 0.72",
@@ -41,12 +41,12 @@ def _(mo):
 
 @app.cell
 def _(pd):
-    from seqlab.projects import p51
+    from seqlab.projects import p45
 
-    train_x, train_y, test_x, test_y = p51.load_breast(("mrna", "mirna", "protein"))
-    paired_x, _, paired_test_x, _ = p51.load_breast(("mrna", "mirna"))
+    train_x, train_y, test_x, test_y = p45.load_breast(("mrna", "mirna", "protein"))
+    paired_x, _, paired_test_x, _ = p45.load_breast(("mrna", "mirna"))
     subtypes = pd.Series(train_y).value_counts()
-    return p51, paired_test_x, paired_x, subtypes, test_y, train_x, train_y
+    return p45, paired_test_x, paired_x, subtypes, test_y, train_x, train_y
 
 
 @app.cell(hide_code=True)
@@ -125,9 +125,9 @@ def _(mo):
 
 
 @app.cell
-def _(p51):
-    leak = p51.permutation_leak()
-    k_table = p51.k_sweep()
+def _(p45):
+    leak = p45.permutation_leak()
+    k_table = p45.k_sweep()
     return k_table, leak
 
 
@@ -161,8 +161,8 @@ def _(mo):
 
 
 @app.cell
-def _(p51):
-    tuning = p51.tuning_leak()
+def _(p45):
+    tuning = p45.tuning_leak()
     return (tuning,)
 
 
@@ -188,8 +188,8 @@ def _(mo):
 
 
 @app.cell
-def _(p51):
-    curve = p51.learning_curve("Her2")
+def _(p45):
+    curve = p45.learning_curve("Her2")
     return (curve,)
 
 
@@ -213,23 +213,23 @@ def _(mo):
 
 
 @app.cell
-def _(p51, paired_test_x, paired_x, test_y, train_y):
+def _(p45, paired_test_x, paired_x, test_y, train_y):
     from sklearn.linear_model import LogisticRegression as _LR
 
-    held_features = p51.top_k(paired_x.to_numpy(float), (train_y == "Her2").astype(int), 20)
+    held_features = p45.top_k(paired_x.to_numpy(float), (train_y == "Her2").astype(int), 20)
     held_model = _LR(alpha=1.0, max_iter=5000).fit(paired_x.to_numpy(float)[:, held_features], (train_y == "Her2").astype(int))
-    held_auc = p51.auc((test_y == "Her2").astype(int), held_model.predict_proba(paired_test_x.to_numpy(float)[:, held_features])[:, 1])
+    held_auc = p45.auc((test_y == "Her2").astype(int), held_model.predict_proba(paired_test_x.to_numpy(float)[:, held_features])[:, 1])
     three_class = _LR(alpha=1.0, max_iter=5000).fit(paired_x.to_numpy(float), train_y)
     three_pred = three_class.predict(paired_test_x.to_numpy(float))
     return held_auc, three_pred
 
 
 @app.cell(hide_code=True)
-def _(held_auc, mo, p51, paired_x, pd, test_y, three_pred, train_y):
+def _(held_auc, mo, p45, paired_x, pd, test_y, three_pred, train_y):
     _cm = pd.crosstab(pd.Series(test_y, name="true"), pd.Series(three_pred, name="predicted"))
     mo.vstack([mo.ui.table(_cm.reset_index(), selection=None),
-        mo.md(f"Her2 against the rest on the held-out samples: **AUC {held_auc:.3f}**, against {p51.cv_auc(paired_x.to_numpy(float), (train_y == 'Her2').astype(int)):.3f} from cross-validation in the training cohort. Close, as it should be when the cross-validation was done properly.\n\n"
-              f"All three subtypes at once: **{(three_pred == test_y).mean():.3f} accuracy**, **{p51.balanced_accuracy(test_y, three_pred):.3f} balanced accuracy**, against a baseline of {max(pd.Series(test_y).value_counts(normalize=True)):.3f} for always answering with the commonest subtype. "
+        mo.md(f"Her2 against the rest on the held-out samples: **AUC {held_auc:.3f}**, against {p45.cv_auc(paired_x.to_numpy(float), (train_y == 'Her2').astype(int)):.3f} from cross-validation in the training cohort. Close, as it should be when the cross-validation was done properly.\n\n"
+              f"All three subtypes at once: **{(three_pred == test_y).mean():.3f} accuracy**, **{p45.balanced_accuracy(test_y, three_pred):.3f} balanced accuracy**, against a baseline of {max(pd.Series(test_y).value_counts(normalize=True)):.3f} for always answering with the commonest subtype. "
               f"The two accuracy figures agree here because the classes are only mildly unbalanced; with a 95:5 split they would not, and only the balanced figure would be worth reading.\n\n"
               f"Note what this result is not. These subtypes were originally *defined* from expression data, so predicting them from expression is close to circular, and 0.94 here says nothing about predicting an outcome that was measured independently, such as whether a patient responded to treatment. "
               f"The easiest benchmark to beat is one whose labels came from the same measurements.")])
@@ -273,13 +273,13 @@ def _(mo, ui):
                  "The difference is small but real because both used cross-validation",
                  "The comparison needs a formal test, which would show the difference is significant"],
                 1, "The rough standard error is sqrt(AUC(1-AUC)/min(n1,n0)). Comparing on the same samples helps a little, but not enough to separate 0.84 from 0.81 with 30 positives."),
-        mo.md("## Limits"), ui.limitations("51"),
+        mo.md("## Limits"), ui.limitations("45"),
         mo.accordion({"Exercises": mo.md("""
     1. **The scaling leak.** Standardise every feature using the mean and standard deviation of all 150 samples before cross-validating, and compare with standardising inside each fold. How much does this leak cost on shuffled labels, and why is it so much smaller than the selection leak?
     2. **Dependent samples.** Duplicate each training sample with a little added noise, to imitate technical replicates, and cross-validate without keeping the pairs together. How high does the AUC on shuffled labels go?
     3. **The honest panel.** Using selection inside the folds, find the smallest number of features that keeps the Her2 AUC within 0.02 of the full model, and check how much the chosen feature list changes between folds.
     4. **A harder label.** Build a label that is not derived from expression, for example by splitting the samples on a protein measurement, and repeat the whole analysis. Does the held-out performance resemble the subtype result?
-    5. **Permutation as a test.** Use the shuffled-label distribution from `p51.permutation_leak` as a null distribution for the real AUC and compute a permutation p-value. What does the leaking pipeline's null distribution do to that p-value?
+    5. **Permutation as a test.** Use the shuffled-label distribution from `p45.permutation_leak` as a null distribution for the real AUC and compute a permutation p-value. What does the leaking pipeline's null distribution do to that p-value?
     """)}),
     ])
 
@@ -288,14 +288,14 @@ def _(mo, ui):
 def _():
     from seqlab.projects import panel
 
-    form51, view51 = panel.editor("P51")
-    view51
-    return form51, panel
+    form45, view45 = panel.editor("P45")
+    view45
+    return form45, panel
 
 
 @app.cell
-def _(form51, panel):
-    panel.result("P51", form51)
+def _(form45, panel):
+    panel.result("P45", form45)
 
 
 if __name__ == "__main__":

@@ -1,368 +1,169 @@
 {
-"bits": [
+"background_x": [
 "array",
 [
-1128,
-2048
+1023,
+4,
+201
 ],
-2310144,
-0.01049501676,
-0.1019061891
+822492,
+0.25,
+0.4330127019
 ],
-"by_similarity": [
-"table",
-[
-6,
-3
-],
-635636.859,
-[
-"similarity",
-"pairs",
-"median_difference"
-]
-],
-"cliff_table": [
-"table",
-[
-5,
-5
-],
-63.55,
-[
-"first",
-"log_s_first",
-"second",
-"log_s_second",
-"similarity"
-]
-],
-"coefficients": [
+"bg_demo": [
 "array",
 [
-5
-],
-5,
-0.2863468347,
-0.3552141847
-],
-"domain": [
-"table",
-[
-8,
-5
-],
-469.8252617,
-[
-"split",
-"nearest training similarity",
-"molecules",
-"forest, fingerprints",
-"forest, 7 descriptors"
-]
-],
-"edges": [
-"array",
-[
-7
-],
-7,
-0.4428714286,
-0.3458435431
-],
-"esol": [
-"table",
-[
-1128,
-3
-],
-3518.195,
-[
-"name",
-"smiles",
-"logS"
-]
-],
-"features": [
-"table",
-[
-1128,
-7
-],
-278319.6866,
-[
-"logp",
-"mw",
-"rotatable",
-"aromatic_share",
-"donors",
-"acceptors",
-"tpsa"
-]
-],
-"fitted": [
-"array",
-[
-1128
-],
-1128,
-3.096922294,
-1.836391795
-],
-"log_s": [
-"array",
-[
-1128
-],
-1128,
-3.118967199,
-2.09551173
-],
-"n_cliffs": [
-"number",
-62.0
-],
-"n_similar": [
-"number",
-224.0
-],
-"neighbours": [
-"table",
-[
-6,
 4
 ],
-11.5432068,
-[
-"name",
-"smiles",
-"similarity",
-"logS"
-]
+4,
+0.25,
+0.03114901804
 ],
-"pair_difference": [
+"demo_fit": [
 "array",
 [
-635628
+600,
+4,
+201
 ],
-635628,
-2.348900028,
-1.80908821
+482400,
+0.25,
+0.4330127019
 ],
-"pair_i": [
+"demo_losses": [
 "array",
 [
-635628
+150
 ],
-635628,
-375.3333333,
-265.7540634
+150,
+0.4848021235,
+0.1218903392
 ],
-"pair_j": [
+"demo_y": [
 "array",
 [
-635628
+600
 ],
-635628,
-751.6666667,
-265.7540634
+600,
+0.5,
+0.5
 ],
-"pair_similarity": [
+"em_pwm": [
 "array",
 [
-635628
+4,
+19
 ],
-635628,
-0.07865940615,
-0.07533219754
+76,
+0.25,
+0.2355673571
 ],
-"query": [
-"text",
-"Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-],
-"query_bits": [
+"learned": [
 "array",
 [
-1,
-2048
+4,
+19
 ],
-2048,
-0.01220703125,
-0.1098090144
+76,
+0.32138852,
+0.3035099855
 ],
-"query_environments": [
-"table",
-[
-25,
-5
-],
-25238.0,
-[
-"bit",
-"radius",
-"centre",
-"times",
-"fragment"
-]
-],
-"query_features": [
+"odds_demo": [
 "array",
 [
-7
+4,
+19
 ],
-7,
-37.24087959,
-67.59969961
+76,
+0.8911180617,
+1.369097056
 ],
-"query_nearest": [
-"number",
-1.0
-],
-"query_ok": [
-"bool",
-true
-],
-"query_prediction": [
-"number",
--0.5183987784
-],
-"query_similarity": [
+"peak_x": [
 "array",
 [
-1128
+1023,
+4,
+201
 ],
-1128,
-0.06779388334,
-0.04992326839
+822492,
+0.25,
+0.4330127019
 ],
-"query_violations": [
-"number",
-0.0
+"pwm_demo": [
+"array",
+[
+4,
+19
 ],
-"r2_linear": [
-"number",
-0.7679810336
-],
-"r_logp": [
-"number",
--0.8279178849
+76,
+0.25,
+0.1738564119
 ],
 "results": [
 "table",
 [
 2,
-6
+5
 ],
-464.1775835,
+5.514467594,
 [
-"test molecules",
-"median similarity to nearest training molecule",
-"always the training mean",
-"linear, 4 descriptors",
-"forest, 7 descriptors",
-"forest, fingerprints"
+"background",
+"network",
+"pwm",
+"gc",
+"final_loss"
 ]
 ],
-"scaffold_sizes": [
+"shuffled_x": [
 "array",
 [
-269
+1023,
+4,
+201
 ],
-269,
-4.19330855,
-24.75154968
+822492,
+0.25,
+0.4330127019
 ],
-"similarity": [
-"array",
-[
-1128,
-1128
-],
-1272384,
-0.07947619746,
-0.08013603965
-],
-"text: 1,128 molecules. Solubility runs from -1": [
-"numbers in text",
-[
-"1,128",
-"-11.6",
-"1.6",
-"-2.86"
-]
-],
-"text: 1. A molecule is a graph A SMILES string": [
-"numbers in text",
-[
-"1."
-]
-],
-"text: 3. Fingerprints and similarity Descripto": [
+"text: 3. Training it Start the filter from sma": [
 "numbers in text",
 [
 "3."
 ]
 ],
-"text: 4. Which model, and tested how? Three mo": [
+"text: 4. The comparison, and the trap Now the ": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. How far from the training set? A mode": [
+"text: 5. What to take from this A convolution ": [
 "numbers in text",
 [
 "5."
 ]
 ],
-"text: One more limit sits in the data, not the": [
+"text: Deep learning on DNA is usually introduc": [
 "numbers in text",
 [
-"0.6"
+"22.",
+"201"
 ]
 ],
-"text: The omics notebooks measure what cells d": [
+"text: The best window sits at position 146 wit": [
 "numbers in text",
 [
-"08",
-"2004",
-"1,128",
-"10"
+"146",
+"6.6",
+"-9.3"
 ]
 ],
-"text: These numbers are descriptors : properti": [
+"text: The loss falls from 0.718 to 0.322, agai": [
 "numbers in text",
 [
-"500,",
-"5,",
-"5",
-"10",
-"2."
+"0.718",
+"0.322",
+"0.693"
 ]
-],
-"text: log S = 0.25 -0.75·logP -0.0065·weight +": [
-"numbers in text",
-[
-"0.25",
-"-0.75",
-"-0.0065",
-"0.003",
-"-0.42",
-"-0.83",
-"77%",
-"1.01",
-"10",
-"-0.52",
-"90%"
-]
-],
-"violations": [
-"array",
-[
-1128
-],
-1128,
-0.109929078,
-0.3552653517
 ]
 }

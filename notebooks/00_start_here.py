@@ -139,13 +139,18 @@ def _(mo):
       N10 --> N42[42 Screens, eQTL, multi-omics]
       N16 --> N42
       N42 --> N43[43 Multi-omics]
+      N43 --> N45[45 Machine learning on omics]
+      N45 --> N46[46 Regularised regression]
+      N45 --> N47[47 Trees and importance]
+      N22 --> N48[48 Sequence models]
+      N45 --> N48
       N42 --> N44[44 Co-expression networks]
-      N43 --> N45[45 Survival analysis]
-      N45 --> N46[46 Diagnostic tests]
-      N46 --> N47[47 Trials and subgroups]
-      N08 --> N48[48 Chemoinformatics]
-      N48 --> N49[49 Virtual screening]
-      N48 --> N50[50 Dose-response curves]
+      N43 --> N49[49 Survival analysis]
+      N49 --> N50[50 Diagnostic tests]
+      N50 --> N51[51 Trials and subgroups]
+      N08 --> N52[52 Chemoinformatics]
+      N52 --> N53[53 Virtual screening]
+      N52 --> N54[54 Dose-response curves]
     """)
     return
 

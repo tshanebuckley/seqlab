@@ -1,213 +1,139 @@
-"""P53: trees, forests and boosting on microbiome data, and what a feature importance is worth."""
+"""P53: virtual screening: ranking a library by similarity or by a model, and measuring what the ranking is worth."""
+import warnings
+
 import numpy as np
 import pandas as pd
 
 from .. import data
-from .core import cases, close, project
+from . import p52
+from .core import cases, project, threshold
 
-P = project("P53", "Trees, forests and importance",
-            "1,158 stool samples from 92 people in the HMP2 inflammatory bowel disease cohort, 87 species each, labelled Crohn's disease or not. "
-            "Write the impurity and the split rule a tree uses, build subject-aware folds, measure importance by permutation, and watch a pure-noise feature climb the rankings.",
-            "53_trees_and_importance")
+P = project("P53", "Ranking a compound library",
+            "Real high-throughput screens with a handful of actives among fifteen thousand molecules. Rank a library from known actives, measure enrichment at the top of a ranking, "
+            "build a model that uses the inactives too, and keep the evaluation honest when the actives come in families.", "53_virtual_screening")
 
-SOFT = dict(same=lambda a, b: close(a, b, 0.01))
-
-
-def _cache(name):
-    folder = data.DATA_DIR / "ml"; folder.mkdir(parents=True, exist_ok=True); return folder / name
+MUV_ASSAYS = ["MUV-466", "MUV-548", "MUV-600", "MUV-644", "MUV-652", "MUV-689", "MUV-692", "MUV-712", "MUV-713", "MUV-733", "MUV-737", "MUV-810", "MUV-832", "MUV-846", "MUV-852", "MUV-858", "MUV-859"]
+TOX21_ASSAYS = ["NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase", "NR-ER", "NR-ER-LBD", "NR-PPAR-gamma", "SR-ARE", "SR-ATAD5", "SR-HSE", "SR-MMP", "SR-p53"]
 
 
-def load_microbiome(classes=("CD", "nonIBD")):
-    """The cohort. Returns (abundances, label, subject, site, species names): one row per stool sample, with 1 for the first class."""
-    taxa = pd.read_csv(data.fetch("hmp2_taxonomy"), sep=None, engine="python", index_col=0)
-    meta = pd.read_csv(data.fetch("hmp2_metadata"), sep=None, engine="python")
-    keep = meta.diagnosis.isin(classes).to_numpy()
-    return (taxa.to_numpy(float)[keep], (meta.diagnosis.to_numpy()[keep] == classes[0]).astype(int),
-            meta.subject.to_numpy()[keep], meta.site.to_numpy()[keep], np.array(taxa.columns))
+def load_assay(assay="MUV-846"):
+    """One screen. Returns a dictionary: `smiles`, `active` (0 or 1), `fingerprints` (molecules × 2048), `scaffold` and `assay`.
+    MUV assays (Rohrer and Baumann 2009) are PubChem screens whose decoys were chosen to make the task hard; Tox21 assays are toxicity screens with far more actives. Built once and kept next to the downloads."""
+    cache = data.DATA_DIR / "chem" / f"{assay}.npz"
+    if not cache.exists():
+        table = pd.read_csv(data.fetch("muv_screens" if assay.startswith("MUV") else "tox21_screens")); d = table[table[assay].notna()].reset_index(drop=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p52.molecule(s) is not None]
+        smiles = [d.smiles[i] for i in keep]
+        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p52.fingerprints(smiles), scaffold=p52.scaffolds(smiles))
+    z = np.load(cache, allow_pickle=False); return dict(smiles=z["smiles"].astype(str), active=z["active"].astype(int), fingerprints=z["fingerprints"], scaffold=z["scaffold"].astype(str), assay=assay)
 
 
-def _toy(seed=0, n=200, p=6):
-    r = np.random.default_rng(seed); X = r.normal(size=(n, p))
-    y = ((X[:, 0] > 0.3) ^ (X[:, 1] > -0.2)).astype(int)
-    return X, y
-
-
-# ------------------------------------------------------------------ tasks
-@P.task(3, "The Gini impurity of a set of labels: 1 - sum of the squared class shares. It is 0 when every label is the same and 0.5 for an even two-class split, and it is the quantity a tree tries to reduce. "
-           "Return 0 for an empty set.",
-        "np.bincount(y) / len(y) gives the shares for 0/1 labels.",
-        cases(lambda y: gini(y), lambda: [(np.array([0, 0, 1, 1]),), (np.array([1, 1, 1]),), (np.array([0, 0, 0, 1]),), (np.array([], dtype=int),)],
-              label=lambda a: f"{len(a[0])} labels", **SOFT))
-def gini(y):
-    y = np.asarray(y)
-    if len(y) == 0: return 0.0
-    shares = np.bincount(y, minlength=2) / len(y)
-    return float(1 - (shares ** 2).sum())
-
-
-@P.task(5, "The best split on one feature. Try every midpoint between consecutive distinct values of x as a threshold, send samples with x <= threshold left, and score the split by the weighted impurity of the two sides, "
-           "(n_left * gini(left) + n_right * gini(right)) / n. Return (threshold, decrease), the threshold with the lowest weighted impurity and how much it lowers the parent's impurity. "
-           "If no split separates anything, return (None, 0.0). Ties go to the lower threshold.",
-        "np.unique(x) sorted, then midpoints with (v[:-1] + v[1:]) / 2.",
-        cases(lambda x, y: best_split(x, y), lambda: [(np.array([1.0, 2, 3, 4]), np.array([0, 0, 1, 1])), (np.array([1.0, 1, 1]), np.array([0, 1, 0])),
-                                                      (_toy()[0][:, 0], _toy()[1]), (_toy(1, 60)[0][:, 2], _toy(1, 60)[1])],
-              label=lambda a: f"{len(a[0])} samples", **SOFT))
-def best_split(x, y):
-    x = np.asarray(x, float); y = np.asarray(y); n = len(y)
-    values = np.unique(x)
-    if len(values) < 2: return None, 0.0
-    parent = gini(y); best = (None, 0.0); lowest = parent
-    for threshold in (values[:-1] + values[1:]) / 2:
-        left = x <= threshold
-        score = (left.sum() * gini(y[left]) + (~left).sum() * gini(y[~left])) / n
-        if score < lowest - 1e-15:
-            lowest = score; best = (float(threshold), float(parent - score))
-    return best
-
-
-@P.task(5, "A decision tree, grown greedily. At each node, if the labels are all the same, the depth limit is reached or fewer than `min_samples` remain, make a leaf holding the share of 1s. "
-           "Otherwise take the best split over all features, by the decrease from `best_split`, and recurse. Return the tree as nested dictionaries: a leaf is {'value': share} and a node is {'feature': j, 'threshold': t, 'left': ..., 'right': ...}.",
-        "Loop over the columns, keep the (decrease, feature, threshold) with the largest decrease.",
-        cases(lambda X, y, d: tree_fit(X, y, max_depth=d), lambda: [(*_toy(0, 120, 4), 2), (*_toy(2, 80, 3), 3), (*_toy(3, 60, 2), 1)],
-              label=lambda a: f"{a[0].shape[0]} samples, depth {a[2]}", **SOFT))
-def tree_fit(X, y, max_depth=3, min_samples=5, depth=0):
-    X = np.asarray(X, float); y = np.asarray(y)
-    if depth >= max_depth or len(y) < min_samples or len(np.unique(y)) == 1:
-        return {"value": float(np.mean(y)) if len(y) else 0.0}
-    best = (0.0, None, None)
-    for j in range(X.shape[1]):
-        threshold, decrease = best_split(X[:, j], y)
-        if decrease > best[0]: best = (decrease, j, threshold)
-    if best[1] is None: return {"value": float(np.mean(y))}
-    left = X[:, best[1]] <= best[2]
-    return {"feature": best[1], "threshold": best[2],
-            "left": tree_fit(X[left], y[left], max_depth, min_samples, depth + 1),
-            "right": tree_fit(X[~left], y[~left], max_depth, min_samples, depth + 1)}
-
-
-@P.task(3, "Predict with the tree: walk each sample down to a leaf and return its value. One number per row of X.",
-        "A small loop per sample, following 'left' when the value is at or below the threshold.",
-        cases(lambda tree, X: tree_predict(tree, X), lambda: [(tree_fit(*_toy(0, 120, 4), max_depth=3), _toy(0, 120, 4)[0]), (tree_fit(*_toy(4, 90, 3), max_depth=2), _toy(4, 90, 3)[0])],
-              label=lambda a: f"{len(a[1])} samples", **SOFT))
-def tree_predict(tree, X):
-    X = np.asarray(X, float); out = np.empty(len(X))
-    for i, row in enumerate(X):
-        node = tree
-        while "value" not in node:
-            node = node["left"] if row[node["feature"]] <= node["threshold"] else node["right"]
-        out[i] = node["value"]
-    return out
-
-
-@P.task(3, "Subject-aware folds. Given one group label per sample, return a list of `folds` arrays of sample indices, where every sample of a group lands in the same fold. "
-           "Assign groups to folds in order of decreasing size, each to the fold that currently holds the fewest samples, so the folds end up of similar size. "
-           "With repeated samples from the same person, a random split puts the same person on both sides and the estimate is worthless.",
-        "sorted(groups, key=size, reverse=True), then a running total per fold.",
-        cases(lambda g, k: [sorted(f) for f in group_folds(g, k)], lambda: [(np.array(list("aabbccddee")), 2), (np.repeat(np.arange(9), 3), 3), (np.array([1, 1, 1, 1, 2, 3]), 3)],
-              label=lambda a: f"{len(set(a[0]))} groups into {a[1]} folds"))
-def group_folds(groups, folds=5):
-    groups = np.asarray(groups)
-    sizes = sorted(((int((groups == g).sum()), g) for g in np.unique(groups)), key=lambda t: (-t[0], str(t[1])))
-    buckets = [[] for _ in range(folds)]; totals = [0] * folds
-    for size, g in sizes:
-        j = int(np.argmin(totals)); buckets[j].extend(np.where(groups == g)[0]); totals[j] += size
-    return [np.array(sorted(b)) for b in buckets]
-
-
-def _SCORE(X, y):
-    """A stand-in score for grading: how well the first two columns added together track the label."""
-    return float(np.corrcoef(X[:, 0] + X[:, 1], y)[0, 1])
-
-
-@P.task(4, "Permutation importance, measured on samples the model has not seen. Shuffle one column of X, score the model again, and report how much the score fell, averaged over `repeats` shuffles. "
-           "`score` is a function of (X, y) that returns a number where higher is better. Return the mean drop, which can be negative when a feature carries nothing.",
-        "Copy the matrix before shuffling, and use a fresh np.random.default_rng(seed + r) for each repeat.",
-        cases(lambda score, X, y, j: permutation_drop(score, X, y, j),
-              lambda: [(_SCORE, *_toy(0, 100, 4), 0), (_SCORE, *_toy(0, 100, 4), 3), (_SCORE, *_toy(1, 80, 5), 1)],
-              label=lambda a: f"feature {a[3]} of {a[1].shape[1]}", **SOFT))
-def permutation_drop(score, X, y, feature, repeats=10, seed=0):
-    X = np.asarray(X, float); base = score(X, y); drops = []
-    for r in range(repeats):
-        shuffled = X.copy()
-        shuffled[:, feature] = shuffled[np.random.default_rng(seed + r).permutation(len(X)), feature]
-        drops.append(base - score(shuffled, y))
-    return float(np.mean(drops))
-
-
-# ------------------------------------------------------------------ cached experiments
-def _forest(seed=0):
+def forest(F_train, y_train, F_test, trees=300, seed=0):
+    """A random forest on fingerprints, weighted to compensate for the rarity of actives. Returns the predicted probability of being active for the test molecules."""
     from sklearn.ensemble import RandomForestClassifier
-    return RandomForestClassifier(400, random_state=seed, n_jobs=2, min_samples_leaf=3)
+    return RandomForestClassifier(trees, n_jobs=2, random_state=seed, class_weight="balanced_subsample").fit(F_train, y_train).predict_proba(F_test)[:, 1]
 
 
-def validation_cascade(seed=0):
-    """The same forest judged three ways: random folds, folds that keep each person together, and holding out a whole clinical centre. One row per scheme."""
-    path = _cache("cascade.csv")
-    if path.exists(): return pd.read_csv(path)
+def model_scores(assay="MUV-846", folds=5, seed=0):
+    """Cross-validated predictions for a whole assay: every molecule scored by a forest fitted on the other folds. Computed once and kept next to the downloads."""
     from sklearn.model_selection import StratifiedKFold
-    from sklearn.metrics import roc_auc_score
-    X, y, subject, site, _ = load_microbiome(); rows = []
-
-    def run(splits, name):
-        got = [roc_auc_score(y[te], _forest(seed).fit(X[tr], y[tr]).predict_proba(X[te])[:, 1]) for tr, te in splits]
-        rows.append(dict(scheme=name, auc=float(np.mean(got)), spread=float(np.std(got, ddof=1)), parts=len(got)))
-    run(list(StratifiedKFold(5, shuffle=True, random_state=seed).split(X, y)), "random folds")
-    folds = group_folds(subject, 5)
-    run([(np.setdiff1d(np.arange(len(y)), f), f) for f in folds], "each person in one fold")
-    sites = [s for s in np.unique(site) if y[site == s].sum() >= 5 and (1 - y[site == s]).sum() >= 5]
-    run([(np.where(site != s)[0], np.where(site == s)[0]) for s in sites], "one centre held out")
-    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out
+    cache = data.DATA_DIR / "chem" / f"{assay}_cv{folds}_{seed}.npy"
+    if not cache.exists():
+        d = load_assay(assay); F, y = d["fingerprints"], d["active"]; out = np.zeros(len(y))
+        for train, test in StratifiedKFold(folds, shuffle=True, random_state=seed).split(F, y): out[test] = forest(F[train], y[train], F[test], seed=seed)
+        np.save(cache, out)
+    return np.load(cache)
 
 
-def model_comparison(seed=0):
-    """Forest, boosting and penalised logistic regression, all judged with each person kept in one fold."""
-    path = _cache("models.csv")
-    if path.exists(): return pd.read_csv(path)
-    from sklearn.ensemble import HistGradientBoostingClassifier
-    from sklearn.linear_model import LogisticRegression
-    from sklearn.metrics import roc_auc_score
-    X, y, subject, _, _ = load_microbiome(); folds = group_folds(subject, 5); rows = []
-    makers = {"random forest": lambda: _forest(seed), "gradient boosting": lambda: HistGradientBoostingClassifier(random_state=seed),
-              "penalised logistic": lambda: LogisticRegression(alpha=1.0, max_iter=5000)}
-    for name, make in makers.items():
-        got = []
-        for f in folds:
-            tr = np.setdiff1d(np.arange(len(y)), f)
-            got.append(roc_auc_score(y[f], make().fit(X[tr], y[tr]).predict_proba(X[f])[:, 1]))
-        rows.append(dict(model=name, auc=float(np.mean(got)), spread=float(np.std(got, ddof=1))))
-    out = pd.DataFrame(rows); out.to_csv(path, index=False); return out
+def similarity_runs(assay="MUV-846", n_queries=5, repeats=20):
+    """Enrichment and related measures from `repeats` different query sets of `n_queries` known actives. Returns a table. Computed once and kept."""
+    cache = data.DATA_DIR / "chem" / f"{assay}_sim{n_queries}_{repeats}.csv"
+    if not cache.exists():
+        d = load_assay(assay); F, y, sc = d["fingerprints"], d["active"], d["scaffold"]; acts = np.flatnonzero(y == 1); rows = []
+        for k in range(repeats):
+            q = np.random.default_rng(k).choice(acts, n_queries, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = similarity_search(F[rest], F[q])
+            rows.append(dict(ef_01=enrichment(s, y[rest], 0.001), ef_1=enrichment(s, y[rest], 0.01), ef_5=enrichment(s, y[rest], 0.05), bedroc=bedroc(s, y[rest], 20.0), scaffolds=scaffold_hits(s, y[rest], sc[rest], 0.01)[0]))
+        pd.DataFrame(rows).to_csv(cache, index=False)
+    return pd.read_csv(cache)
 
 
-def importance_comparison(seed=0):
-    """Both importance measures for every species, with two invented columns of pure noise added: one continuous, one binary.
-    Returns (table, overlap, always_in_top_ten): the per-feature importances, the mean overlap of the top ten between folds, and the species in every fold's top ten."""
-    path = _cache("importance.csv")
-    X, y, subject, _, names = load_microbiome()
-    r = np.random.default_rng(seed)
-    Xn = np.column_stack([X, r.normal(size=len(y)), r.integers(0, 2, len(y)).astype(float)])
-    labels = np.r_[names, ["NOISE continuous", "NOISE binary"]]
-    folds = group_folds(subject, 5)
-    if path.exists():
-        d = pd.read_csv(path)
-        return d, float(d.attrs.get("overlap", 0)) or _overlap(Xn, y, folds, labels)[0], _overlap(Xn, y, folds, labels)[1]
-    from sklearn.inspection import permutation_importance
-    from sklearn.metrics import roc_auc_score
-    test = folds[0]; train = np.setdiff1d(np.arange(len(y)), test)
-    forest = _forest(seed).fit(Xn[train], y[train])
-    perm = permutation_importance(forest, Xn[test], y[test], n_repeats=20, random_state=seed, scoring="roc_auc", n_jobs=2)
-    out = pd.DataFrame(dict(feature=labels, impurity=forest.feature_importances_, permutation=perm.importances_mean,
-                            held_out_auc=roc_auc_score(y[test], forest.predict_proba(Xn[test])[:, 1])))
-    out.to_csv(path, index=False)
-    ov, always = _overlap(Xn, y, folds, labels)
-    return out, ov, always
+def _scores(seed, n=2000, rate=0.01, lift=1.2):
+    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y * lift, 1), 3), y
 
 
-def _overlap(Xn, y, folds, labels, seed=0):
-    """How much the top ten by impurity importance changes between folds."""
-    import itertools
-    tops = []
-    for f in folds:
-        tr = np.setdiff1d(np.arange(len(y)), f)
-        imp = _forest(seed).fit(Xn[tr], y[tr]).feature_importances_
-        tops.append(set(labels[np.argsort(-imp)[:10]]))
-    return float(np.mean([len(a & b) for a, b in itertools.combinations(tops, 2)])), sorted(set.intersection(*tops))
+@P.task(3, "Enrichment at the top of a ranking. Rank the molecules by `score`, highest first, and take the top `fraction` of the library (at least one molecule, rounded to the nearest whole number). "
+           "Return the share of actives in that slice divided by the share of actives in the whole library: how many times better than picking at random.",
+        "k = max(1, round(fraction * len(y))); top = np.argsort(-score, kind='stable')[:k]; y[top].mean() / y.mean().",
+        cases(lambda s, y, f: enrichment(s, y, f), lambda: [(*_scores(0), 0.01), (*_scores(1, 5000, 0.004, 2.0), 0.05), (*_scores(2), 1.0), (np.array([5.0, 4, 3, 2, 1]), np.array([1, 0, 0, 0, 1]), 0.2)], label=lambda a: f"{len(a[0])} molecules, top {a[2]:.0%}"))
+def enrichment(score, active, fraction=0.01):
+    active = np.asarray(active, float); k = max(1, int(round(fraction * len(active))))
+    return float(active[np.argsort(-np.asarray(score), kind="stable")[:k]].mean() / active.mean())
+
+
+@P.task(3, "The ranking a chemist would start from: score every molecule by its **largest** Tanimoto similarity to any of the query molecules. `F` is the library's fingerprints and `queries` the fingerprints of the known actives. "
+           "Return one score per library molecule.",
+        "p52.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
+        cases(lambda F, q: similarity_search(F, q), lambda: [(lambda r: (r.integers(0, 2, (60, 128)).astype(np.uint8), r.integers(0, 2, (4, 128)).astype(np.uint8)))(np.random.default_rng(0)), (lambda r: (r.integers(0, 2, (30, 64)).astype(np.uint8), r.integers(0, 2, (1, 64)).astype(np.uint8)))(np.random.default_rng(1))], label=lambda a: f"{len(a[0])} molecules, {len(a[1])} queries"))
+def similarity_search(F, queries):
+    return p52.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
+
+
+def _ranked(seed, n=3000, rate=0.01):
+    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y, 1), 3), y
+
+
+@P.task(4, "The hit curve. For every number of molecules screened from the top of the ranking, from 0 to all of them, return the number of actives found by then: an array of length len(score) + 1 starting at 0.",
+        "order = np.argsort(-score, kind='stable'); np.r_[0, np.cumsum(active[order])].",
+        cases(lambda s, y: hit_curve(s, y), lambda: [_ranked(0), _ranked(1, 500, 0.05), (np.array([3.0, 1, 2]), np.array([0, 1, 1]))], label=lambda a: f"{len(a[0])} molecules"))
+def hit_curve(score, active):
+    return np.r_[0, np.cumsum(np.asarray(active)[np.argsort(-np.asarray(score), kind="stable")])]
+
+
+@P.task(3, "The Boltzmann-enhanced discrimination of ROC (BEDROC) in its simplest useful form: a weighted count of where the actives sit. With ranks r₁ … r_m of the actives (1 = best) among n molecules, "
+           "return (Σ exp(−alpha·rᵢ/n)) / m, divided by the value the same sum would have if the actives were spread evenly, that is by (1 − exp(−alpha))/(alpha·m/n) ÷ (m/n) = (1 − exp(−alpha))/alpha. "
+           "A value of 1 means no better than chance; larger means actives concentrated at the top.",
+        "ranks = np.argsort(np.argsort(-score, kind='stable'), kind='stable') + 1 gives each molecule's rank; take ranks[active == 1].",
+        cases(lambda s, y, a: bedroc(s, y, a), lambda: [(*_ranked(0), 20.0), (*_ranked(1, 500, 0.05), 20.0), (*_ranked(2), 100.0), (np.array([3.0, 2, 1]), np.array([1, 0, 0]), 10.0)], label=lambda a: f"{len(a[0])} molecules, alpha = {a[2]}"))
+def bedroc(score, active, alpha=20.0):
+    active = np.asarray(active); n = len(active); ranks = np.argsort(np.argsort(-np.asarray(score), kind="stable"), kind="stable") + 1
+    return float(np.exp(-alpha * ranks[active == 1] / n).mean() / ((1 - np.exp(-alpha)) / alpha))
+
+
+def _groups(seed, n=400, k=60): r = np.random.default_rng(seed); return r.integers(0, k, n).astype(str), (r.random(n) < 0.08).astype(int)
+
+
+@P.task(4, "Honest counting when actives come in families. `scaffold` gives each molecule's scaffold. Return the number of **distinct scaffolds** among the actives found in the top `fraction` of the ranking, "
+           "and the number among all actives, as a pair. Finding ten analogues of one compound is one discovery, not ten.",
+        "Take the same top slice as in your enrichment function, keep the actives in it, and count distinct scaffolds with len(set(...)).",
+        cases(lambda s, y, sc, f: scaffold_hits(s, y, sc, f), lambda: [(lambda sc, y: (np.random.default_rng(9).random(len(y)), y, sc, 0.05))(*_groups(0, 2000)), (lambda sc, y: (np.random.default_rng(3).random(400), y, sc, 0.1))(*_groups(1)),
+            (np.array([4.0, 3, 2, 1]), np.array([1, 1, 0, 1]), np.array(["a", "a", "b", "c"]), 0.5)], label=lambda a: f"{len(a[0])} molecules, top {a[3]:.0%}"))
+def scaffold_hits(score, active, scaffold, fraction=0.01):
+    active, scaffold = np.asarray(active), np.asarray(scaffold); k = max(1, int(round(fraction * len(active)))); top = np.argsort(-np.asarray(score), kind="stable")[:k]
+    return len(set(scaffold[top][active[top] == 1])), len(set(scaffold[active == 1]))
+
+
+def _library(seed=0):
+    d = load_assay("MUV-846"); r = np.random.default_rng(seed); keep = np.r_[np.flatnonzero(d["active"] == 1), r.choice(np.flatnonzero(d["active"] == 0), 3000, replace=False)]
+    return d["fingerprints"][keep], d["active"][keep], d["scaffold"][keep]
+
+
+def _ranking_quality(fn):
+    F, y, sc = _library(); r = np.random.default_rng(1); out = []
+    for seed in range(6):
+        q = np.random.default_rng(seed).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = np.asarray(fn(F[rest], F[q], y[rest]))
+        if s.shape != (len(rest),): return 0.0
+        out.append(enrichment(s, y[rest], 0.01))
+    return float(np.mean(out))
+
+
+@P.task(6, "Put it together: a scoring function for a real screen. Given the library's fingerprints `F`, the fingerprints `queries` of five known actives, and `labels` (0 or 1) for the library molecules **excluding** the queries, "
+           "return one score per library molecule. You may use similarity to the queries, a model trained on `labels` (the inactives are informative), or both. Graded on the mean enrichment in the top 1% over six choices of query, "
+           "on a real assay with 30 actives among 3,030 molecules; a similarity search alone scores about 17 and random order about 3.",
+        "p53.forest(F, labels, F) would be circular. Train on part and predict the rest, or combine a model trained on the labelled molecules with the similarity score.",
+        threshold(_ranking_quality, 30.0, 18.0, text="mean enrichment at 1% of {:.1f}", better="higher"))
+def rank_library(F, queries, labels):
+    from sklearn.model_selection import StratifiedKFold
+    out = np.zeros(len(F))
+    for train, test in StratifiedKFold(3, shuffle=True, random_state=0).split(F, labels): out[test] = forest(F[train], labels[train], F[test])
+    return out + 0.3 * similarity_search(F, queries)

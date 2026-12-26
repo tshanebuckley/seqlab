@@ -1,179 +1,284 @@
 {
-"abundance": [
+"active": [
 "array",
 [
-1158,
-87
+14714
 ],
-100746,
-0.01056652867,
-0.04226523428
+14714,
+0.002038874541,
+0.04510784335
 ],
-"cascade": [
-"table",
-[
-3,
-4
-],
-16.87381255,
-[
-"scheme",
-"auc",
-"spread",
-"parts"
-]
-],
-"importance": [
-"table",
-[
-89,
-4
-],
-50.865587,
-[
-"feature",
-"impurity",
-"permutation",
-"held_out_auc"
-]
-],
-"label": [
+"actives_index": [
 "array",
 [
-1158
+30
 ],
-1158,
-0.6321243523,
-0.4822272862
+30,
+7298.166667,
+3309.229891
 ],
-"models": [
+"bits": [
+"array",
+[
+14714,
+2048
+],
+30134272,
+0.02083597706,
+0.1428350066
+],
+"comparison": [
 "table",
 [
-3,
-3
+6,
+7
 ],
-1.773338425,
+74641.34119,
 [
-"model",
-"auc",
-"spread"
+"assay",
+"molecules",
+"actives",
+"hit_rate",
+"similarity_ef",
+"model_ef",
+"model_auc"
 ]
 ],
-"noise_rows": [
+"cost_per_test": [
+"number",
+20.0
+],
+"discoveries": [
+"table",
+[
+9,
+6
+],
+3009.0,
+[
+"ranking",
+"fraction",
+"molecules_tested",
+"actives_found",
+"scaffolds_found",
+"of_scaffolds"
+]
+],
+"found_model": [
+"number",
+21.0
+],
+"found_random": [
+"number",
+0.8498198382
+],
+"found_sim": [
+"number",
+10.0
+],
+"k": [
+"number",
+500.0
+],
+"measures": [
 "table",
 [
 2,
-4
+5
 ],
-1.140039783,
+48.81739407,
 [
-"feature",
-"impurity",
-"permutation",
-"held_out_auc"
+"ranking",
+"auc",
+"ef_1",
+"ef_5",
+"bedroc"
 ]
 ],
-"overlap": [
-"number",
-6.0
-],
-"per_person": [
+"model_score": [
 "array",
 [
-92
+14714
 ],
-92,
-12.58695652,
-6.718165145
+14714,
+0.002121788773,
+0.01343360302
 ],
-"text: 3. Three ways to be wrong about the same": [
-"numbers in text",
+"n_active": [
+"number",
+30.0
+],
+"n_molecules": [
+"number",
+14714.0
+],
+"n_scaffolds": [
+"number",
+24.0
+],
+"query": [
+"array",
 [
-"3.",
-"1,158",
-"92",
-"5"
+5
+],
+5,
+7481.2,
+1548.455024
+],
+"random_curve": [
+"array",
+[
+14710
+],
+14710,
+12.5,
+7.217368992
+],
+"random_score": [
+"array",
+[
+14709
+],
+14709,
+0.4983338734,
+0.2895368194
+],
+"rest": [
+"array",
+[
+14709
+],
+14709,
+7356.457611,
+4248.191242
+],
+"runs": [
+"table",
+[
+20,
+5
+],
+3290.850978,
+[
+"ef_01",
+"ef_1",
+"ef_5",
+"bedroc",
+"scaffolds"
 ]
 ],
-"text: 4. Feature importance, with a control A ": [
+"sim_curve": [
+"array",
+[
+14710
+],
+14710,
+21.49789259,
+4.443171149
+],
+"sim_score": [
+"array",
+[
+14709
+],
+14709,
+0.1894034955,
+0.05531701992
+],
+"text: 1. Ranking by similarity to what is know": [
+"numbers in text",
+[
+"1.",
+"52"
+]
+],
+"text: 2. Measures that look at the top The AUC": [
+"numbers in text",
+[
+"2.",
+"50"
+]
+],
+"text: 3. Using the inactives A similarity sear": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. Counting discoveries, not compounds A": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. Would you get the same list again? Th": [
+"text: 5. How many to test? A ranking becomes a": [
 "numbers in text",
 [
 "5."
 ]
 ],
-"text: 6. What to carry away Trees find thresho": [
+"text: 6. What this does not cover Docking. Whe": [
 "numbers in text",
 [
-"6."
+"6.",
+"04"
 ]
 ],
-"text: Expression data are mostly additive, whi": [
+"text: Enrichment is the share of actives in th": [
 "numbers in text",
 [
-"1,158",
-"92",
-"87"
+"1%",
+"22",
+"1%",
+"0.1%",
+"124",
+"627",
+"7,354.",
+"20",
+"1%",
+"4",
+"32."
 ]
 ],
-"text: The continuous noise column ranks 6 of 8": [
+"text: MUV-846: 14,714 molecules, 30 active (0.": [
 "numbers in text",
 [
-"6",
-"89",
-"60",
-"86",
-"68.",
-"1157",
-"40",
-"89"
+"846",
+"14,714",
+"30",
+"0.20%",
+"24",
+"490",
+"3",
+"4"
 ]
 ],
-"text: The labels here are an exclusive-or of t": [
+"text: Notebook 52 predicted a property of a mo": [
 "numbers in text",
 [
-"1",
-"1,",
-"0.65",
-"2",
-"0.86",
-"5",
-"1.00"
+"52",
+"2009",
+"3%",
+"16%"
 ]
 ],
-"text: The top ten by impurity importance share": [
+"text: Testing 500 compounds from the top of th": [
 "numbers in text",
 [
-"6.0",
-"10"
+"500",
+"10",
+"25",
+"21",
+"0.8",
+"20",
+"10,000",
+"10",
+"147,090",
+"52"
 ]
 ],
-"text: random folds : AUC 0.721 (spread 0.020 o": [
-"numbers in text",
-[
-"0.721",
-"0.020",
-"5",
-"0.572",
-"0.021",
-"5",
-"0.489",
-"0.051",
-"5",
-"0.72",
-"0.57",
-"0.15",
-"0.49",
-"0.572",
-"0.558",
-"0.515",
-"0.057",
-"0.23"
-]
+"total_actives": [
+"number",
+25.0
 ]
 }
