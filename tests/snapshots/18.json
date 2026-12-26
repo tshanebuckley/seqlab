@@ -1,209 +1,216 @@
 {
-"Ms": [
-"array",
+"alt_events": [
+"table",
 [
-3696,
-1500
+19,
+7
 ],
-5544000,
-1.887707192,
-6.488189208
-],
-"Mu": [
-"array",
+33794.0,
 [
-3696,
-1500
+"gene",
+"type",
+"shift (nt)",
+"reads 1",
+"reads 2",
+"junction 1",
+"junction 2"
+]
 ],
-5544000,
-0.3013349002,
-2.449583973
-],
-"V_cells": [
-"array",
+"cluster_res": [
+"table",
 [
-3696,
-1500
+9,
+7
 ],
-5544000,
-0.05870705867,
-0.3123053496
-],
-"arrow": [
-"array",
+34.80091839,
 [
-3696,
-2
+"gene",
+"junctions",
+"reads GBR",
+"reads YRI",
+"largest change",
+"p",
+"FDR"
+]
 ],
-7392,
-0.1056039102,
-0.1716374113
-],
-"clusters": [
-"array",
+"ds_res": [
+"table",
 [
-2638
+1932,
+5
 ],
-2638,
-1.943896892,
-1.54361616
-],
-"excess": [
-"array",
+4064.573934,
 [
-13714
+"dPSI",
+"p",
+"p_pooled",
+"FDR",
+"FDR_pooled"
+]
 ],
-13714,
-1.932091451,
-3.701050748
-],
-"gene_mean": [
-"array",
-[
-13714
-],
-13714,
-0.1613679518,
-1.246644258
-],
-"gene_var": [
-"array",
-[
-13714
-],
-13714,
-0.9081821789,
-18.43920093
-],
-"lognorm": [
-"array",
-[
-2638,
-13714
-],
-36177532,
-0.1253725693,
-0.5276096428
-],
-"moran_null": [
-"array",
-[
-500
-],
-500,
-0.01414658371,
-0.01762481126
-],
-"moran_obs": [
+"ds_rho": [
 "number",
-0.4018974825
+0.04983214809
 ],
-"p_cells": [
+"ds_truth": [
 "array",
 [
-1000
+1932
 ],
-1000,
-0.1886073434,
-0.2816692413
+1932,
+0.1035196687,
+0.3046364176
 ],
-"p_pseudo": [
+"em_path": [
 "array",
 [
-1000
+201,
+3
 ],
-1000,
-0.505773318,
-0.2785069374
+603,
+0.3333333333,
+0.241760174
 ],
-"panc_xy": [
+"em_share": [
 "array",
 [
-3696,
-2
+4,
+3
 ],
-7392,
-4.521797835,
-5.519964952
+12,
+0.3333333333,
+0.3763558287
 ],
-"pc": [
+"gene_span": [
+"table",
+[
+80,
+3
+],
+345444780.0,
+[
+"lo",
+"hi",
+"strand"
+]
+],
+"gtf": [
+"table",
+[
+5260,
+9
+],
+23104170840.0,
+[
+"chrom",
+"feature",
+"start",
+"end",
+"strand",
+"frame",
+"gene_id",
+"gene_name",
+"transcript_id"
+]
+],
+"introns": [
+"table",
+[
+154,
+8
+],
+699699187.6,
+[
+"gene",
+"start",
+"end",
+"length",
+"spliced reads",
+"mean depth",
+"fraction covered",
+"retention"
+]
+],
+"pooled_depth": [
 "array",
 [
-2638,
-15
+3400020
 ],
-39570,
-2.128187959,
-3.232265498
+3400020,
+0.694176799,
+24.08446223
 ],
-"r2_vel": [
-"array",
+"psi": [
+"table",
 [
-1500
+5,
+7
 ],
-1500,
-0.4878929737,
-0.6324178853
-],
-"slopes": [
-"array",
+84.26832156,
 [
-1500
+"sample",
+"I1",
+"I2",
+"skip",
+"PSI",
+"low",
+"high"
+]
 ],
-1500,
-0.732546848,
-1.819257631
+"real_rho": [
+"number",
+0.01650602437
 ],
-"spots": [
-"array",
-[
-40,
-40
-],
-1600,
-2.99,
-2.33423435
-],
-"text: A warning about these p-values. Clusters": [
+"text: 2. Real junction reads RNA-seq from four": [
 "numbers in text",
 [
-"4.",
-"3",
-"3",
-"3",
+"2."
+]
+],
+"text: 4. The five event types PSI is always re": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: Find them in the real data Two junctions": [
+"numbers in text",
+[
+"5"
+]
+],
+"text: Look for DDX3X , whose two acceptors lie": [
+"numbers in text",
+[
 "3"
 ]
 ],
-"text: Now real data: developing mouse pancreas": [
+"text: No intron here is retained. Most have no": [
 "numbers in text",
 [
-"15.5"
+"50",
+"110"
 ]
 ],
-"text: The UMAP layout is precomputed, only the": [
+"text: Now the real data: two against two Two s": [
 "numbers in text",
 [
-"3."
+"1"
 ]
 ],
-"umi": [
-"array",
+"text: Read this as a demonstration of the meth": [
+"numbers in text",
 [
-2638,
-13714
+"8,100",
+"2",
+"6."
+]
 ],
-36177532,
-0.1728940493,
-1.733446469
-],
-"vel_nn": [
-"array",
+"text: Try it where the truth is known 2,000 si": [
+"numbers in text",
 [
-3696,
-30
-],
-110880,
-1836.774937,
-1067.554289
+"2,000",
+"10%"
+]
 ]
 }

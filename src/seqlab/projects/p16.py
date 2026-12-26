@@ -1,62 +1,43 @@
-"""P16: differential expression from counts."""
+"""P16: units of expression."""
 import numpy as np
-from scipy import stats
 
-from ..ui import bh
 from .core import cases, project
 
-P = project("P16", "Differential expression",
-            "Normalise a count table, estimate dispersion, test every gene for a difference between two groups on a simulation where the truth is known, and compute a gene-set enrichment score.", "16_differential_expression")
+P = project("P16", "Units of expression",
+            "Counts depend on depth and gene length. Write the conversions that papers use, and check a library with spike-ins of known concentration.", "16_library_prep")
 
 
-def simulate(seed=0, genes=3000, n=4, share=0.1):
-    """Negative binomial counts for two groups of n samples. Returns (counts: genes × 2n, group labels, True for the genes that truly differ)."""
-    r = np.random.default_rng(seed); mean = r.lognormal(4, 1.5, genes); de = r.random(genes) < share; lfc = np.where(de, r.choice([-1, 1], genes) * r.uniform(1, 2.5, genes), 0)
-    depth = r.uniform(0.6, 1.6, 2 * n); group = np.repeat([0, 1], n); mu = mean[:, None] * 2 ** (lfc[:, None] * group[None]) * depth[None]; alpha = 0.05 + 2 / mean
-    return r.negative_binomial(1 / alpha[:, None], 1 / (1 + alpha[:, None] * mu)).astype(float), group, de
+def _counts(seed=0, genes=50, samples=4):
+    r = np.random.default_rng(seed); return r.poisson(r.gamma(0.5, 400, (genes, 1)) * r.uniform(0.5, 3, samples)).astype(float), r.integers(300, 8000, genes).astype(float)
 
 
-@P.task(3, "`counts` is genes × samples. Return the median-of-ratios size factor of every sample: for each gene the geometric mean over samples, then per sample the median ratio of its counts to those means. "
-           "Use only genes with no zero count.", "Work with logs: log counts minus their row mean, then the median down each column, then exp.",
-        cases(lambda c: size_factors(c), lambda: [(simulate(0, 500)[0],), (simulate(1, 200, 3)[0],)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def size_factors(counts):
-    ok = (counts > 0).all(1); logs = np.log(counts[ok])
-    return np.exp(np.median(logs - logs.mean(1, keepdims=True), axis=0))
+@P.task(2, "`counts` is genes × samples. Return counts per million: each column scaled so that it sums to one million.", "Divide by the column sums and multiply by 1e6.",
+        cases(lambda c: cpm(c), lambda: [(_counts(0)[0],), (_counts(1, 8, 2)[0],)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
+def cpm(counts):
+    return counts / counts.sum(0) * 1e6
 
 
-@P.task(2, "Given normalised counts of replicates (genes × samples), return a moment estimate of each gene's dispersion: (variance − mean) / mean², not below zero. Use the sample variance (n − 1).",
-        "The negative binomial has variance mean + alpha·mean². Solve for alpha.", cases(lambda c: moment_dispersion(c), lambda: [(simulate(0, 300)[0][:, :4] + 1,), (simulate(2, 100, 6)[0][:, :6] + 1,)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} replicates"))
-def moment_dispersion(normalised):
-    m = normalised.mean(1); return np.maximum((normalised.var(1, ddof=1) - m) / m ** 2, 0)
+@P.task(3, "Return transcripts per million: divide each gene's count by its length, then scale every sample to sum to one million.",
+        "Length first, then depth. The order is what makes TPM columns comparable: every sample sums to the same total.",
+        cases(lambda c, l: tpm(c, l), lambda: [_counts(0), _counts(1, 8, 2)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
+def tpm(counts, lengths):
+    rate = counts / np.asarray(lengths, float)[:, None]; return rate / rate.sum(0) * 1e6
 
 
-def _de(fn):
-    counts, group, truth = simulate(5); p = np.asarray(fn(counts.copy(), group.copy()), float)
-    if p.shape != (len(counts),): return 0.0, f"Expected one p-value per gene ({len(counts)}), got shape {p.shape}."
-    q = bh(p); hit = q < 0.05; found = int((hit & truth).sum()); false = int((hit & ~truth).sum()); fdp = false / max(hit.sum(), 1)
-    ok = found >= 0.55 * truth.sum() and fdp <= 0.10
-    return (1.0 if ok else 0.5 if found >= 0.35 * truth.sum() and fdp <= 0.2 else 0.0), (f"Simulated counts, 4 against 4. At q < 0.05 you call {hit.sum()} genes: {found} of the {truth.sum()} that truly differ, and {false} that do not "
-                                                                                      f"({fdp:.0%} false discoveries). Full marks: at least 55% found with at most 10% false.")
+@P.task(3, "Return FPKM: fragments per kilobase of gene per million fragments in the sample.", "counts / (length / 1000) / (column sum / 1e6). Depth first, then length: FPKM columns do not sum to the same total.",
+        cases(lambda c, l: fpkm(c, l), lambda: [_counts(0), _counts(1, 8, 2)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
+def fpkm(counts, lengths):
+    return counts / (np.asarray(lengths, float)[:, None] / 1e3) / (counts.sum(0) / 1e6)
 
 
-@P.task(6, "Test every gene for a difference between the two groups (`group` holds 0 and 1). Return one p-value per gene. The grader applies Benjamini-Hochberg and counts true and false discoveries.",
-        "A route that works: divide by size factors, take log2(x + 0.5), compute a t-statistic per gene, but shrink each gene's variance towards the median variance first "
-        "((4·median + df·s²) / (4 + df), with df + 4 degrees of freedom), as in notebook 16. A plain t-test with 4 against 4 finds far fewer.", _de)
-def de_p_values(counts, group):
-    x = np.log2(counts / size_factors(counts) + 0.5); a, b = x[:, group == 0], x[:, group == 1]; df = a.shape[1] + b.shape[1] - 2
-    var = ((a.shape[1] - 1) * a.var(1, ddof=1) + (b.shape[1] - 1) * b.var(1, ddof=1)) / df; shrunk = (4 * np.median(var) + df * var) / (4 + df)
-    t = (b.mean(1) - a.mean(1)) / np.sqrt(shrunk * (1 / a.shape[1] + 1 / b.shape[1]))
-    return 2 * stats.t.sf(np.abs(t), df + 4)
+def _spikes():
+    r = np.random.default_rng(0); conc = 2.0 ** np.arange(-2, 12); out = []
+    for slope, noise in ((1.0, 0.05), (0.85, 0.2), (1.1, 0.1)): out.append((conc, np.exp(1.5 + slope * np.log(conc) + r.normal(0, noise, len(conc)))))
+    return out
 
 
-def _sets():
-    r = np.random.default_rng(0); genes = [f"g{i}" for i in range(200)]
-    return [(genes, set(genes[:15])), (genes, set(genes[-10:])), (genes, set(r.choice(genes, 20, replace=False))), (genes, {"g3", "g100", "missing"}), (genes[:6], {"g0", "g5"})]
-
-
-@P.task(4, "`ranked` is a list of genes from most up to most down. Walk down it: add 1 / (number of set genes in the list) at each gene of `gene_set`, subtract 1 / (number of other genes) otherwise. "
-           "Return the running sum's largest deviation from zero, with its sign (the unweighted enrichment score of GSEA).",
-        "np.cumsum over the steps, then the value at np.argmax of the absolute running sum.", cases(lambda *a: enrichment_score(*a), _sets, label=lambda a: f"{len(a[0])} genes, set of {len(a[1])}"))
-def enrichment_score(ranked, gene_set):
-    inside = np.array([g in gene_set for g in ranked]); step = np.where(inside, 1 / inside.sum(), -1 / (~inside).sum()); run = np.cumsum(step)
-    return float(run[np.abs(run).argmax()])
+@P.task(3, "Spike-in RNAs were added at known concentrations and measured (both positive arrays). Return the slope of the straight line fitted to log(measured) against log(known). "
+           "A slope of 1 means measurement is proportional to amount.", "np.polyfit(np.log(known), np.log(measured), 1)[0].",
+        cases(lambda *a: spike_in_slope(*a), _spikes, label=lambda a: f"{len(a[0])} spike-ins"))
+def spike_in_slope(known, measured):
+    return float(np.polyfit(np.log(known), np.log(measured), 1)[0])

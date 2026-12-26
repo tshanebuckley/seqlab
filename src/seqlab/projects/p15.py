@@ -1,43 +1,54 @@
-"""P15: units of expression."""
+"""P15: checks on depth, evenness, strand and design."""
 import numpy as np
+from scipy import stats
 
 from .core import cases, project
 
-P = project("P15", "Units of expression",
-            "Counts depend on depth and gene length. Write the conversions that papers use, and check a library with spike-ins of known concentration.", "15_library_prep")
+P = project("P15", "Can you trust it? Four checks",
+            "Downsample counts correctly, measure how unevenly a genome is covered, score strand bias at a variant, and put a number on confounding between batch and condition.", "15_can_you_trust_it")
 
 
-def _counts(seed=0, genes=50, samples=4):
-    r = np.random.default_rng(seed); return r.poisson(r.gamma(0.5, 400, (genes, 1)) * r.uniform(0.5, 3, samples)).astype(float), r.integers(300, 8000, genes).astype(float)
+def _thin(fn):
+    r = np.random.default_rng(0); c = np.r_[np.full(4000, 100), r.poisson(20, 4000), np.zeros(50, int)]; out = np.asarray(fn(c.copy(), 0.3, np.random.default_rng(1)))
+    if out.shape != c.shape or (out < 0).any() or (out > c).any() or not np.allclose(out, np.round(out)): return 0.0, "Return whole numbers between 0 and the original count, one per input."
+    mean, var = out[:4000].mean(), out[:4000].var()
+    if abs(mean - 30) > 0.5: return 0.0, f"Counts of 100 thinned to 30% average {mean:.1f}; expected 30."
+    if not 17 < var < 25: return 0.0, f"Counts of 100 thinned to 30% have variance {var:.1f}. Keeping each read with probability 0.3 gives 100 × 0.3 × 0.7 = 21. Multiplying and rounding gives 0, which makes downsampled data look far too precise."
+    return 1.0, f"Counts of 100 thinned to 30%: mean {mean:.1f}, variance {var:.1f} (binomial: 30 and 21)."
 
 
-@P.task(2, "`counts` is genes × samples. Return counts per million: each column scaled so that it sums to one million.", "Divide by the column sums and multiply by 1e6.",
-        cases(lambda c: cpm(c), lambda: [(_counts(0)[0],), (_counts(1, 8, 2)[0],)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def cpm(counts):
-    return counts / counts.sum(0) * 1e6
+@P.task(4, "Downsample an array of counts to a `fraction` of the reads, as if each read had been kept independently with that probability. Use the generator `rng`. Return whole numbers.",
+        "rng.binomial(counts, fraction). Multiplying by the fraction and rounding gets the mean right and the noise wrong.", _thin)
+def thin_counts(counts, fraction, rng):
+    return rng.binomial(np.asarray(counts, int), fraction)
 
 
-@P.task(3, "Return transcripts per million: divide each gene's count by its length, then scale every sample to sum to one million.",
-        "Length first, then depth. The order is what makes TPM columns comparable: every sample sums to the same total.",
-        cases(lambda c, l: tpm(c, l), lambda: [_counts(0), _counts(1, 8, 2)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def tpm(counts, lengths):
-    rate = counts / np.asarray(lengths, float)[:, None]; return rate / rate.sum(0) * 1e6
+def _depths():
+    r = np.random.default_rng(0); return [(r.poisson(30, 5000).astype(float),), (np.full(100, 7.0),), (np.r_[np.zeros(99), 500.0],), (r.negative_binomial(2, 0.05, 5000).astype(float),)]
 
 
-@P.task(3, "Return FPKM: fragments per kilobase of gene per million fragments in the sample.", "counts / (length / 1000) / (column sum / 1e6). Depth first, then length: FPKM columns do not sum to the same total.",
-        cases(lambda c, l: fpkm(c, l), lambda: [_counts(0), _counts(1, 8, 2)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def fpkm(counts, lengths):
-    return counts / (np.asarray(lengths, float)[:, None] / 1e3) / (counts.sum(0) / 1e6)
+@P.task(4, "Return the Gini coefficient of an array of depths: 0 if every position has the same depth, close to 1 if a few positions hold all the reads.",
+        "Sort the values. With x sorted and i = 1…n: G = 2·Σ i·xᵢ / (n·Σ xᵢ) − (n + 1) / n. It is also 1 minus twice the area under the Lorenz curve.",
+        cases(lambda d: gini(d), _depths, label=lambda a: f"{len(a[0])} positions"))
+def gini(depth):
+    x = np.sort(np.asarray(depth, float)); n = len(x); return float(2 * (np.arange(1, n + 1) * x).sum() / (n * x.sum()) - (n + 1) / n)
 
 
-def _spikes():
-    r = np.random.default_rng(0); conc = 2.0 ** np.arange(-2, 12); out = []
-    for slope, noise in ((1.0, 0.05), (0.85, 0.2), (1.1, 0.1)): out.append((conc, np.exp(1.5 + slope * np.log(conc) + r.normal(0, noise, len(conc)))))
-    return out
+@P.task(3, "Return the FisherStrand score of a variant: −10·log10 of the two-sided Fisher exact p-value of the 2 × 2 table of reference and alternative reads on the forward and reverse strands.",
+        "scipy.stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]. High values mean the alternative allele is seen mostly on one strand, the mark of an artefact.",
+        cases(lambda *a: fisher_strand(*a), [(20, 20, 10, 10), (25, 25, 14, 0), (40, 2, 3, 12), (5, 5, 1, 1), (100, 100, 30, 5)]))
+def fisher_strand(ref_fwd, ref_rev, alt_fwd, alt_rev):
+    return float(-10 * np.log10(stats.fisher_exact([[ref_fwd, ref_rev], [alt_fwd, alt_rev]])[1]))
 
 
-@P.task(3, "Spike-in RNAs were added at known concentrations and measured (both positive arrays). Return the slope of the straight line fitted to log(measured) against log(known). "
-           "A slope of 1 means measurement is proportional to amount.", "np.polyfit(np.log(known), np.log(measured), 1)[0].",
-        cases(lambda *a: spike_in_slope(*a), _spikes, label=lambda a: f"{len(a[0])} spike-ins"))
-def spike_in_slope(known, measured):
-    return float(np.polyfit(np.log(known), np.log(measured), 1)[0])
+def _designs():
+    return [(np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 1, 1, 0, 0, 1, 1])), (np.array([0, 0, 0, 0, 1, 1, 1, 1]), np.array([0, 0, 0, 1, 0, 1, 1, 1])), (np.array([0, 0, 0, 1, 1, 1]), np.array([0, 0, 0, 1, 1, 1])),
+            (np.array([0, 0, 0, 0, 0, 1, 1, 1, 1, 1]), np.array([0, 0, 0, 0, 1, 0, 1, 1, 1, 1]))]
+
+
+@P.task(4, "`condition` and `batch` are arrays of 0 and 1, one entry per sample. Return the variance inflation factor 1 / (1 − r²), with r their correlation: the factor by which the variance of the "
+           "estimated condition effect grows when batch is also in the model. Return infinity if the two coincide.",
+        "np.corrcoef(condition, batch)[0, 1]. A balanced design gives 1; batch equal to condition gives infinity: no data can separate them.",
+        cases(lambda *a: variance_inflation(*a), _designs, same=lambda x, y: (np.isinf(x) and np.isinf(y)) or abs(x - y) < 1e-9, label=lambda a: f"{len(a[0])} samples"))
+def variance_inflation(condition, batch):
+    r2 = np.corrcoef(condition, batch)[0, 1] ** 2; return float("inf") if r2 > 1 - 1e-12 else float(1 / (1 - r2))

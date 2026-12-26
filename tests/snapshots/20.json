@@ -1,217 +1,203 @@
 {
-"frame_all": [
-"array",
-[
-2
-],
-2,
-80.0,
-31.0
-],
-"frame_p": [
-"array",
-[
-2
-],
-2,
-0.2074256207,
-0.1960188396
-],
-"frame_unique": [
-"array",
-[
-2
-],
-2,
-40.0,
-19.0
-],
-"n_ribo": [
+"HALF": [
 "number",
-400000.0
+150.0
 ],
-"n_rna": [
-"number",
-200000.0
-],
-"naive_ntr": [
-"number",
-0.2833333333
-],
-"ntr_hat": [
-"number",
-0.4304351764
-],
-"ribo": [
+"apex_counts": [
 "table",
 [
-11444,
-7
+4000,
+16
 ],
-64390138.0,
+31994745.0,
 [
-"gene",
-"pos",
-"len",
-"cds0",
-"cds1",
-"rel",
-"P"
+"Mito matrix|labelled|1",
+"Mito matrix|labelled|2",
+"Mito matrix|control|1",
+"Mito matrix|control|2",
+"ER membrane|labelled|1",
+"ER membrane|labelled|2",
+"ER membrane|control|1",
+"ER membrane|control|2",
+"Nucleus|labelled|1",
+"Nucleus|labelled|2",
+"Nucleus|control|1",
+"Nucleus|control|2"
 ]
 ],
-"rnaq": [
+"apex_res": [
 "table",
 [
-166685,
-6
-],
-865650155.0,
-[
-"gene",
-"pos",
-"len",
-"cds0",
-"cds1",
-"rel"
-]
-],
-"rt_bins": [
-"array",
-[
-250
-],
-250,
-6490.0,
-7216.82063
-],
-"rt_counts": [
-"array",
-[
-250
-],
-250,
-19.72,
-19.48808867
-],
-"rt_index": [
-"number",
-0.1199034982
-],
-"rt_rate": [
-"number",
-0.135578331
-],
-"rt_truth": [
-"number",
-0.1204762277
-],
-"slam_grid": [
-"array",
-[
-401
-],
-401,
-0.5,
-0.2893959226
-],
-"slam_k": [
-"array",
-[
-300
-],
-300,
-0.5,
-0.9363047937
-],
-"slam_post": [
-"array",
-[
-401
-],
-401,
-0.002493765586,
-0.006028154231
-],
-"slam_tab": [
-"table",
-[
-1045,
-79
-],
-201621953.0,
-[
-"Gene",
-"Symbol",
-"Mock.no4sU.A Readcount",
-"Mock.1h.A Readcount",
-"Mock.2h.A Readcount",
-"Mock.2h.B Readcount",
-"Mock.3h.A Readcount",
-"Mock.4h.A Readcount",
-"SARS.no4sU.A Readcount",
-"SARS.1h.A Readcount",
-"SARS.2h.A Readcount",
-"SARS.2h.B Readcount"
-]
-],
-"stops": [
-"table",
-[
-372,
-11
-],
-1100426.0,
-[
-"gene",
-"stop context",
-"extension nt",
-"CDS reads",
-"CDS nt",
-"ext reads",
-"in frame",
-"distinct positions",
-"beyond reads",
-"beyond nt",
-"where"
-]
-],
-"te": [
-"table",
-[
-169,
+3714,
 4
 ],
-90776.74101,
+26327.75298,
 [
-"ribo",
-"rna",
-"log2TE",
-"se"
+"mean",
+"log2FE",
+"p",
+"FDR"
 ]
 ],
-"text: At 2% read-through even a gene with thou": [
-"numbers in text",
+"apex_sim": [
+"table",
 [
-"2%"
+4000,
+16
+],
+31994745.0,
+[
+"Mito matrix|labelled|1",
+"Mito matrix|labelled|2",
+"Mito matrix|control|1",
+"Mito matrix|control|2",
+"ER membrane|labelled|1",
+"ER membrane|labelled|2",
+"ER membrane|control|1",
+"ER membrane|control|2",
+"Nucleus|labelled|1",
+"Nucleus|labelled|2",
+"Nucleus|control|1",
+"Nucleus|control|2"
 ]
 ],
-"text: The three-nucleotide rhythm Ribosomes st": [
-"numbers in text",
+"bpp": [
+"array",
 [
-"5"
+42,
+42
+],
+1764,
+0.007303004535,
+0.08060781112
+],
+"clip_sites": [
+"array",
+[
+23276,
+301
+],
+7006076,
+1.543483827,
+1.086338617
+],
+"ensemble_g": [
+"number",
+-30.77260856
+],
+"fold": [
+"table",
+[
+3795,
+4
+],
+14786.4657,
+[
+"Mito matrix",
+"ER membrane",
+"Nucleus",
+"Cytosol"
 ]
 ],
-"text: This is a trap, and the data set it for ": [
-"numbers in text",
+"kmer_enr": [
+"table",
 [
-"1%"
+256,
+5
+],
+1909711.531,
+[
+"kmer",
+"observed",
+"expected",
+"log2 ratio",
+"z"
 ]
 ],
-"text: What TE is not. It is ribosome occupancy": [
+"region_tab": [
+"table",
+[
+6,
+4
+],
+117204.7075,
+[
+"events",
+"kb",
+"per kb",
+"enrichment"
+]
+],
+"regions": [
+"table",
+[
+2170,
+4
+],
+89049366890.0,
+[
+"type",
+"start",
+"end",
+"strand"
+]
+],
+"rna_seq": [
+"text",
+"GGGAAACGCUUCGGCGAAACCCAAUGGCUACGAAAGUAGCCA"
+],
+"shape_react": [
+"array",
+[
+42
+],
+42,
+0.4155071918,
+0.6272734812
+],
+"text: 1. APEX-seq: a one-minute snapshot of a ": [
 "numbers in text",
 [
-"1.",
-"19"
+"1."
 ]
+],
+"text: Real studies choose the cut-off the same": [
+"numbers in text",
+[
+"2"
+]
+],
+"text: The rate constant and time scale are ill": [
+"numbers in text",
+[
+"2.",
+"2019"
+]
+],
+"xl": [
+"table",
+[
+25111,
+7
+],
+1835288088000.0,
+[
+"chrom",
+"start",
+"end",
+"name",
+"score",
+"strand",
+"region"
+]
+],
+"xl_rrna": [
+"array",
+[
+25111
+],
+25111,
+0.07291625184,
+0.2599989847
 ]
 }

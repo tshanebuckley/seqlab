@@ -1,653 +1,392 @@
 {
-"asah": [
-"table",
-[
-113,
-6
-],
-8353.38,
-[
-"poor",
-"s100b",
-"ndka",
-"wfns",
-"age",
-"gender"
-]
-],
-"auc_n": [
-"number",
-0.6119579946
-],
-"auc_s": [
-"number",
-0.7313685637
-],
-"auc_w": [
-"number",
-0.8236788618
-],
-"best_sens": [
-"number",
-0.6341463415
-],
-"best_spec": [
-"number",
-0.8055555556
-],
-"best_threshold": [
-"number",
-0.22
-],
-"beta": [
+"X_clinical": [
 "array",
 [
-8
-],
-8,
-1.482532971,
-3.380777575
-],
-"beta_big": [
-"array",
-[
-33
-],
-33,
-0.5527881421,
-2.042898312
-],
-"big_intercept": [
-"number",
--0.2471188329
-],
-"big_obs": [
-"array",
-[
-10
-],
-10,
-0.3300356506,
-0.2589625988
-],
-"big_pred": [
-"array",
-[
-10
-],
-10,
-0.3403889595,
-0.3217035746
-],
-"big_slope": [
-"number",
-0.6285102675
-],
-"boot": [
-"array",
-[
-2000,
-3
-],
-6000,
-0.7219048094,
-0.1007755441
-],
-"brier": [
-"number",
-0.139310594
-],
-"brier_null": [
-"number",
-0.2205236609
-],
-"cal_intercept": [
-"number",
--0.08817425453
-],
-"cal_obs": [
-"array",
-[
-10
-],
-10,
-0.3302139037,
-0.2946544149
-],
-"cal_pred": [
-"array",
-[
-10
-],
-10,
-0.339047625,
-0.2876070277
-],
-"cal_slope": [
-"number",
-0.9533818773
-],
-"candidates": [
-"array",
-[
-50
-],
-50,
-0.3812,
-0.3370616561
-],
-"curve_ppv": [
-"array",
-[
-120,
-2
-],
-240,
-0.6783767753,
-0.2305171147
-],
-"develop": [
-"table",
-[
-200,
-8
-],
-58647.153,
-[
-"npreg",
-"glu",
-"bp",
-"skin",
-"bmi",
-"ped",
-"age",
-"diabetes"
-]
-],
-"fpr_n": [
-"array",
-[
-110
-],
-110,
-0.4587121212,
-0.3018976359
-],
-"fpr_s": [
-"array",
-[
-51
-],
-51,
-0.2519063181,
-0.2907122002
-],
-"fpr_w": [
-"array",
-[
-6
-],
-6,
-0.3194444444,
-0.341150619
-],
-"glucose_auc": [
-"number",
-0.7970543465
-],
-"index_all": [
-"array",
-[
-50
-],
-50,
-0.2513482385,
-0.1168268498
-],
-"intervals": [
-"table",
-[
-5,
+198,
 4
 ],
-7.198063542,
+792,
+1.979166667,
+1.793938394
+],
+"Z": [
+"array",
 [
-"quantity",
-"estimate",
+198,
+76
+],
+15048,
+0.7695684591,
+0.9974715509
+],
+"best_calls": [
+"number",
+38.0
+],
+"beta_clinical": [
+"array",
+[
+4
+],
+4,
+0.3189023563,
+0.377028941
+],
+"beta_free": [
+"array",
+[
+76
+],
+76,
+1.134011582,
+1.398735012
+],
+"beta_ridge": [
+"array",
+[
+76
+],
+76,
+0.08913906359,
+0.1115149101
+],
+"c_both": [
+"number",
+0.6985986618
+],
+"c_clin_cv": [
+"number",
+0.6160207045
+],
+"c_clinical": [
+"number",
+0.6516853933
+],
+"c_free": [
+"number",
+0.9380128772
+],
+"c_genes": [
+"number",
+0.6781466986
+],
+"c_inside": [
+"number",
+0.8875142028
+],
+"chi_split": [
+"number",
+6.703096553
+],
+"clinical": [
+"table",
+[
+198,
+6
+],
+12029.51944,
+[
+"years",
+"event",
+"age",
+"size",
+"grade3",
+"er_positive"
+]
+],
+"cox_table": [
+"table",
+[
+4,
+5
+],
+13.88989216,
+[
+"variable",
+"hazard_ratio",
 "low",
-"high"
+"high",
+"p"
 ]
 ],
-"k": [
-"number",
-3.0
+"cuts": [
+"array",
+[
+25
 ],
-"mean_after": [
-"number",
-0.08518331664
+25,
+6.25464693,
+0.3612969153
 ],
-"mean_before": [
-"number",
-0.244196735
+"dull": [
+"array",
+[
+198
 ],
-"models": [
+198,
+6.136296174,
+0.9350515449
+],
+"dull_index": [
+"number",
+33.0
+],
+"event": [
+"array",
+[
+198
+],
+198,
+0.2575757576,
+0.4372990815
+],
+"events_early": [
+"number",
+35.0
+],
+"events_late": [
+"number",
+16.0
+],
+"expression": [
 "table",
 [
-2,
-4
+198,
+76
 ],
-5.313969168,
+127858.5463,
 [
-"auc_development",
-"auc_validation",
-"calibration_slope",
-"brier"
+"219340_s_at",
+"217771_at",
+"202418_at",
+"206295_at",
+"201091_s_at",
+"204015_s_at",
+"200726_at",
+"200965_s_at",
+"210314_x_at",
+"221882_s_at",
+"217767_at",
+"219588_s_at"
 ]
 ],
-"nb_all": [
+"gene_p": [
 "array",
 [
-12
+76
 ],
-12,
-0.245916508,
-0.2974393719
+76,
+0.3114915716,
+0.2492030358
 ],
-"nb_glucose": [
-"array",
-[
-12
-],
-12,
-0.1644995363,
-0.0638744052
-],
-"nb_model": [
-"array",
-[
-12
-],
-12,
-0.1914753539,
-0.06119587756
-],
-"ndka": [
-"array",
-[
-113
-],
-113,
-19.65902655,
-40.0381
-],
-"noise_dev": [
-"array",
-[
-200,
-32
-],
-6400,
-9.77837795,
-26.32032288
-],
-"noise_val": [
-"array",
-[
-332,
-32
-],
-10624,
-9.642760503,
-25.66895795
-],
-"npv": [
+"grade_alone": [
 "number",
-0.7965164964
+1.394407719
 ],
-"old": [
-"number",
-0.34
+"in_group": [
+"array",
+[
+198
 ],
-"optimism": [
+198,
+0.6767676768,
+0.4677105819
+],
+"ladder": [
 "table",
 [
-500,
+4,
 3
 ],
-531.2799327,
+1117.111148,
 [
-"threshold",
-"chosen_on",
-"left_out"
+"penalty",
+"fitted_and_tested_on_the_same_patients",
+"cross_validated"
 ]
 ],
-"p_big": [
-"array",
-[
-332
+"median_calls": [
+"number",
+12.0
 ],
-332,
-0.3384305625,
-0.3237349576
+"n_fdr": [
+"number",
+0.0
 ],
-"p_big_dev": [
+"n_nominal": [
+"number",
+13.0
+],
+"null_best": [
 "array",
 [
 200
 ],
 200,
-0.34,
-0.3174154384
+0.1387045558,
+0.1190315081
 ],
-"p_dev": [
-"array",
-[
-200
-],
-200,
-0.34,
-0.284179089
-],
-"p_shifted": [
-"array",
-[
-332
-],
-332,
-0.140923723,
-0.2039598523
-],
-"p_val": [
-"array",
-[
-332
-],
-332,
-0.3372665731,
-0.2898532639
-],
-"poor": [
-"array",
-[
-113
-],
-113,
-0.3628318584,
-0.48081691
-],
-"positive": [
-"array",
-[
-113
-],
-113,
-0.3539823009,
-0.4782037553
-],
-"ppv": [
+"p_split": [
 "number",
-0.6472034419
+0.009624561808
 ],
-"ppv_rare": [
-"number",
-0.06240416028
-],
-"ppv_study": [
-"number",
-0.65
-],
-"prevalence_grid": [
-"array",
-[
-120
-],
-120,
-0.3025,
-0.1731990666
-],
-"pt_grid": [
-"array",
-[
-12
-],
-12,
-0.325,
-0.1726026265
-],
-"s100b": [
-"array",
-[
-113
-],
-113,
-0.2469911504,
-0.2709533642
-],
-"sens": [
-"number",
-0.6341463415
-],
-"spec": [
-"number",
-0.8055555556
-],
-"table22": [
+"periods": [
 "table",
 [
-2,
-2
+3,
+7
 ],
-113.0,
+31.3455746,
 [
-"Poor outcome",
-"Good outcome"
+"early",
+"early_low",
+"early_high",
+"late",
+"late_low",
+"late_high",
+"z"
 ]
 ],
-"target": [
-"number",
-0.08
+"scan": [
+"array",
+[
+25
 ],
-"text: 1. One threshold, two error rates A cont": [
+25,
+0.4989177633,
+0.2799047675
+],
+"se_clinical": [
+"array",
+[
+4
+],
+4,
+0.2633487787,
+0.08079075323
+],
+"signature_risk": [
+"array",
+[
+198
+],
+198,
+0.787239255,
+1.0
+],
+"text: 1. The Kaplan-Meier curve The idea is to": [
 "numbers in text",
 [
-"1."
+"1.",
+"10",
+"1,",
+"2",
+"1,"
 ]
 ],
-"text: 113 patients, 41 with a poor outcome (36": [
+"text: 198 patients, 51 metastases. The other 1": [
 "numbers in text",
 [
-"113",
-"41",
-"36%",
-"0.03",
-"2.07",
-"0.30",
-"0.11"
+"198",
+"51",
+"147",
+"13.5",
+"26%",
+"0.3",
+"24.9",
+"5.2"
 ]
 ],
-"text: 2. How sure are we? An AUC from 113 pati": [
+"text: 2. Cox regression The log-rank test hand": [
 "numbers in text",
 [
-"2.",
-"113"
+"2."
 ]
 ],
-"text: 3. The 'optimal' threshold A paper usual": [
+"text: 3. The best cut-off is a trap Papers oft": [
 "numbers in text",
 [
-"3.",
-"1",
-"49."
+"3."
 ]
 ],
-"text: 4. What the patient wants to know Sensit": [
+"text: 4. Seventy-six genes, fifty-one events N": [
 "numbers in text",
 [
-"4."
+"4.",
+"76"
 ]
 ],
-"text: 5. A risk model in new patients Several ": [
+"text: 5. Is the effect constant over time? Cox": [
 "numbers in text",
 [
 "5.",
-"30%",
-"30%",
-"200",
-"332"
-]
-],
-"text: 6. A different prevalence, and whether t": [
-"numbers in text",
-[
-"6.",
-"8%",
-"4.",
-"8%"
-]
-],
-"text: Much of omics is aimed at this: a measur": [
-"numbers in text",
-[
-"113",
-"2010",
 "1",
-"5",
-"1988",
+"15."
+]
+],
+"text: As a continuous variable this gene has p": [
+"numbers in text",
+[
+"0.51",
+"0.74",
+"25",
+"0.020",
+"0.05",
+"29%",
 "200",
-"332"
+"5%",
+"76",
+"12",
+"38"
 ]
 ],
-"text: On all patients the best threshold is 0.": [
+"text: In the first five years a receptor-posit": [
 "numbers in text",
 [
-"0.22",
-"63%",
-"81%",
-"0.44",
-"0.44",
-"0.38",
-"0.22",
-"0.41"
-]
-],
-"text: Prevalence. Applied unchanged where 8% h": [
-"numbers in text",
-[
-"8%",
-"24%",
-"3.1",
-"9%",
-"20%",
-"4",
-"179",
-"332",
-"0.242",
-"0.160",
-"0.206",
-"0"
-]
-],
-"text: With the threshold of section 3 and a pr": [
-"numbers in text",
-[
+"0.39",
+"0.84",
+"1.",
 "3",
-"36%",
-"65%",
-"80%",
-"36%",
-"65%",
-"2%",
-"6%"
+"2.62",
+"0.23",
+"2.01",
+"1.12",
+"1,",
+"16",
+"1.01",
+"2"
 ]
 ],
-"tpr_n": [
-"array",
+"text: Most clinical questions asked of omics d": [
+"numbers in text",
 [
-110
-],
-110,
-0.5685144124,
-0.285683971
-],
-"tpr_s": [
-"array",
-[
-51
-],
-51,
-0.4973696796,
-0.2731006277
-],
-"tpr_w": [
-"array",
-[
-6
-],
-6,
-0.6138211382,
-0.3348419164
-],
-"treated": [
-"array",
-[
-332
-],
-332,
-0.5391566265,
-0.4984644005
-],
-"validate": [
-"table",
-[
-332,
-8
-],
-95939.025,
-[
-"npreg",
-"glu",
-"bp",
-"skin",
-"bmi",
-"ped",
-"age",
-"diabetes"
+"198",
+"25",
+"2007",
+"76"
 ]
 ],
-"weight": [
+"text: The estimate of being metastasis-free is": [
+"numbers in text",
+[
+"82%",
+"5",
+"79%",
+"10",
+"68%",
+"84%",
+"10",
+"6.70",
+"0.010"
+]
+],
+"years": [
 "array",
 [
-332
+198
 ],
-332,
-1.0,
-0.5287766908
-],
-"wfns": [
-"array",
-[
-113
-],
-113,
-2.557522124,
-1.54540743
-],
-"y_dev": [
-"array",
-[
-200
-],
-200,
-0.34,
-0.4737087713
-],
-"y_val": [
-"array",
-[
-332
-],
-332,
-0.328313253,
-0.4695994686
+198,
+10.8263608,
+5.34277779
 ]
 }

@@ -1,59 +1,54 @@
-"""P18: single-cell basics on real blood cells."""
+"""P18: isoform abundance and splicing."""
 import numpy as np
+from scipy import stats
 
 from .core import cases, project
-from .p28 import embed, load_pbmc
 
-P = project("P18", "Single cells: normalise, aggregate, cluster",
-            "Normalise single-cell counts, add cells up into pseudobulk samples, measure spatial autocorrelation, and cluster 2,638 real blood cells well enough to agree with the published cell types.", "18_single_cell_spatial")
-
-
-def _small(seed=0, cells=30, genes=12):
-    return np.random.default_rng(seed).poisson(1.5, (cells, genes)).astype(float) + np.eye(cells, genes)
+P = project("P18", "Isoforms and splicing",
+            "Assign reads that fit several transcripts with the EM algorithm, turn the result into TPM, and estimate how often an exon is included, with its uncertainty.", "18_isoforms_splicing")
 
 
-@P.task(2, "`counts` is cells × genes. Scale every cell to a total of `target` and return log(1 + x).", "Divide each row by its sum, multiply by target, np.log1p.",
-        cases(lambda *a: log_normalise(*a), lambda: [(_small(0), 1e4), (_small(1, 8, 5), 1e6)], label=lambda a: f"{a[0].shape[0]} cells × {a[0].shape[1]} genes"))
-def log_normalise(counts, target=1e4):
-    return np.log1p(counts / counts.sum(1, keepdims=True) * target)
+def simulate_reads(seed=0, transcripts=6, reads=4000):
+    """A compatibility matrix (reads × transcripts, 1 where the read fits) and the true share of reads from each transcript."""
+    r = np.random.default_rng(seed); theta = r.dirichlet(np.full(transcripts, 0.7)); origin = r.choice(transcripts, reads, p=theta)
+    regions = np.zeros((2 * transcripts, transcripts), bool); regions[:transcripts] = np.eye(transcripts, dtype=bool)   # one region of its own for every transcript, so the shares can be told apart
+    for t in range(transcripts): regions[transcripts + r.choice(transcripts, 3, replace=False), t] = True                 # and three shared ones: a read is equally likely to come from each of the four
+    C = np.zeros((reads, transcripts), int)
+    for i, t in enumerate(origin): C[i] = regions[r.choice(np.flatnonzero(regions[:, t]))]
+    return C, theta
 
 
-def _pb_cases():
-    r = np.random.default_rng(0); out = []
-    for cells in (40, 15): out.append((_small(cells, cells, 6), r.choice(["d1", "d2", "d3"], cells), r.choice(["T", "B"], cells)))
-    return out
+def _em(fn):
+    worst = 0; err = []
+    for seed in (0, 1, 2):
+        C, truth = simulate_reads(seed); got = np.asarray(fn(C.copy(), 300), float); want = em_abundances(C, 300)
+        if got.shape != truth.shape or abs(got.sum() - 1) > 1e-6: return 0.0, f"Expected {len(truth)} shares that sum to 1, got shape {got.shape} summing to {got.sum():.3f}."
+        worst = max(worst, np.abs(got - want).max()); err.append(np.abs(got - truth).max())
+    return (1.0 if worst < 0.005 else 0.0), f"Simulated reads. Largest difference from the maximum-likelihood shares: {worst:.4f} (0.005 allowed). Largest error against the truth: {max(err):.3f}, which is sampling noise that no method removes."
 
 
-@P.task(3, "Add up raw counts over the cells of each (sample, cell type) pair. Return (sums, keys): `sums` has one row per pair that occurs and `keys` lists the (sample, cell type) pairs in sorted order, matching the rows.",
-        "Sum counts, never normalised values: the sums are what count-based tests such as DESeq2 expect. sorted(set(zip(sample, cell_type))) gives the keys.",
-        cases(lambda *a: pseudobulk(*a), _pb_cases, same=lambda x, y: [tuple(k) for k in x[1]] == [tuple(k) for k in y[1]] and np.allclose(np.asarray(x[0], float), y[0]), label=lambda a: f"{len(a[1])} cells"))
-def pseudobulk(counts, sample, cell_type):
-    keys = sorted(set(zip(sample, cell_type)))
-    return np.array([counts[(np.asarray(sample) == s) & (np.asarray(cell_type) == c)].sum(0) for s, c in keys]), keys
+@P.task(6, "`compat` is reads × transcripts, with 1 where a read is compatible with a transcript. Return the share of reads that come from each transcript, by `iterations` rounds of EM starting from equal shares.",
+        "E-step: give each read to its compatible transcripts in proportion to the current shares (multiply the rows by the shares and divide each row by its sum). M-step: the new shares are the column means.", _em)
+def em_abundances(compat, iterations=200):
+    theta = np.full(compat.shape[1], 1 / compat.shape[1])
+    for _ in range(iterations):
+        w = compat * theta; theta = (w / w.sum(1, keepdims=True)).mean(0)
+    return theta
 
 
-def _moran_cases():
-    r = np.random.default_rng(0); xy = r.random((60, 2)); d = np.linalg.norm(xy[:, None] - xy[None], axis=2); W = ((d < 0.2) & (d > 0)).astype(float)
-    return [(xy[:, 0], W), (r.normal(size=60), W), (np.sin(6 * xy[:, 0]) + xy[:, 1], W)]
+@P.task(3, "Turn read shares into TPM. A longer transcript yields more reads per molecule, so divide each share by the transcript's effective length, then scale to sum to one million.",
+        "share / length, divided by the sum of those, times 1e6.", cases(lambda *a: shares_to_tpm(*a), [(np.array([0.5, 0.5]), np.array([1000.0, 2000.0])), (np.array([0.1, 0.2, 0.7]), np.array([500.0, 500.0, 3500.0])), (np.array([1.0, 0.0]), np.array([10.0, 10.0]))]))
+def shares_to_tpm(shares, effective_lengths):
+    rate = np.asarray(shares, float) / np.asarray(effective_lengths, float); return rate / rate.sum() * 1e6
 
 
-@P.task(4, "Return Moran's I of `values` at n spots with spatial weights `W` (n × n, zero on the diagonal): I = (n / ΣW) · Σᵢⱼ Wᵢⱼ zᵢ zⱼ / Σᵢ zᵢ², with z the values minus their mean.",
-        "z @ W @ z is the double sum.", cases(lambda *a: morans_i(*a), _moran_cases, label=lambda a: f"{len(a[0])} spots"))
-def morans_i(values, W):
-    z = values - values.mean(); return float(len(z) / W.sum() * (z @ W @ z) / (z @ z))
+@P.task(2, "An exon is supported by `inclusion` reads across its two flanking junctions and skipped by `exclusion` reads across one junction. Return PSI, the fraction of transcripts that include the exon.",
+        "Inclusion has two junctions to be seen at, so halve its reads: (I / 2) / (I / 2 + E).", cases(lambda *a: psi(*a), [(20, 10), (0, 7), (40, 0), (3, 3), (101, 13)]))
+def psi(inclusion, exclusion):
+    return (inclusion / 2) / (inclusion / 2 + exclusion)
 
 
-def _clusters(fn):
-    from sklearn.metrics import adjusted_rand_score
-    counts, genes, label = load_pbmc(); got = np.asarray(fn(counts.copy(), 8))
-    if got.shape != (len(counts),): return 0.0, f"Expected one cluster label per cell ({len(counts)}), got shape {got.shape}."
-    ari = adjusted_rand_score(label, got)
-    return (1.0 if ari >= 0.45 else 0.5 if ari >= 0.3 else 0.0), f"Adjusted Rand index against the published cell types: {ari:.2f}, with {len(set(got.tolist()))} clusters (full marks from 0.45, half from 0.3; 0 is chance, 1 is identical)."
-
-
-@P.task(6, "Cluster the cells of a count matrix (cells × genes) into about `k` groups and return one label per cell. Any method is allowed. The grader compares with the published cell types of 2,638 blood cells.",
-        "Normalise, take logs, keep the most variable genes, reduce to about 20 principal components (seqlab.projects.p28.embed does these four steps), then cluster the components, "
-        "for example with sklearn.cluster.KMeans or with a nearest-neighbour graph and Leiden as in notebook 18.", _clusters)
-def cluster_cells(counts, k):
-    from sklearn.cluster import KMeans
-    return KMeans(k, n_init=10, random_state=0).fit_predict(embed(counts, 20, 1000))
+@P.task(3, "Return a 95% credible interval (low, high) for PSI, given `k` inclusion and `n − k` exclusion observations (already corrected for the number of junctions) and a uniform prior.",
+        "The posterior is Beta(k + 1, n − k + 1). scipy.stats.beta.ppf gives its 2.5% and 97.5% points.", cases(lambda *a: psi_interval(*a), [(5, 10), (0, 4), (50, 100), (99, 100), (1, 1)]))
+def psi_interval(k, n):
+    return tuple(float(v) for v in stats.beta.ppf([0.025, 0.975], k + 1, n - k + 1))

@@ -310,7 +310,7 @@ def _(C, np, plt, stats, tum):
     _ax.semilogx(_n, stats.binom.sf(_v["minr"] - 1, _n, 0.001), color=C["blue"], ls=":", label="Sequencing error, f = 0.001 (false calls)")
     _pw = stats.binom.sf(_v["minr"] - 1, _n, _f); _ok = np.flatnonzero(_pw >= 0.95)
     _ax.set(xlabel="Depth", ylabel="P(at least the required reads)", title=f"95% power needs {_n[_ok[0]]}x" if len(_ok) else "95% power needs more than 1,000x")
-    _ax.set_xticks([5, 10, 30, 100, 300, 1000], ["5", "22", "30", "100", "300", "1000"]); _ax.legend(); _fig
+    _ax.set_xticks([5, 10, 30, 100, 300, 1000], ["5", "23", "30", "100", "300", "1000"]); _ax.legend(); _fig
 
 
 @app.cell(hide_code=True)

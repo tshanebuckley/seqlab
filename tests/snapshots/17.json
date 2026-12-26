@@ -1,216 +1,345 @@
 {
-"alt_events": [
+"R_net": [
+"array",
+[
+600,
+600
+],
+360000,
+0.3438449785,
+0.3959244909
+],
+"adj": [
+"array",
+[
+600,
+600
+],
+360000,
+0.02081220131,
+0.06024858234
+],
+"anno": [
 "table",
 [
-19,
-7
+64102,
+8
 ],
-33794.0,
+9809691610000.0,
 [
-"gene",
-"type",
-"shift (nt)",
-"reads 1",
-"reads 2",
-"junction 1",
-"junction 2"
+"entrez",
+"symbol",
+"chr",
+"start",
+"end",
+"strand",
+"biotype",
+"description"
 ]
 ],
-"cluster_res": [
+"counts": [
 "table",
 [
-9,
-7
+16139,
+8
 ],
-34.80091839,
+175281854.0,
 [
-"gene",
-"junctions",
-"reads GBR",
-"reads YRI",
-"largest change",
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"decon": [
+"table",
+[
+320,
+3
+],
+80.0,
+[
+"type",
+"true",
+"estimate"
+]
+],
+"expr_lin": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.7291818623,
+7.090705502
+],
+"geu": [
+"table",
+[
+19836,
+445
+],
+6967375.309,
+[
+"HG00096",
+"HG00097",
+"HG00099",
+"HG00100",
+"HG00101",
+"HG00102",
+"HG00103",
+"HG00105",
+"HG00106",
+"HG00108",
+"HG00109",
+"HG00110"
+]
+],
+"gsea_res": [
+"table",
+[
+50,
+6
+],
+6036.54076,
+[
+"pathway",
+"genes",
+"ES",
+"NES",
 "p",
 "FDR"
 ]
 ],
-"ds_res": [
+"log_counts": [
 "table",
 [
-1932,
-5
-],
-4064.573934,
-[
-"dPSI",
-"p",
-"p_pooled",
-"FDR",
-"FDR_pooled"
-]
-],
-"ds_rho": [
-"number",
-0.04983214809
-],
-"ds_truth": [
-"array",
-[
-1932
-],
-1932,
-0.1035196687,
-0.3046364176
-],
-"em_path": [
-"array",
-[
-201,
-3
-],
-603,
-0.3333333333,
-0.241760174
-],
-"em_share": [
-"array",
-[
-4,
-3
-],
-12,
-0.3333333333,
-0.3763558287
-],
-"gene_span": [
-"table",
-[
-80,
-3
-],
-345444780.0,
-[
-"lo",
-"hi",
-"strand"
-]
-],
-"gtf": [
-"table",
-[
-5260,
-9
-],
-23104170840.0,
-[
-"chrom",
-"feature",
-"start",
-"end",
-"strand",
-"frame",
-"gene_id",
-"gene_name",
-"transcript_id"
-]
-],
-"introns": [
-"table",
-[
-154,
+16139,
 8
 ],
-699699187.6,
+712201.5363,
 [
-"gene",
-"start",
-"end",
-"length",
-"spliced reads",
-"mean depth",
-"fraction covered",
-"retention"
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"pooled_depth": [
-"array",
-[
-3400020
-],
-3400020,
-0.694176799,
-24.08446223
-],
-"psi": [
+"log_ratio": [
 "table",
 [
-5,
-7
+16072,
+8
 ],
-84.26832156,
+36355.8029,
 [
-"sample",
-"I1",
-"I2",
-"skip",
-"PSI",
-"low",
-"high"
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"real_rho": [
+"logn": [
+"table",
+[
+16139,
+8
+],
+1048589.553,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
+]
+],
+"meta": [
+"table",
+[
+8,
+3
+],
+0.0,
+[
+"dex",
+"celltype",
+"geo_id"
+]
+],
+"module": [
+"array",
+[
+600
+],
+600,
+3.61,
+1.680644718
+],
+"n_down": [
 "number",
-0.01650602437
+458.0
 ],
-"text: 2. Real junction reads RNA-seq from four": [
-"numbers in text",
+"n_up": [
+"number",
+488.0
+],
+"net_order": [
+"array",
 [
-"2."
+600
+],
+600,
+299.5,
+173.2048402
+],
+"norm": [
+"table",
+[
+16139,
+8
+],
+171324201.5,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"text: 4. The five event types PSI is always re": [
-"numbers in text",
+"pc_var": [
+"array",
 [
-"4."
+8
+],
+8,
+0.125,
+0.1361272621
+],
+"pcs": [
+"array",
+[
+8,
+8
+],
+64,
+7.28020322,
+10.67754346
+],
+"rank_stat": [
+"array",
+[
+16122
+],
+16122,
+1.933356757,
+2.959324256
+],
+"ranked": [
+"table",
+[
+16122,
+9
+],
+21495046.45,
+[
+"baseMean",
+"log2FoldChange",
+"lfcSE",
+"stat",
+"pvalue",
+"padj",
+"lfc_shrunk",
+"symbol",
+"neglog10p"
 ]
 ],
-"text: Find them in the real data Two junctions": [
-"numbers in text",
+"raw": [
+"table",
 [
-"5"
+64102,
+8
+],
+175516423.0,
+[
+"SRR1039508",
+"SRR1039509",
+"SRR1039512",
+"SRR1039513",
+"SRR1039516",
+"SRR1039517",
+"SRR1039520",
+"SRR1039521"
 ]
 ],
-"text: Look for DDX3X , whose two acceptors lie": [
-"numbers in text",
+"res": [
+"table",
 [
-"3"
+16139,
+9
+],
+21502198.06,
+[
+"baseMean",
+"log2FoldChange",
+"lfcSE",
+"stat",
+"pvalue",
+"padj",
+"lfc_shrunk",
+"symbol",
+"neglog10p"
 ]
 ],
-"text: No intron here is retained. Most have no": [
+"size_factors": [
+"array",
+[
+8
+],
+8,
+1.024575783,
+0.2082221079
+],
+"text: 1. The experiment Airway smooth muscle c": [
 "numbers in text",
 [
-"50",
-"110"
+"1."
 ]
 ],
-"text: Now the real data: two against two Two s": [
+"text: 6. Volcano plot, with brushing Set the c": [
 "numbers in text",
 [
-"1"
-]
-],
-"text: Read this as a demonstration of the meth": [
-"numbers in text",
-[
-"8,100",
-"2",
 "6."
 ]
 ],
-"text: Try it where the truth is known 2,000 si": [
+"text: The random set has 65 significant genes;": [
 "numbers in text",
 [
-"2,000",
-"10%"
+"65",
+"72",
+"16,139",
+"0.9",
+"0.85"
 ]
 ]
 }

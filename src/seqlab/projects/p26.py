@@ -1,75 +1,68 @@
-"""P26: linking accessible chromatin to genes across sixteen blood cell types, with a null that respects how related the cell types are."""
+"""P26: Hi-C contact maps."""
 import numpy as np
-import pandas as pd
 
-from .. import data
 from .core import cases, project
 
-P = project("P26", "Linking regulatory elements to genes",
-            "Chromatin accessibility in 451,283 peaks and the expression of every gene, measured in the same sixteen sorted blood cell populations. Normalise, find each peak's nearest gene, "
-            "correlate accessibility with expression, and judge the correlations against random pairs instead of a textbook formula.", "26_linking_peaks_to_genes")
+P = project("P26", "Hi-C contact maps",
+            "Balance a contact map, remove the decay with distance, and find compartments and domain boundaries. The checks use simulated maps, where the truth is known.", "26_hic")
 
 
-def load_blood():
-    """Matched ATAC-seq and RNA-seq of sixteen human blood cell populations (Corces et al. 2016). Returns a dictionary: `types`; `atac` (peaks × types, log2 counts per million + 1);
-    `peaks` (one row per peak: `chr`, `mid`, `nearest` gene, `distance` to its transcription start site in base pairs, `gene_row` = row of that gene in `rna`, or −1);
-    `rna` (genes × types, log2 CPM + 1); `genes`; `tss` (chr, pos, gene)."""
-    cache = data.DATA_DIR / "regulation" / "blood.npz"
-    if not cache.exists():
-        A = pd.read_csv(data.fetch("heme_atac_counts"), sep="\t"); B = pd.read_csv(data.fetch("heme_atac_peaks"), sep="\t", header=None, names=["chr", "start", "end"])
-        R = pd.read_csv(data.fetch("heme_rna_counts"), sep="\t").groupby("Genes").sum(); T = pd.read_csv(data.fetch("heme_tss"), sep="\t", header=None, names=["chr", "pos", "end", "tx", "gene", "strand"]).drop_duplicates(["chr", "pos", "gene"])
-        types = [c for c in R.columns if c in A.columns]; mid = ((B.start + B.end) // 2).to_numpy(); nearest = np.full(len(B), "", dtype=object); distance = np.full(len(B), -1)
-        for c, g in T.groupby("chr"):
-            m = (B.chr == c).to_numpy()
-            if m.any(): g = g.sort_values("pos"); i, d = nearest_tss(mid[m], g.pos.to_numpy()); nearest[m] = g.gene.to_numpy()[i]; distance[m] = d
-        at = {g: i for i, g in enumerate(R.index)}
-        np.savez_compressed(cache, types=np.array(types), atac=log_cpm(A[types].to_numpy()).astype(np.float32), chr=B.chr.to_numpy().astype(str), mid=mid, nearest=nearest.astype(str), distance=distance,
-                            gene_row=np.array([at.get(g, -1) for g in nearest]), rna=log_cpm(R[types].to_numpy()).astype(np.float32), genes=R.index.to_numpy().astype(str), tss_chr=T.chr.to_numpy().astype(str), tss_pos=T.pos.to_numpy(), tss_gene=T.gene.to_numpy().astype(str))
-    z = np.load(cache)
-    return dict(types=z["types"], atac=z["atac"], peaks=pd.DataFrame(dict(chr=z["chr"], mid=z["mid"], nearest=z["nearest"], distance=z["distance"], gene_row=z["gene_row"])), rna=z["rna"], genes=z["genes"],
-                tss=pd.DataFrame(dict(chr=z["tss_chr"], pos=z["tss_pos"], gene=z["tss_gene"])))
+def simulate_map(seed=0, n=120):
+    """A symmetric contact map with distance decay, two compartments, domains and a bias per bin. Returns (observed counts, the unbiased map, compartment of each bin, bias)."""
+    r = np.random.default_rng(seed); comp = np.repeat(r.permutation(np.r_[np.ones(4), -np.ones(4)]), n // 8)[:n]; d = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
+    T = 200 / (1 + d) ** 0.9 * np.exp(0.5 * np.outer(comp, comp)); bias = r.uniform(0.4, 1.6, n); M = r.poisson(T * np.outer(bias, bias) * 5).astype(float); M = np.triu(M) + np.triu(M, 1).T
+    return M, T, comp, bias
 
 
-def _table(seed, rows=50, cols=5): r = np.random.default_rng(seed); return r.poisson(r.gamma(1, 20, (rows, 1)) * r.uniform(0.5, 3, cols))
+def _decay_cases(): return [(simulate_map(0, 40)[0],), (np.arange(16.0).reshape(4, 4) + np.arange(16.0).reshape(4, 4).T,)]
 
 
-@P.task(2, "`counts` is features × samples. Return log2(counts per million + 1), where each sample (column) is scaled by its own total.",
-        "counts / counts.sum(0) * 1e6, then np.log2(… + 1).", cases(lambda c: log_cpm(c), lambda: [(_table(0),), (_table(1, 8, 3),), (np.array([[1, 10], [3, 30]]),)], label=lambda a: f"{a[0].shape[0]} features × {a[0].shape[1]} samples"))
-def log_cpm(counts):
-    counts = np.asarray(counts, float); return np.log2(counts / counts.sum(0) * 1e6 + 1)
+@P.task(2, "Return the mean contact count at each genomic distance: element d is the mean of the d-th diagonal of the square matrix `M`.", "np.diagonal(M, d).mean() for d from 0 to n − 1.",
+        cases(lambda M: distance_decay(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
+def distance_decay(M):
+    return np.array([np.diagonal(M, d).mean() for d in range(len(M))])
 
 
-def _positions(seed, n=200, m=30): r = np.random.default_rng(seed); return r.integers(0, 100000, n), np.sort(r.choice(100000, m, replace=False))
+@P.task(2, "Return the observed-over-expected matrix: every entry divided by the mean of its diagonal.", "The expected value of entry (i, j) is distance_decay(M)[|i − j|].",
+        cases(lambda M: observed_over_expected(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
+def observed_over_expected(M):
+    e = distance_decay(M); i = np.arange(len(M)); return M / e[np.abs(i[:, None] - i[None])]
 
 
-@P.task(4, "`peaks` holds positions on one chromosome and `starts` the **sorted** positions of transcription start sites on it. Return (index, distance): for every peak the index in `starts` of the nearest start site and the absolute distance to it. On a tie take the one on the left.",
-        "np.searchsorted(starts, peaks) gives the first start site at or right of each peak. Clip it to 1…len−1, compare with its left neighbour.",
-        cases(lambda p, s: nearest_tss(p, s), lambda: [_positions(0), _positions(1, 50, 2), (np.array([5, 10, 15, 100]), np.array([0, 10, 20])), (np.array([7]), np.array([3, 50]))], label=lambda a: f"{len(a[0])} peaks, {len(a[1])} start sites"))
-def nearest_tss(peaks, starts):
-    peaks, starts = np.asarray(peaks), np.asarray(starts); i = np.clip(np.searchsorted(starts, peaks), 1, len(starts) - 1); left, right = peaks - starts[i - 1], starts[i] - peaks
-    take_left = np.abs(left) <= np.abs(right); return np.where(take_left, i - 1, i), np.where(take_left, np.abs(left), np.abs(right))
+def _ice(fn):
+    M, T, comp, bias = simulate_map(1); B = np.asarray(fn(M.copy(), 60), float)
+    if B.shape != M.shape or not np.allclose(B, B.T, rtol=1e-6, atol=1e-9): return 0.0, "Return a symmetric matrix of the same shape."
+    rows = B.sum(1); cv = rows.std() / rows.mean(); before = M.sum(1).std() / M.sum(1).mean(); near = np.abs(np.subtract.outer(np.arange(len(M)), np.arange(len(M)))) <= 10; r = np.corrcoef(np.log(B[near] + 1e-9), np.log(T[near]))[0, 1]; r0 = np.corrcoef(np.log(M[near] + 1e-9), np.log(T[near]))[0, 1]
+    return (1.0 if cv < 0.01 and r > 0.97 else 0.0), f"Simulated map with a bias per bin. Row sums vary by {before:.0%} before and {cv:.2%} after balancing (less than 1% needed). Correlation with the unbiased truth within 10 bins of the diagonal, on a log scale: {r0:.3f} before, {r:.3f} after (0.97 needed)."
 
 
-def _pairs(seed, n=40, k=16): r = np.random.default_rng(seed); X = r.normal(0, 1, (n, k)); return X, 0.6 * X + r.normal(0, 1, (n, k))
+@P.task(5, "Balance a symmetric contact map by iterative correction (ICE): repeatedly divide every row and column by the row sums, scaled to mean 1, for `iterations` rounds. Return the balanced matrix.",
+        "In each round: s = M.sum(1); s = s / s.mean(); M = M / np.outer(s, s). The idea: each bin has one unknown bias, and a contact is seen with the product of two biases.", _ice)
+def ice_balance(M, iterations=50):
+    M = M.astype(float).copy()
+    for _ in range(iterations):
+        s = M.sum(1); s = s / s[s > 0].mean(); s[s == 0] = 1; M = M / np.outer(s, s)
+    return M
 
 
-@P.task(3, "`X` and `Y` have the same shape (pairs × samples). Return the Pearson correlation of each row of X with the same row of Y, without a Python loop. A row with no variation gives 0.",
-        "Centre both along axis 1; (Xc*Yc).sum(1) / sqrt((Xc**2).sum(1) * (Yc**2).sum(1)), guarding a zero denominator.",
-        cases(lambda X, Y: row_correlation(X, Y), lambda: [_pairs(0), _pairs(1, 5, 4), (np.array([[1.0, 2, 3], [1, 1, 1]]), np.array([[2.0, 4, 7], [3, 2, 1]]))], label=lambda a: f"{a[0].shape[0]} pairs"))
-def row_correlation(X, Y):
-    X = X - X.mean(1, keepdims=True); Y = Y - Y.mean(1, keepdims=True); den = np.sqrt((X ** 2).sum(1) * (Y ** 2).sum(1))
-    return np.where(den > 0, (X * Y).sum(1) / np.where(den > 0, den, 1), 0.0)
+def _compartments(fn):
+    score = []
+    for seed in (2, 3):
+        M, T, comp, bias = simulate_map(seed); v = np.asarray(fn(ice_balance(M)), float)
+        if v.shape != comp.shape: return 0.0, f"Expected one value per bin ({len(comp)}), got shape {v.shape}."
+        score.append(abs(np.corrcoef(v, comp)[0, 1]))
+    return (1.0 if min(score) > 0.9 else 0.5 if min(score) > 0.7 else 0.0), f"Two simulated maps: correlation of your vector with the true compartments {score[0]:.2f} and {score[1]:.2f}, sign ignored (full marks above 0.9)."
 
 
-@P.task(3, "An empirical p-value. `observed` holds test statistics and `null` the same statistic for pairs known to be unrelated. For each observed value return (1 + number of null values at least as large) / (1 + number of null values).",
-        "Sort the null once; np.searchsorted(sorted_null, observed, side='left') counts the null values below each observed one.",
-        cases(lambda o, n: empirical_p(o, n), lambda: [(np.random.default_rng(0).normal(0.5, 1, 30), np.random.default_rng(1).normal(0, 1, 500)), (np.array([0.0, 1.0, 2.0]), np.array([0.5, 1.0, 1.5])), (np.array([9.0]), np.arange(5.0))], label=lambda a: f"{len(a[0])} observed, {len(a[1])} null"))
-def empirical_p(observed, null):
-    null = np.sort(np.asarray(null, float)); return (1 + len(null) - np.searchsorted(null, np.asarray(observed, float), side="left")) / (1 + len(null))
+@P.task(5, "Return the compartment signal of a balanced map: take observed over expected, compute the correlation matrix of its rows, and return the eigenvector of that matrix with the largest eigenvalue.",
+        "np.corrcoef on the O/E matrix, then np.linalg.eigh, whose last column belongs to the largest eigenvalue. The sign is arbitrary; real analyses orient it with GC content or gene density.", _compartments)
+def compartment_vector(M):
+    return np.linalg.eigh(np.corrcoef(observed_over_expected(M)))[1][:, -1]
 
 
-@P.task(3, "The share of false links at a threshold. Return (share of `null` values ≥ threshold) / (share of `observed` values ≥ threshold), capped at 1; return 1 if no observed value passes.",
-        "Two means of boolean arrays and a guard.", cases(lambda o, n, t: false_share(o, n, t), lambda: [(np.random.default_rng(0).normal(0.5, 1, 300), np.random.default_rng(1).normal(0, 1, 500), 1.0), (np.array([0.1, 0.9]), np.array([0.2, 0.95, 0.99]), 0.8), (np.array([0.1]), np.array([0.5]), 0.3), (np.array([0.5, 0.6, 0.7, 0.8]), np.array([0.0, 0.1, 0.2, 0.75]), 0.7)], label=lambda a: f"threshold {a[2]}"))
-def false_share(observed, null, threshold):
-    seen = (np.asarray(observed) >= threshold).mean()
-    return float(min(1.0, (np.asarray(null) >= threshold).mean() / seen)) if seen > 0 else 1.0
+@P.task(4, "Return the insulation score of every bin i: the mean of the square block of contacts between the `w` bins ending at i and the `w` bins starting at i + 1, that is M[i−w+1 : i+1, i+1 : i+w+1]. "
+           "Where the block does not fit inside the matrix, return NaN.", "Low values mean few contacts cross the point: a domain boundary.",
+        cases(lambda *a: insulation_score(*a), lambda: [(simulate_map(0, 40)[0], 5), (simulate_map(4, 40)[0], 3), (np.ones((6, 6)), 2)],
+              same=lambda x, y: np.allclose(np.asarray(x, float), y, equal_nan=True), label=lambda a: f"{len(a[0])} bins, w = {a[1]}"))
+def insulation_score(M, w):
+    n = len(M); return np.array([M[i - w + 1:i + 1, i + 1:i + w + 1].mean() if i - w + 1 >= 0 and i + w < n else np.nan for i in range(n)])

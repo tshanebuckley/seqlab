@@ -71,7 +71,7 @@ def _(C, mo, p09, pair_ui, plt):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    One odd pair proves nothing: chimeric molecules, mapping errors in repeats and the tails of the insert-size distribution all produce them. Callers ask for several pairs and split reads that agree on the same breakpoints. Most SV breakpoints lie in repeats, where short reads map worst, which is why short-read callers miss many SVs (insertions above all) and why long reads (notebook 21) find far more.
+    One odd pair proves nothing: chimeric molecules, mapping errors in repeats and the tails of the insert-size distribution all produce them. Callers ask for several pairs and split reads that agree on the same breakpoints. Most SV breakpoints lie in repeats, where short reads map worst, which is why short-read callers miss many SVs (insertions above all) and why long reads (notebook 22) find far more.
     """)
 
 
@@ -141,7 +141,7 @@ def _(mo, svs):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The small one lies directly upstream of HBB's first base: it removes the promoter. The large one lies tens of kilobases away, upstream of HBE1, in the cluster of enhancers known as the locus control region, which all the globin genes need. The genes are intact and silent. **A variant's effect is not the list of genes inside it.** For deletions and inversions the question is also which regulatory elements were removed, or moved away from their genes or next to others (notebook 25: domain boundaries).
+    The small one lies directly upstream of HBB's first base: it removes the promoter. The large one lies tens of kilobases away, upstream of HBE1, in the cluster of enhancers known as the locus control region, which all the globin genes need. The genes are intact and silent. **A variant's effect is not the list of genes inside it.** For deletions and inversions the question is also which regulatory elements were removed, or moved away from their genes or next to others (notebook 26: domain boundaries).
 
     **The largest variants carry hundreds of genes.** A gain of 10 Mb is in this list because it overlaps the cluster, not because of it. For large variants the interpretation rests on the dosage-sensitive genes they contain.
 
@@ -149,7 +149,7 @@ def _(mo):
 
     A deletion of whole exons joins the exon before to the exon after. If the removed coding bases are a multiple of three, the frame is kept and a shorter protein is made; if not, everything after the junction is misread and a stop codon soon follows. Dystrophin is the classic case: out-of-frame deletions cause severe Duchenne muscular dystrophy, in-frame deletions of the same region usually the milder Becker form.
 
-    A real gene with thirteen coding exons (IL17RA, from the chromosome 22 annotation of notebook 21):
+    A real gene with thirteen coding exons (IL17RA, from the chromosome 22 annotation of notebook 22):
     """)
 
 

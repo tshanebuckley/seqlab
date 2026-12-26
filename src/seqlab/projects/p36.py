@@ -1,87 +1,135 @@
-"""P36: modifications, isobaric labels and data-independent acquisition."""
-from math import comb
+"""P36: identify and quantify proteins. A small search engine on real spectra, and a spike-in experiment with a known answer."""
+import random
+import re
 
 import numpy as np
+import pandas as pd
 from scipy import stats
 
-from .. import data, io
-from .core import cases, project
-from .p35 import MONO, PROTON, WATER
+from .. import data, io, omics
+from ..ui import bh
+from .core import cases, close, project, threshold
 
-P = project("P36", "Modifications, labels and mixed spectra",
-            "Count how a variable modification inflates a search, find the fragments that tell two modification sites apart and score the evidence, "
-            "measure how pure an isolated precursor is in a real scan, and correct reporter-ion ratios for what purity and isotopes do to them.", "36_proteomics_ptm_tmt_dia")
+MONO = dict(G=57.02146, A=71.03711, S=87.03203, P=97.05276, V=99.06841, T=101.04768, C=160.03065, L=113.08406, I=113.08406, N=114.04293, D=115.02694,
+            Q=128.05858, K=128.09496, E=129.04259, M=131.04049, H=137.05891, F=147.06841, R=156.10111, Y=163.06333, W=186.07931)
+WATER, PROTON = 18.010565, 1.007276          # C above already carries the +57.02146 of carbamidomethylation
 
-PHOSPHO = 79.96633
-
-
-def load_purity_scans():
-    """One real MS1 scan and the precursors of the five MS2 scans that followed it: (mz array, intensity array, list of (precursor m/z, charge))."""
-    s = list(io.read_mzml(data.fetch("purity_mzml"))); ms1 = s[0]
-    return ms1["mz"], ms1["intensity"], [(float(x["precursor_mz"]), int(x["charge"])) for x in s[1:6]]
+P = project("P36", "Identify and quantify proteins",
+            "Part one: write the pieces of a peptide search engine and run it on real spectra that contain bovine serum albumin. "
+            "Part two: yeast lysate was spiked with 48 human proteins at two concentrations. Find the proteins that changed. "
+            "The truth is known, so the grader counts how many spiked proteins you find and how many yeast proteins you accuse wrongly.", "36_proteomics")
 
 
-@P.task(3, "A peptide may carry a modification on any of the residues in `residues` (for example 'STY' for phosphorylation), with at most `max_mods` modified sites. "
-           "Return the number of distinct forms the search engine must consider, including the unmodified one.",
-        "With n possible sites it is the sum of the binomial coefficients C(n, k) for k from 0 to max_mods.", cases(lambda *a: modified_forms(*a), [("LVNELTEFAK", "STY", 3), ("SSSSSSSSSS", "STY", 2), ("AAAA", "STY", 3), ("MSTYMSTYK", "STYM", 4), ("TSPSYSPTSPSYSPTSPSK", "STY", 3)], same=lambda x, y: int(x) == int(y)))
-def modified_forms(peptide, residues, max_mods):
-    n = sum(c in residues for c in peptide); return sum(comb(n, k) for k in range(max_mods + 1))
+@P.task(2, "Return the monoisotopic mass of a peptide: the sum of its residue masses (MONO in seqlab.projects.p36, where cysteine already carries carbamidomethyl) plus one water.",
+        "A peptide bond releases water, so the chain has one water in total: H on one end and OH on the other.",
+        cases(lambda s: peptide_mass(s), [("PEPTIDE",), ("LVNELTEFAK",), ("C",), ("YICDNQDTISSK",)]))
+def peptide_mass(sequence):
+    return sum(MONO[a] for a in sequence) + WATER
 
 
-def fragments(peptide, site=None, shift=PHOSPHO):
-    """Singly charged b and y ions of a peptide (dictionary name -> m/z), with `shift` added to the residue at 0-based position `site`."""
-    m = np.array([MONO[c] for c in peptide]); m[site] += shift if site is not None else 0; pre = np.cumsum(m); n = len(peptide)
-    return {**{f"b{i}": float(pre[i - 1] + PROTON) for i in range(1, n)}, **{f"y{i}": float(pre[-1] - pre[n - i - 1] + WATER + PROTON) for i in range(1, n)}}
+@P.task(3, "Digest a protein with trypsin: cut after K or R, but not when the next residue is P. Return the sorted set of peptides with at most `missed` missed cleavages "
+           "and a length from `shortest` to `longest`.",
+        "Find the cut positions first. A peptide with m missed cleavages runs from one cut to the cut m + 1 places further on.",
+        cases(lambda *a: digest(*a), lambda: [("MKWVTFISLLLLFSSAYSRGVFRR", 0, 1, 50), ("AKPRAKRPGK", 1, 1, 50), (bsa(), 1, 6, 30), (bsa(), 2, 7, 25)]))
+def digest(protein, missed=1, shortest=6, longest=30):
+    cuts = [0] + [i + 1 for i in range(len(protein) - 1) if protein[i] in "KR" and protein[i + 1] != "P"] + [len(protein)]
+    return sorted({protein[cuts[i]:cuts[j]] for i in range(len(cuts) - 1) for j in range(i + 1, min(i + 2 + missed, len(cuts))) if shortest <= cuts[j] - cuts[i] <= longest})
 
 
-@P.task(4, "A peptide has one modification, on the residue at 0-based position `site_a` or at `site_b` (site_a < site_b). Return the sorted list of the names of the b and y ions ('b3', 'y5', …) whose mass differs between the two possibilities: the site-determining ions.",
-        "A b ion contains the first i residues; a y ion the last i. An ion tells the sites apart if it contains exactly one of them: b ions with site_a < i ≤ site_b, and y ions that contain site_b but not site_a.",
-        cases(lambda *a: site_determining_ions(*a), [("LVNESTEFAK", 4, 5), ("SAAAAAAAAS", 0, 9), ("AASAATAAK", 2, 5), ("STK", 0, 1)], same=lambda x, y: list(x) == list(y)))
-def site_determining_ions(peptide, site_a, site_b):
-    n = len(peptide)
-    return sorted([f"b{i}" for i in range(site_a + 1, site_b + 1)] + [f"y{i}" for i in range(n - site_b, n - site_a) if 1 <= i < n], key=lambda s: (s[0], int(s[1:])))
+@P.task(3, "Return the m/z of the singly charged b and y ions of a peptide, as one sorted array. b ions are prefixes (residue masses + one proton); "
+           "y ions are suffixes (residue masses + water + one proton). Leave out the whole peptide.",
+        "np.cumsum over the residue masses gives every prefix. A suffix is the total minus a prefix.",
+        cases(lambda s: fragment_mz(s), [("PEPTIDE",), ("LVNELTEFAK",), ("GK",)]))
+def fragment_mz(sequence):
+    prefix = np.cumsum([MONO[a] for a in sequence])
+    return np.sort(np.r_[prefix[:-1] + PROTON, prefix[-1] - prefix[:-1] + WATER + PROTON])
 
 
-@P.task(3, "Of `n` site-determining ions predicted for one candidate site, `k` are found in the spectrum. A random peak matches a predicted ion with probability `p`. "
-           "Return the localisation score −10·log10 of the probability of `k` or more matches by chance.", "Binomial: scipy.stats.binom.sf(k − 1, n, p). This is the idea of the Ascore.",
-        cases(lambda *a: localisation_score(*a), [(6, 5, 0.06), (6, 1, 0.06), (10, 0, 0.1), (4, 4, 0.02), (12, 6, 0.08)]))
-def localisation_score(n, k, p):
-    return float(-10 * np.log10(stats.binom.sf(k - 1, n, p)))
-
-
-def _purity_cases():
-    mz, inten, pre = load_purity_scans(); return [(mz, inten, m, z, 1.0, 10) for m, z in pre] + [(np.array([499.0, 500.0, 500.5, 501.0, 500.7]), np.array([10.0, 100, 50, 25, 80]), 500.0, 2, 1.2, 10)]
-
-
-@P.task(5, "An instrument isolates everything within `half_width` m/z of a precursor at `target_mz` with charge `charge` and fragments it together. Given the MS1 scan before (arrays `mz`, `intensity`), "
-           "return the precursor purity: the intensity that belongs to the target (its peak and its isotope peaks at target + k·1.00335/charge for k = −1, 0, 1, 2, …, each within `ppm`, as far as they fall inside the window) "
-           "divided by all intensity inside the window. Return 0 if the window is empty.",
-        "First mask the window |mz − target| ≤ half_width. Then, among those peaks, mark the ones within ppm of any isotope position. Everything else in the window is another molecule that will be fragmented along with yours.",
-        cases(lambda *a: precursor_purity(*a), _purity_cases, label=lambda a: f"precursor {a[2]:.3f}, charge {a[3]}"))
-def precursor_purity(mz, intensity, target_mz, charge, half_width=1.0, ppm=10):
-    window = np.abs(mz - target_mz) <= half_width
-    if not window.any() or intensity[window].sum() == 0: return 0.0
-    k = np.arange(-int(half_width * charge) - 1, int(half_width * charge) + 2); iso = target_mz + k * 1.00335 / charge
-    own = window & (np.abs(mz[:, None] - iso[None]) / iso[None] * 1e6 <= ppm).any(1)
-    return float(intensity[own].sum() / intensity[window].sum())
-
-
-@P.task(3, "Two samples are labelled with isobaric tags and their true ratio for a peptide is `true_ratio`. The isolated ions are only `purity` pure; the rest are other peptides present equally in both samples. "
-           "Return the ratio that the reporter ions will show.", "Each reporter is a mixture: purity·(its own amount) + (1 − purity)·1. The observed ratio is pulled towards 1: ratio compression.",
-        cases(lambda *a: compressed_ratio(*a), [(4.0, 1.0), (4.0, 0.5), (10.0, 0.7), (0.25, 0.5), (1.0, 0.3), (8.0, 0.0)]))
-def compressed_ratio(true_ratio, purity):
-    return (purity * true_ratio + (1 - purity)) / (purity + (1 - purity))
-
-
-def _iso_cases():
+def _spectra():
     r = np.random.default_rng(0); out = []
-    for n in (6, 10):
-        M = np.eye(n) * 0.92 + np.eye(n, k=1) * 0.05 + np.eye(n, k=-1) * 0.03; true = r.uniform(10, 1000, n); out.append((M @ true, M))
-    return out + [(np.array([95.0, 5.0]), np.array([[0.95, 0.0], [0.05, 1.0]]))]
+    for n in (0, 1, 5, 40):
+        out.append((np.sort(r.uniform(100, 800, n)), np.sort(r.uniform(100, 800, 12)), 0.5))
+    t = fragment_mz("LVNELTEFAK"); out.append((np.sort(np.r_[t[::2] + 0.3, r.uniform(100, 1200, 30)]), t, 0.5)); return out
 
 
-@P.task(3, "Isobaric tags are not isotopically pure: channel j puts a fraction M[i, j] of its signal into channel i (the columns of `M` sum to at most 1). Given the observed reporter intensities, return the corrected ones: "
-           "the solution of M · true = observed, with negative values set to zero.", "np.linalg.solve(M, observed), then np.clip. The matrix comes from the certificate of the reagent batch.",
-        cases(lambda *a: correct_isotopes(*a), _iso_cases, label=lambda a: f"{len(a[0])} channels"))
-def correct_isotopes(observed, M):
-    return np.clip(np.linalg.solve(M, observed), 0, None)
+@P.task(2, "Count how many theoretical m/z values have an observed peak within `tolerance`. `observed` is sorted.",
+        "np.searchsorted finds, for each theoretical value, where it would go among the observed ones. Its neighbours on both sides are the only candidates.",
+        cases(lambda *a: count_matches(*a), _spectra, same=lambda a, b: int(a) == int(b), label=lambda a: f"{len(a[0])} peaks against {len(a[1])} ions"))
+def count_matches(observed, theoretical, tolerance):
+    if len(observed) == 0: return 0
+    i = np.clip(np.searchsorted(observed, theoretical), 1, len(observed) - 1) if len(observed) > 1 else np.zeros(len(theoretical), int)
+    nearest = np.minimum(np.abs(observed[i] - theoretical), np.abs(observed[i - 1] - theoretical))
+    return int((nearest <= tolerance).sum())
+
+
+def _scores():
+    r = np.random.default_rng(1); out = []
+    for nt, nd in ((80, 10), (200, 100), (30, 0), (50, 50)):
+        out.append((r.integers(2, 14, nt).tolist(), r.integers(0, 6, nd).tolist(), 0.05))
+    return out + [([9, 8, 7, 3, 2], [3, 2], 0.01), ([1, 1], [5, 5, 5], 0.05)]
+
+
+@P.task(3, "Target-decoy filtering. Return the lowest score threshold c for which (decoys scoring ≥ c) / (targets scoring ≥ c) is at most `alpha`. "
+           "If no threshold with at least one target passes, return None.",
+        "Try each distinct target score from the lowest up. The first that passes is the answer.",
+        cases(lambda *a: fdr_threshold(*a), _scores, same=lambda a, b: a == b, label=lambda a: f"{len(a[0])} targets, {len(a[1])} decoys, alpha {a[2]}"))
+def fdr_threshold(target_scores, decoy_scores, alpha=0.05):
+    t, d = np.asarray(target_scores), np.asarray(decoy_scores)
+    for c in sorted(set(t.tolist())):
+        if (d >= c).sum() / (t >= c).sum() <= alpha: return c
+    return None
+
+
+def bsa(): return next(iter(io.read_fasta(data.fetch("bsa_fasta")).values()))
+
+
+def shuffled_decoy(protein, seed=0):
+    """Shuffle the residues between cleavage sites, so that every decoy peptide has the mass of a real one."""
+    r = random.Random(seed); out = []
+    for piece in re.findall(r".*?[KR]|.+$", protein):
+        core = list(piece[:-1]); r.shuffle(core); out.append("".join(core) + piece[-1])
+    return "".join(out)
+
+
+def search(spectra, protein, seed=0, ppm=10, tolerance=0.5, peaks=60, parts=(digest, peptide_mass, fragment_mz, count_matches)):
+    """Score every MS2 spectrum against the peptides of the protein and of one shuffled decoy. Returns one row per spectrum that had a candidate."""
+    digest_, mass_, fragments_, count_ = parts
+    target = digest_(protein, 1, 6, 30); decoy = sorted(set(digest_(shuffled_decoy(protein, seed), 1, 6, 30)) - set(target))
+    db = [(p, "target") for p in target] + [(p, "decoy") for p in decoy]; masses = np.array([mass_(p) for p, _ in db]); rows = []
+    for k, s in enumerate(spectra):
+        if s["level"] != 2 or not s["charge"]: continue
+        neutral = (s["precursor_mz"] - PROTON) * s["charge"]
+        candidates = np.flatnonzero(np.abs(masses - neutral) / neutral * 1e6 <= ppm)
+        if len(candidates) == 0: continue
+        strongest = np.sort(s["mz"][np.argsort(-s["intensity"])[:peaks]])
+        score, best = max((count_(strongest, fragments_(db[c][0]), tolerance), -c) for c in candidates)
+        rows.append(dict(spectrum=k, rt=s["rt"], peptide=db[-best][0], kind=db[-best][1], score=score, charge=s["charge"], mz=s["precursor_mz"]))
+    return pd.DataFrame(rows)
+
+
+def _spike(fn):
+    X, protein, is_ups = omics.load_cptac(); q = fn(X.copy(), protein.copy())
+    q = pd.Series(q).dropna(); hits = q.index[q < 0.05]; truth = hits.str.contains("ups", case=False)
+    found, wrong = int(truth.sum()), int((~truth).sum())
+    score = 1.0 if found >= 12 and wrong <= 1 else 0.5 if found >= 8 and wrong <= 3 else 0.0
+    return score, f"{found} spiked proteins found and {wrong} yeast proteins wrongly called at q < 0.05, out of {len(q)} tested. Full marks need at least 12 and at most 1."
+
+
+@P.task(7, "Spike-in analysis. `log2` is a peptide table (rows peptides, columns 6A_7 6A_8 6A_9 6B_7 6B_8 6B_9, NaN where not measured) and `protein` names the protein of each peptide. "
+           "Return a pandas Series of q-values (Benjamini-Hochberg) indexed by protein, for the difference between condition 6B and 6A.",
+        "Keep peptides seen at least twice in each condition. Subtract each run's median. Summarise each protein by the median of its peptides per run. "
+        "Then a t-test per protein. With three runs a side, shrinking each protein's variance toward the typical variance helps a lot (notebook 17).",
+        _spike)
+def spike_in_analysis(log2, protein):
+    a, b = [c for c in log2 if c.startswith("6A")], [c for c in log2 if c.startswith("6B")]
+    keep = (log2[a].notna().sum(1) >= 2) & (log2[b].notna().sum(1) >= 2)
+    x = log2[keep] - log2[keep].median()                                           # same median in every run
+    prot = x.groupby(protein[keep]).median()
+    na, nb = prot[a].notna().sum(1), prot[b].notna().sum(1); ok = (na >= 2) & (nb >= 2)
+    prot, na, nb = prot[ok], na[ok], nb[ok]
+    diff = prot[b].mean(1) - prot[a].mean(1); df = na + nb - 2
+    var = ((na - 1) * prot[a].var(1) + (nb - 1) * prot[b].var(1)) / df
+    prior, prior_df = var.median(), 4                                              # moderate: pull each variance toward the median
+    shrunk = (prior_df * prior + df * var) / (prior_df + df)
+    t = diff / np.sqrt(shrunk * (1 / na + 1 / nb))
+    return pd.Series(bh(2 * stats.t.sf(np.abs(t), df + prior_df)), index=prot.index)

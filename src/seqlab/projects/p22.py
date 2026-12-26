@@ -1,53 +1,106 @@
-"""P22: peaks and motifs."""
+"""P22: isoforms from long reads. Real nanopore reads on the start of chromosome 22."""
 import numpy as np
-from scipy import stats
 
+from .. import data, io
 from .core import cases, project
 
-P = project("P22", "Peaks and motifs",
-            "The two calculations inside a peak caller, and the two inside a motif scanner.", "22_chipseq_motifs")
+P = project("P22", "Isoforms from long reads",
+            "A long read can cover a whole transcript, so its chain of introns names the isoform directly. Extract intron chains from real nanopore alignments, "
+            "compare them with the annotation, and decide which reads are known isoforms, fragments of them, or something new.", "22_long_read_isoforms")
+
+LIBRARIES = {"K562 direct RNA": "lr_k562_drna", "MCF7 direct RNA": "lr_mcf7_drna", "K562 direct cDNA": "lr_k562_cdna", "MCF7 direct cDNA": "lr_mcf7_cdna"}
 
 
-@P.task(2, "A window holds `k` ChIP reads where `lam` are expected by chance. Return the Poisson probability of `k` or more.", "scipy.stats.poisson.sf(k − 1, lam): sf is the probability of strictly more.",
-        cases(lambda *a: enrichment_p(*a), [(10, 2.0), (0, 3.0), (3, 3.0), (60, 12.5), (1, 0.01)], same=lambda x, y: abs(np.log(x) - np.log(y)) < 1e-6))
-def enrichment_p(k, lam):
-    return float(stats.poisson.sf(k - 1, lam))
+def load_reads(name):
+    """Primary alignments of one library."""
+    return [r for r in io.read_bam(data.fetch(name)) if not r.is_unmapped and not r.is_secondary and not r.flag & 0x800]
 
 
-@P.task(3, "Return the expected number of reads in a window of `window` bases under the local background of MACS: the largest of three rates, each scaled to the window. "
-           "The rates are the genome-wide average (`genome_rate`, reads per base), the control reads in the surrounding 1 kb (`control_1k`) and in the surrounding 10 kb (`control_10k`).",
-        "max(genome_rate · window, control_1k · window / 1000, control_10k · window / 10000). Taking the largest guards against local biases such as amplified regions.",
-        cases(lambda *a: local_lambda(*a), [(200, 0.01, 5, 30), (200, 0.01, 40, 100), (200, 0.01, 2, 400), (300, 0.002, 0, 0), (150, 0.05, 30, 310)]))
-def local_lambda(window, genome_rate, control_1k, control_10k):
-    return max(genome_rate * window, control_1k * window / 1000, control_10k * window / 10000)
+def load_transcripts():
+    """Transcript id -> dict(gene, name, strand, start, end, introns), with introns as (exon end, next exon start), 0-based half-open like the alignments."""
+    g = io.read_gtf(data.fetch("chr22_gtf")); g = g[g.feature == "exon"]; out = {}
+    for t, d in g.groupby("transcript_id"):
+        d = d.sort_values("start")
+        out[t] = dict(gene=d.gene_id.iloc[0], name=d.gene_name.iloc[0] if isinstance(d.gene_name.iloc[0], str) else d.gene_id.iloc[0], strand=d.strand.iloc[0], start=int(d.start.min()), end=int(d.end.max()),
+                      introns=tuple((int(a), int(b)) for a, b in zip(d.end.to_numpy()[:-1], d.start.to_numpy()[1:])))
+    return out
 
 
-def _count_matrices():
-    r = np.random.default_rng(0); return [(r.multinomial(20, [0.7, 0.1, 0.1, 0.1], 8).T.astype(float), 1.0, 0.25), (np.array([[10, 0], [0, 10], [0, 0], [0, 0.0]]), 0.5, 0.25), (r.multinomial(50, [0.25] * 4, 6).T.astype(float), 1.0, 0.25)]
+def _cigars():
+    reads = load_reads("lr_mcf7_drna"); pick = [r for r in reads if r.junctions()][:6] + [r for r in reads if not r.junctions()][:2]
+    return [(r.pos, list(r.cigar)) for r in pick] + [(100, [("M", 10), ("N", 50), ("M", 5), ("D", 3), ("M", 5), ("I", 2), ("N", 20), ("M", 4)]), (0, [("S", 5), ("M", 20)])]
 
 
-@P.task(3, "`counts` is 4 × L (rows A, C, G, T): how often each base occurs at each motif position. Return the log-odds matrix: log2 of (count + pseudocount) / (column total + 4·pseudocount), divided by `background`.",
-        "The pseudocount keeps a base never seen from scoring minus infinity.", cases(lambda *a: log_odds_matrix(*a), _count_matrices, label=lambda a: f"motif of length {a[0].shape[1]}"))
-def log_odds_matrix(counts, pseudocount=1.0, background=0.25):
-    return np.log2((counts + pseudocount) / (counts.sum(0) + 4 * pseudocount) / background)
+@P.task(3, "An alignment starts at 0-based position `pos` and has a CIGAR given as a list of (operation, length) pairs. Return its introns as a list of (start, end), 0-based half-open: the stretches skipped by N operations.",
+        "Walk along the reference. M, D, N, = and X advance the position; I, S, H and P do not. Each N gives one intron from the current position to the position plus its length.",
+        cases(lambda *a: introns_from_cigar(*a), _cigars, same=lambda x, y: [tuple(map(int, v)) for v in x] == [tuple(map(int, v)) for v in y], label=lambda a: f"alignment at {a[0]:,} with {len(a[1])} operations"))
+def introns_from_cigar(pos, cigar):
+    out = []
+    for op, n in cigar:
+        if op == "N": out.append((pos, pos + n))
+        if op in "MDN=X": pos += n
+    return out
 
 
-def _scan_cases():
-    r = np.random.default_rng(1); pwm = log_odds_matrix(np.array([[9, 0, 0, 1, 0, 9], [0, 9, 0, 0, 1, 0], [0, 0, 9, 8, 0, 0], [0, 0, 0, 0, 8, 0.0]])); out = []
-    for site in ("ACGGTA", "TACCGT"):
-        s = "".join(r.choice(list("ACGT"), 60)); k = int(r.integers(5, 50)); out.append((s[:k] + site + s[k + 6:], pwm))
-    return out + [("ACGGT", pwm), ("".join(r.choice(list("ACGT"), 200)), pwm)]
+@P.task(2, "Return the N50 of a list of read lengths: the length L such that reads of length L or longer hold at least half of all bases.", "Sort from longest to shortest, add up, and stop when the running total reaches half of the sum.",
+        cases(lambda l: n50(l), lambda: [([len(r.seq) for r in load_reads("lr_k562_cdna")],), ([10, 10, 10, 10],), ([100, 1, 1, 1],), ([5, 4, 3, 2, 1],)], same=lambda x, y: int(x) == int(y), label=lambda a: f"{len(a[0])} reads"))
+def n50(lengths):
+    l = np.sort(np.asarray(lengths))[::-1]; return int(l[np.searchsorted(np.cumsum(l), l.sum() / 2)])
 
 
-@P.task(5, "Scan a DNA sequence with a log-odds matrix (4 × L, rows A, C, G, T) on both strands. Return (position, strand, score) of the best hit: position is the 0-based start on the forward strand, "
-           "strand is '+' or '-', and a '-' hit means the reverse complement of the window matches. Prefer the leftmost, then '+', among equal scores. Return None if the sequence is shorter than the motif.",
-        "For each window, score it and its reverse complement by adding the matrix entries of its letters.",
-        cases(lambda *a: best_motif_hit(*a), _scan_cases, same=lambda x, y: (x is None and y is None) or (x is not None and y is not None and x[0] == y[0] and x[1] == y[1] and abs(x[2] - y[2]) < 1e-9), label=lambda a: f"sequence of {len(a[0])} bases"))
-def best_motif_hit(sequence, pwm):
-    L = pwm.shape[1]; row = dict(A=0, C=1, G=2, T=3); comp = str.maketrans("ACGT", "TGCA"); best = None
-    for i in range(len(sequence) - L + 1):
-        w = sequence[i:i + L]
-        for strand, s in (("+", w), ("-", w[::-1].translate(comp))):
-            score = float(sum(pwm[row[c], j] for j, c in enumerate(s)))
-            if best is None or score > best[2] + 1e-12: best = (i, strand, score)
-    return best
+def chains(transcripts): return {t: v["introns"] for t, v in transcripts.items() if v["introns"]}
+
+
+def is_subchain(part, whole):
+    """True if `part` occurs in `whole` as a run of consecutive introns."""
+    n = len(part); return any(whole[i:i + n] == part for i in range(len(whole) - n + 1))
+
+
+def _chain_cases():
+    tx = chains(load_transcripts()); reads = load_reads("lr_k562_cdna") + load_reads("lr_mcf7_drna"); seen = {}
+    for r in reads: seen.setdefault(classify_chain(tuple(r.junctions()), tx), []).append(tuple(r.junctions()))
+    return [(c, tx) for group in seen.values() for c in group[:6]]
+
+
+@P.task(6, "Classify the intron chain of a read against the annotation (`transcripts`: id → tuple of introns). Return 'unspliced' if the read has no intron; 'full match' if its chain equals a transcript's whole chain; "
+           "'fragment' if it is a run of consecutive introns of a transcript; 'novel combination' if every intron start and every intron end is annotated somewhere but the chain is none of the above; "
+           "and 'novel site' if any start or end is not annotated.",
+        "Test in that order. For the last two, collect the set of all annotated intron starts and the set of all ends. These are the SQANTI classes FSM, ISM, NIC and NNC.",
+        cases(lambda *a: classify_chain(*a), _chain_cases, same=lambda x, y: x == y, label=lambda a: f"a read with {len(a[0])} introns"))
+def classify_chain(chain, transcripts):
+    chain = tuple(chain)
+    if not chain: return "unspliced"
+    if any(chain == t for t in transcripts.values()): return "full match"
+    if any(is_subchain(chain, t) for t in transcripts.values()): return "fragment"
+    starts = {a for t in transcripts.values() for a, _ in t}; ends = {b for t in transcripts.values() for _, b in t}
+    return "novel combination" if all(a in starts and b in ends for a, b in chain) else "novel site"
+
+
+def _compat_cases():
+    tx = chains(load_transcripts()); out = []
+    for r in load_reads("lr_k562_cdna"):
+        c = tuple(r.junctions())
+        if c and len(compatible_transcripts(c, tx)) > 1: out.append((c, tx))
+        if len(out) == 8: break
+    return out + [((), tx), (((1, 2),), tx)]
+
+
+@P.task(3, "Return the sorted list of transcript ids that a read's intron chain is compatible with: those of which the chain is the whole chain or a run of consecutive introns. An empty chain is compatible with none.",
+        "The helper is_subchain in seqlab.projects.p22 does the comparison. A fragment is often compatible with several isoforms: that ambiguity is what the EM of notebook 18 resolves.",
+        cases(lambda *a: compatible_transcripts(*a), _compat_cases, same=lambda x, y: list(x) == list(y), label=lambda a: f"a read with {len(a[0])} introns"))
+def compatible_transcripts(chain, transcripts):
+    chain = tuple(chain)
+    return sorted(t for t, c in transcripts.items() if chain and is_subchain(chain, c))
+
+
+@P.task(4, "Snap an intron chain to the annotation: move each intron start to the nearest annotated intron start if one lies within `tolerance` bases, and likewise each end. Return the corrected chain as a tuple. "
+           "`starts` and `ends` are sorted arrays of annotated positions.",
+        "np.searchsorted finds the neighbours of a position in a sorted array; compare the one on each side. Alignments of noisy reads often miss a splice site by a few bases, and without this step they look novel.",
+        cases(lambda *a: snap_chain(*a), [(((100, 200), (303, 398)), np.array([98, 300, 500]), np.array([201, 400]), 3), (((100, 200),), np.array([90, 110]), np.array([200]), 5), (((10, 20),), np.array([]), np.array([]), 5), (((100, 200), (300, 400)), np.array([100, 300]), np.array([200, 400]), 0)],
+              same=lambda x, y: tuple(map(tuple, x)) == tuple(map(tuple, y))))
+def snap_chain(chain, starts, ends, tolerance):
+    def nearest(x, ref):
+        if len(ref) == 0: return x
+        i = np.searchsorted(ref, x); best = min((ref[j] for j in (i - 1, i) if 0 <= j < len(ref)), key=lambda v: (abs(v - x), v))
+        return int(best) if abs(best - x) <= tolerance else x
+    return tuple((nearest(a, starts), nearest(b, ends)) for a, b in chain)

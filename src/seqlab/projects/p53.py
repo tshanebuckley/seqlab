@@ -1,139 +1,122 @@
-"""P53: combining studies: inverse-variance pooling, heterogeneity, random effects, meta-regression and small-study effects."""
+"""P53: causal inference from observational data: propensity scores, weighting, a within-person design, a negative control and a sensitivity bound."""
 import numpy as np
 import pandas as pd
-from scipy import stats
 
 from .. import data
 from .core import cases, close, project
 
-P = project("P53", "Combining evidence across studies",
-            "Thirteen BCG vaccine trials, thirty-seven studies of passive smoking, and sixteen trials of intravenous magnesium, one of which enrolled 58,050 patients. "
-            "Pool them by inverse variance, measure how much they disagree, explain the disagreement where you can, and test whether the small studies are telling the same story as the large ones.",
-            "53_meta_analysis")
+P = project("P53", "Does an exposure cause the outcome?",
+            "1,595 stool samples from 130 people in the HMP2 cohort, 158 of them taken while the person was on antibiotics. "
+            "Estimate the effect of antibiotics on gut dysbiosis four ways, and use a negative control to measure how much confounding each one leaves behind.",
+            "53_causal_inference")
 
 SOFT = dict(same=lambda a, b: close(a, b, 0.01))
 
 
-def _rda(name):
-    import rdata
-    r = rdata.read_rda(data.fetch(name)); return pd.DataFrame(r[list(r)[0]])
+def load_cohort():
+    """One row per stool sample, with the exposure, the outcome, the measured confounders and the person it came from, ordered in time within each person."""
+    taxa = pd.read_csv(data.fetch("hmp2_taxonomy"), sep=None, engine="python", index_col=0)
+    meta = pd.read_csv(data.fetch("hmp2_metadata"), sep=None, engine="python")
+    share = taxa.to_numpy(float); share = share / share.sum(1, keepdims=True)
+    out = meta.assign(shannon=shannon(share), richness=(share > 1e-5).sum(1),
+                      antibiotic=(meta.antibiotics == "Yes").astype(int),
+                      dysbiosis=(meta.dysbiosis_binary == "Yes").astype(int))
+    out = out.sort_values(["subject", "collection"]).reset_index(drop=True)
+    out["previous_dysbiosis"] = out.groupby("subject").dysbiosis.shift(1)
+    out["previous_antibiotic"] = out.groupby("subject").antibiotic.shift(1)
+    return out
 
 
-def load_bcg():
-    """The BCG trials: a table with the counts in each arm, the absolute latitude of the trial, and the log risk ratio with its variance."""
-    d = _rda("bcg_trials").reset_index(drop=True)
-    for c in ("tpos", "tneg", "cpos", "cneg", "ablat", "year"): d[c] = d[c].astype(float)
-    d["yi"], d["vi"] = log_risk_ratio(d.tpos, d.tneg, d.cpos, d.cneg)
-    return d
+def confounders(cohort):
+    """The measured confounders as a numeric matrix: diagnosis and clinical centre as indicators, plus age."""
+    X = pd.get_dummies(cohort[["diagnosis", "site"]], drop_first=True).astype(float)
+    X["age"] = cohort.age.fillna(cohort.age.mean()).to_numpy()
+    return X.to_numpy(float)
 
 
-def load_passive_smoking():
-    """Studies of lung cancer in non-smokers living with a smoker, with log odds ratios and variances as published."""
-    d = _rda("passive_smoking").reset_index(drop=True)
-    for c in ("yi", "vi", "year", "cases"): d[c] = d[c].astype(float)
-    return d
-
-
-def load_magnesium():
-    """Trials of intravenous magnesium after a heart attack. Returns the table with the log odds ratio and variance, using a half-count correction for the zero cells."""
-    d = _rda("magnesium_trials").reset_index(drop=True)
-    for c in ("ai", "n1i", "ci", "n2i", "year"): d[c] = d[c].astype(float)
-    a, b, c_, e = d.ai + 0.5, d.n1i - d.ai + 0.5, d.ci + 0.5, d.n2i - d.ci + 0.5
-    d["yi"] = np.log((a * e) / (b * c_)); d["vi"] = 1 / a + 1 / b + 1 / c_ + 1 / e
-    d["size"] = d.n1i + d.n2i
-    return d
-
-
-def _toy(seed=0, k=12, tau=0.3):
+def _toy(seed=0, n=400):
+    """A made-up cohort where the truth is known: the confounder raises both the chance of treatment and the outcome, and the treatment itself adds 0.1."""
     r = np.random.default_rng(seed)
-    v = r.uniform(0.01, 0.4, k)
-    y = 0.5 + r.normal(scale=tau, size=k) + r.normal(scale=np.sqrt(v))
-    return y, v
+    u = r.normal(size=n)
+    treated = (r.random(n) < 1 / (1 + np.exp(-(u - 1)))).astype(int)
+    y = 0.3 + 0.1 * treated + 0.25 * u + r.normal(scale=0.1, size=n)
+    return np.column_stack([u, r.normal(size=n)]), treated, y
 
 
 # ------------------------------------------------------------------ tasks
-@P.task(3, "From a two-by-two table to an effect on the log scale. Given cases and non-cases in the treated and control arms, return (yi, vi): the log risk ratio log((a/(a+b)) / (c/(c+d))) and its variance 1/a - 1/(a+b) + 1/c - 1/(c+d). "
-           "The log scale is used because the sampling distribution of a ratio is skewed and that of its logarithm is nearly normal, which is what every pooling formula assumes.",
-        "Work in arrays; both returns are vectors with one entry per study.",
-        cases(lambda a, b, c, d: log_risk_ratio(a, b, c, d), lambda: [(np.array([4.0, 6, 3]), np.array([119.0, 300, 228]), np.array([11.0, 29, 11]), np.array([128.0, 274, 209])),
-                                                                      (np.array([50.0]), np.array([50.0]), np.array([25.0]), np.array([75.0]))],
-              label=lambda a: f"{len(np.atleast_1d(a[0]))} studies", **SOFT))
-def log_risk_ratio(tpos, tneg, cpos, cneg):
-    a, b, c, d = (np.asarray(x, float) for x in (tpos, tneg, cpos, cneg))
-    yi = np.log((a / (a + b)) / (c / (c + d)))
-    vi = 1 / a - 1 / (a + b) + 1 / c - 1 / (c + d)
-    return yi, vi
+@P.task(3, "The Shannon diversity of each sample. Given an array of relative abundances with one row per sample, return -sum(p log p) per row, counting only the entries above zero. "
+           "It is the entropy of the community: 0 when one organism takes everything, log(k) when k organisms are equally common.",
+        "np.where(p > 0, p * np.log(p), 0).sum(1) with a minus sign.",
+        cases(lambda p: shannon(p), lambda: [(np.array([[0.5, 0.5], [1.0, 0.0], [0.25, 0.75]]),), (np.full((2, 4), 0.25),),
+                                             (np.random.default_rng(0).dirichlet(np.ones(6), size=5),)],
+              label=lambda a: f"{a[0].shape[0]} samples of {a[0].shape[1]} taxa", **SOFT))
+def shannon(p):
+    p = np.asarray(p, float)
+    return -np.where(p > 0, p * np.log(np.where(p > 0, p, 1)), 0.0).sum(1)
 
 
-@P.task(4, "Pool the studies, assuming they all estimate the same thing. Weight each by the reciprocal of its variance and return (estimate, standard_error): the weighted mean sum(w y)/sum(w) and 1/sqrt(sum(w)). "
-           "Inverse-variance weighting is the best linear unbiased combination when the studies share a true effect, and it is the whole of fixed-effect meta-analysis.",
-        "w = 1 / v.",
-        cases(lambda y, v: fixed_effect(y, v), lambda: [_toy(), _toy(1, 6, 0.0), (np.array([0.2, 0.4]), np.array([0.01, 0.25]))],
-              label=lambda a: f"{len(a[0])} studies", **SOFT))
-def fixed_effect(y, v):
-    y = np.asarray(y, float); w = 1 / np.asarray(v, float)
-    return float((w * y).sum() / w.sum()), float(1 / np.sqrt(w.sum()))
+@P.task(4, "The propensity score: the probability of being treated given the measured confounders. Fit a logistic regression of `treated` on X with LogisticRegression(alpha=1.0, max_iter=2000) and return the fitted probabilities. "
+           "Rosenbaum and Rubin's result is that if the confounders are enough to make treatment ignorable, then matching or weighting on this single number is enough too: a many-dimensional adjustment collapses to one dimension.",
+        "model.predict_proba(X)[:, 1].",
+        cases(lambda X, t: propensity_scores(X, t), lambda: [(_toy()[0], _toy()[1]), (_toy(2, 150)[0], _toy(2, 150)[1])],
+              label=lambda a: f"{len(a[1])} samples, {int(a[1].sum())} treated", **SOFT))
+def propensity_scores(X, treated):
+    from sklearn.linear_model import LogisticRegression
+    return LogisticRegression(alpha=1.0, max_iter=2000).fit(np.asarray(X, float), np.asarray(treated)).predict_proba(np.asarray(X, float))[:, 1]
 
 
-@P.task(5, "Measure the disagreement. Return (Q, tau2, I2). Q is sum(w (y - fixed)^2), which under a common true effect follows a chi-squared distribution with k-1 degrees of freedom, so Q much larger than k-1 means the studies differ by more than sampling error. "
-           "tau2 is the DerSimonian-Laird estimate of the variance of the true effects, max(0, (Q - (k-1)) / C) with C = sum(w) - sum(w^2)/sum(w). I2 is max(0, (Q - (k-1)) / Q), the share of the variability that is not sampling error.",
-        "Compute the fixed-effect estimate first, then the three in order.",
-        cases(lambda y, v: heterogeneity(y, v), lambda: [_toy(), _toy(1, 6, 0.0), _toy(2, 20, 0.8)], label=lambda a: f"{len(a[0])} studies", **SOFT))
-def heterogeneity(y, v):
-    y = np.asarray(y, float); v = np.asarray(v, float); w = 1 / v; k = len(y)
-    Q = float((w * (y - fixed_effect(y, v)[0]) ** 2).sum())
-    C = w.sum() - (w ** 2).sum() / w.sum()
-    return Q, float(max(0.0, (Q - (k - 1)) / C)), float(max(0.0, (Q - (k - 1)) / Q))
+@P.task(5, "Inverse probability weighting. Weight each treated sample by 1/e and each untreated one by 1/(1-e), so that each stands for the people like it who went the other way, then take the difference of the weighted means "
+           "(the Hajek form, dividing by the sum of the weights rather than by n). With `truncate` set, clip the scores into [truncate, 1-truncate] first, because a score near 0 or 1 produces an enormous weight and a very noisy estimate. "
+           "Return the estimated average treatment effect.",
+        "(y * t / e).sum() / (t / e).sum() minus the same with (1 - t) and (1 - e).",
+        cases(lambda y, t, e, c: ipw_ate(y, t, e, c), lambda: [(_toy()[2], _toy()[1], propensity_scores(_toy()[0], _toy()[1]), None),
+                                                               (_toy()[2], _toy()[1], propensity_scores(_toy()[0], _toy()[1]), 0.1),
+                                                               (_toy(3, 200)[2], _toy(3, 200)[1], propensity_scores(_toy(3, 200)[0], _toy(3, 200)[1]), 0.05)],
+              label=lambda a: f"{len(a[0])} samples, truncation {a[3]}", **SOFT))
+def ipw_ate(y, treated, scores, truncate=None):
+    y = np.asarray(y, float); t = np.asarray(treated, float); e = np.asarray(scores, float)
+    if truncate is not None: e = np.clip(e, truncate, 1 - truncate)
+    return float((y * t / e).sum() / (t / e).sum() - (y * (1 - t) / (1 - e)).sum() / ((1 - t) / (1 - e)).sum())
 
 
-@P.task(4, "Pool them again, allowing the true effect to differ between studies. Add tau2 to every variance before weighting, so that a very precise study can no longer dominate, and return (estimate, standard_error). "
-           "The interval this gives is for the mean of the true effects, not for the effect in any one setting.",
-        "w = 1 / (v + tau2) with tau2 from heterogeneity.",
-        cases(lambda y, v: random_effects(y, v), lambda: [_toy(), _toy(1, 6, 0.0), _toy(3, 15, 0.5)], label=lambda a: f"{len(a[0])} studies", **SOFT))
-def random_effects(y, v):
-    tau2 = heterogeneity(y, v)[1]
-    return fixed_effect(y, np.asarray(v, float) + tau2)
+@P.task(4, "Standardisation, the other classical adjustment. Within each stratum take the difference in means between treated and untreated, then average those differences weighting each stratum by how many samples it holds. "
+           "Strata with no treated or no untreated samples carry no information about the effect and are left out, which is the positivity condition made concrete. Return the estimate.",
+        "Loop over np.unique(strata), skipping any stratum missing one of the two groups.",
+        cases(lambda y, t, s: stratified_ate(y, t, s), lambda: [(_toy()[2], _toy()[1], (_toy()[0][:, 0] > 0).astype(int)),
+                                                                (_toy()[2], _toy()[1], np.digitize(_toy()[0][:, 0], [-1, 0, 1]))],
+              label=lambda a: f"{len(set(a[2]))} strata", **SOFT))
+def stratified_ate(y, treated, strata):
+    y = np.asarray(y, float); t = np.asarray(treated); s = np.asarray(strata)
+    diffs, sizes = [], []
+    for level in np.unique(s):
+        here = s == level
+        if t[here].sum() == 0 or (1 - t[here]).sum() == 0: continue
+        diffs.append(y[here][t[here] == 1].mean() - y[here][t[here] == 0].mean()); sizes.append(here.sum())
+    if not diffs: return float("nan")
+    return float(np.average(diffs, weights=sizes))
 
 
-@P.task(5, "Explain the disagreement. Fit a weighted regression of the study effects on study-level covariates X, with weights 1/(v + tau2), and return (coefficients, standard_errors, residual_I2). "
-           "Add a column of ones yourself for the intercept. The residual I2 is computed from the weighted residual sum of squares against k - p degrees of freedom, and says how much heterogeneity the covariates did not explain.",
-        "b = solve(X' W X, X' W y); the standard errors are the square roots of the diagonal of inv(X' W X).",
-        cases(lambda y, v, x: meta_regression(y, v, x), lambda: [(*_toy(), np.arange(12.0)), (*_toy(3, 15, 0.5), np.linspace(0, 1, 15))],
-              label=lambda a: f"{len(a[0])} studies, one covariate", **SOFT))
-def meta_regression(y, v, covariates):
-    y = np.asarray(y, float); v = np.asarray(v, float)
-    X = np.column_stack([np.ones(len(y)), np.asarray(covariates, float).reshape(len(y), -1)])
-    w = 1 / (v + heterogeneity(y, v)[1]); W = np.diag(w)
-    A = X.T @ W @ X; b = np.linalg.solve(A, X.T @ W @ y)
-    residual = y - X @ b; Q = float((w * residual ** 2).sum()); df = len(y) - X.shape[1]
-    return b, np.sqrt(np.diag(np.linalg.inv(A))), float(max(0.0, (Q - df) / Q))
+@P.task(4, "Each person as their own control. For every person who has samples both on and off the exposure, take the difference between their own two means, then average those differences over people. "
+           "Every characteristic of a person that does not change over the study, their genetics, their diet, their disease, cancels in the subtraction, whether or not it was measured. Return (estimate, people_used).",
+        "Group by subject, keep those with both groups present.",
+        cases(lambda y, t, g: within_person_ate(y, t, g), lambda: [(_toy()[2], _toy()[1], np.repeat(np.arange(80), 5)), (_toy(5, 300)[2], _toy(5, 300)[1], np.repeat(np.arange(60), 5))],
+              label=lambda a: f"{len(set(a[2]))} people", **SOFT))
+def within_person_ate(y, treated, group):
+    y = np.asarray(y, float); t = np.asarray(treated); g = np.asarray(group)
+    diffs = []
+    for person in np.unique(g):
+        here = g == person
+        if t[here].sum() == 0 or (1 - t[here]).sum() == 0: continue
+        diffs.append(y[here][t[here] == 1].mean() - y[here][t[here] == 0].mean())
+    return (float(np.mean(diffs)) if diffs else float("nan")), len(diffs)
 
 
-@P.task(4, "Egger's test for small-study effects. Regress each study's effect divided by its standard error on the reciprocal of that standard error, by ordinary least squares, and return (intercept, p_value). "
-           "If small and large studies agree, the intercept is zero; a non-zero intercept means the smaller studies report systematically different effects, which publication bias produces but so can genuine differences in how small studies are run.",
-        "scipy.stats.linregress(1 / se, y / se) gives the intercept and its standard error.",
-        cases(lambda y, v: egger_test(y, v), lambda: [_toy(), _toy(4, 25, 0.2), (np.array([0.5, 0.4, 0.1, 0.05]), np.array([0.3, 0.2, 0.01, 0.005]))],
-              label=lambda a: f"{len(a[0])} studies", **SOFT))
-def egger_test(y, v):
-    se = np.sqrt(np.asarray(v, float)); fit = stats.linregress(1 / se, np.asarray(y, float) / se)
-    return float(fit.intercept), float(2 * stats.t.sf(abs(fit.intercept / fit.intercept_stderr), len(se) - 2))
-
-
-def summarise(y, v, label="studies"):
-    """Everything at once, as one row: the fixed and random estimates with intervals, and the heterogeneity."""
-    fm, fse = fixed_effect(y, v); rm, rse = random_effects(y, v); Q, tau2, I2 = heterogeneity(y, v)
-    return pd.DataFrame([dict(set=label, k=len(y), fixed=fm, fixed_lo=fm - 1.96 * fse, fixed_hi=fm + 1.96 * fse,
-                              random=rm, random_lo=rm - 1.96 * rse, random_hi=rm + 1.96 * rse,
-                              Q=Q, p_Q=float(stats.chi2.sf(Q, len(y) - 1)), tau2=tau2, I2=I2)])
-
-
-def by_centre(outcome="dysbiosis", minimum=5):
-    """The HMP2 cohort of notebook 52 treated as five studies, one per clinical centre: the difference in the outcome between exposed and unexposed samples, with its standard error."""
-    from .p52 import load_cohort
-    cohort = load_cohort(); rows = []
-    for site, g in cohort.groupby("site"):
-        a = g[g.antibiotic == 1][outcome]; b = g[g.antibiotic == 0][outcome]
-        if len(a) < minimum or len(b) < minimum: continue
-        rows.append(dict(centre=site, n=len(g), exposed=len(a), yi=float(a.mean() - b.mean()),
-                         vi=float(a.var(ddof=1) / len(a) + b.var(ddof=1) / len(b))))
-    return pd.DataFrame(rows)
+@P.task(4, "The E-value: how strong an unmeasured confounder would have to be to explain away the result. For a risk ratio RR of at least 1 it is RR + sqrt(RR (RR - 1)), and for a ratio below 1 the same formula applied to 1/RR. "
+           "It is the minimum association, on the risk-ratio scale, that the confounder would need with both the exposure and the outcome, over and above everything already adjusted for. A risk ratio of 2 gives 3.4, which is a strong confounder; "
+           "a risk ratio of 1.2 gives 1.7, which is the sort of thing that goes unmeasured all the time.",
+        "One line, after flipping any ratio below 1.",
+        cases(lambda rr: e_value(rr), lambda: [(2.0,), (1.2,), (1.0,), (0.5,), (5.0,)], label=lambda a: f"risk ratio {a[0]:g}", **SOFT))
+def e_value(risk_ratio):
+    rr = float(risk_ratio)
+    if rr < 1: rr = 1 / rr
+    return rr + np.sqrt(rr * (rr - 1))

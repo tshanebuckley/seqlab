@@ -1,193 +1,140 @@
 {
-"BIN": [
-"number",
-20.0
+"classes": [
+"table",
+[
+5,
+4
 ],
-"CODE": [
+2131.0,
+[
+"K562 direct RNA",
+"MCF7 direct RNA",
+"K562 direct cDNA",
+"MCF7 direct cDNA"
+]
+],
+"known_ends": [
+"array",
+[
+263
+],
+263,
+15840662.74,
+1729172.829
+],
+"known_starts": [
 "array",
 [
 256
 ],
 256,
-3.9609375,
-0.3400906072
+15826233.66,
+1773674.584
 ],
-"bg_freq": [
-"array",
-[
-4
-],
-4,
-0.25,
-0.03749192043
-],
-"cc_x": [
-"array",
-[
-81
-],
-81,
-200.0,
-116.9045194
-],
-"cc_y": [
-"array",
-[
-81
-],
-81,
-0.1405459566,
-0.1272240093
-],
-"db_lfc": [
-"array",
-[
-1000
-],
-1000,
-0.4669186518,
-0.7009513008
-],
-"db_mean": [
-"array",
-[
-1000
-],
-1000,
-5.197722025,
-0.8938952626
-],
-"db_q": [
-"array",
-[
-1000
-],
-1000,
-0.6746930774,
-0.3046398394
-],
-"db_truth": [
-"array",
-[
-1000
-],
-1000,
-0.204,
-0.638698677
-],
-"frag": [
-"number",
-90.0
-],
-"frip": [
-"number",
-0.3733116566
-],
-"frip_input": [
-"number",
-0.02070394597
-],
-"idr_pi": [
-"number",
-0.5330812243
-],
-"idr_rho": [
-"number",
-0.9064683202
-],
-"idr_sites": [
+"lib_table": [
 "table",
 [
-2205,
+4,
 6
 ],
-75262553560.0,
+44404.0,
 [
-"chrom",
-"summit",
-"rep1",
-"rep2",
-"local idr",
-"IDR"
+"library",
+"reads",
+"median length",
+"N50",
+"longest",
+"reads with introns"
 ]
 ],
-"n_chip": [
-"number",
-4999978.0
-],
-"n_input": [
-"number",
-4999975.0
-],
-"peak_seqs": [
+"novel_len": [
 "array",
 [
-800,
-120
+525
 ],
-96000,
-1.497072917,
-1.069156489
+525,
+27277.97714,
+48903.9691
 ],
-"peaks": [
-"table",
-[
-1285,
-7
-],
-130559747500.0,
-[
-"chrom",
-"start",
-"end",
-"summit",
-"height",
-"neglog10q",
-"fold"
-]
-],
-"pwm": [
+"novel_support": [
 "array",
 [
-19,
-4
+525
 ],
-76,
-0.25,
-0.278275272
+525,
+1.733333333,
+3.33028432
 ],
-"seed_kmer": [
-"text",
-"CGCCCCCT"
-],
-"text: 1. The experiment Chromatin immunoprecip": [
+"text: 1. Read lengths and the N57 Read lengths": [
 "numbers in text",
 [
-"1.",
-"20",
-"21",
+"1."
+]
+],
+"text: 2. From an alignment to an intron chain ": [
+"numbers in text",
+[
+"2."
+]
+],
+"text: 3. Known, fragment, or new? Compare each": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: Direct RNA agrees with the annotation al": [
+"numbers in text",
+[
+"5.",
+"18."
+]
+],
+"text: Notebook 18 had to infer isoforms from s": [
+"numbers in text",
+[
+"18",
+"17.5",
+"22.",
+"3",
+"50",
+"150"
+]
+],
+"text: Read the middle and right panels before ": [
+"numbers in text",
+[
+"70",
+"22",
+"3",
+"4.",
 "5"
 ]
 ],
-"text: 4. What do the peaks share? A heatmap Ro": [
+"text: The 3′ end is reached more often than th": [
 "numbers in text",
 [
-"4."
+"3",
+"5",
+"5",
+"5"
 ]
 ],
-"text: Pseudo-replicates come from one library,": [
+"text: The read is 3,265 bases long with 12 int": [
 "numbers in text",
 [
-"7.",
-"16.",
-"1,000",
-"10%"
-]
-],
-"text: The published CTCF core is close to CCAC": [
-"numbers in text",
-[
+"3,265",
+"12",
 "0"
 ]
+],
+"toy_lengths": [
+"array",
+[
+5
+],
+5,
+4.0,
+2.28035085
 ]
 }

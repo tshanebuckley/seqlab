@@ -1,133 +1,120 @@
-"""P30: RNA and protein in the same cells, and two runs that must be made comparable."""
+"""P30: pseudotime. Order 3,696 real cells of the developing mouse pancreas along their differentiation."""
 import numpy as np
-from sklearn.neighbors import NearestNeighbors
+from scipy import sparse
+from scipy.sparse import csgraph
 
 from .. import data
-from .core import cases, project, threshold
+from .core import cases, project
+from .p29 import embed
 
-P = project("P30", "Proteins on the cell surface, and two batches",
-            "CITE-seq counts antibody tags next to RNA in every cell. Normalise the tags, then use the proteins as labels that do not depend on RNA to judge how well two sequencing runs "
-            "have been merged: measure the mixing of the runs and the purity of the cell types, find mutual nearest neighbours, and correct one run onto the other.", "30_cite_seq_integration")
+P = project("P30", "Pseudotime",
+            "Cells in a snapshot of a developing tissue are at different stages. Build a neighbour graph, measure how far each cell is from a starting cell along the graph, "
+            "and check your ordering against the known stages of pancreas development.", "30_pseudotime")
 
-MARKERS = ["CD3E", "CD4", "CD8A", "CD19", "MS4A1", "CD14", "FCGR3A", "NCAM1", "LYZ", "NKG7", "IL7R", "CCR7"]
-RNA_OF = {"CD3": "CD3E", "CD4": "CD4", "CD8a": "CD8A", "CD14": "CD14", "CD16": "FCGR3A", "CD19": "CD19", "CD56": "NCAM1", "CD127": "IL7R", "CD25": "IL2RA", "PD-1": "PDCD1", "TIGIT": "TIGIT"}
+STAGES = ["Ductal", "Ngn3 low EP", "Ngn3 high EP", "Pre-endocrine", "Endocrine"]
 
 
-def load_cite(n_genes=2000):
-    """Two 10x runs of blood cells with antibody tags (5k and 10k cells). Returns a dictionary: `rna` (cells × genes counts, the most variable shared genes plus marker genes),
-    `genes`, `protein` (cells × 14 counts, the antibodies both runs used), `proteins`, `batch` (0 or 1) and `total` (RNA counts per cell, all genes). Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / "cite" / f"combined_{n_genes}.npz"
-    if cache.exists():
-        z = np.load(cache, allow_pickle=False); return {k: z[k] for k in z.files}
+def load_pancreas():
+    """Counts (cells × genes), gene names, the coarse stage of each cell, the fine cell type, and the cell-cycle S score."""
     import warnings
     import anndata as ad
-    warnings.simplefilter("ignore"); runs = [ad.read_h5ad(data.fetch(n)) for n in ("cite_pbmc5k", "cite_pbmc10k")]
-    names = [[p.replace("_TotalSeqB", "") for p in r.uns["protein_names"]] for r in runs]; proteins = [p for p in names[1] if p in names[0]]
-    genes = np.array(sorted(set(runs[0].var_names) & set(runs[1].var_names))); X = [np.asarray(r[:, genes].X, dtype=np.float32) for r in runs]; total = np.concatenate([np.asarray(r.X).sum(1) for r in runs])
-    logs = [np.log1p(x / x.sum(1, keepdims=True) * 1e4) for x in X]; variance = np.mean([l.var(0) / (l.mean(0) + 0.1) for l in logs], axis=0)
-    keep = np.zeros(len(genes), bool); keep[np.argsort(-variance)[:n_genes]] = True; keep |= np.isin(genes, MARKERS + list(RNA_OF.values()))
-    out = dict(rna=np.vstack([x[:, keep] for x in X]).astype(np.int32), genes=genes[keep].astype(str), proteins=np.array(proteins),
-               protein=np.vstack([np.asarray(r.obsm["protein_expression"])[:, [n.index(p) for p in proteins]] for r, n in zip(runs, names)]).astype(np.int32),
-               batch=np.repeat([0, 1], [len(x) for x in X]), total=total.astype(np.float32))
-    np.savez_compressed(cache, **out); return out
+    warnings.simplefilter("ignore"); a = ad.read_h5ad(data.fetch("pancreas_velocity"))
+    return np.asarray(a.X.toarray(), float), np.array(a.var_names), a.obs["clusters_coarse"].astype(str).to_numpy(), a.obs["clusters"].astype(str).to_numpy(), a.obs["S_score"].to_numpy()
 
 
-def otsu(values, bins=100):
-    """The threshold that best splits values into a low and a high group (largest variance between the groups)."""
-    h, edges = np.histogram(values, bins); mid = (edges[:-1] + edges[1:]) / 2; w = np.cumsum(h) / h.sum(); m = np.cumsum(h * mid) / h.sum()
-    with np.errstate(divide="ignore", invalid="ignore"): between = (m[-1] * w - m) ** 2 / (w * (1 - w))
-    return float(mid[np.nanargmax(between[:-1])])
+def embedding(counts, components=30, genes=2000):
+    """Log-normalised, variable genes, principal components (the same steps as in notebook 19), on genes seen in at least 10 cells."""
+    return embed(counts[:, (counts > 0).sum(0) >= 10], components, genes)
 
 
-def gate(clr_values, proteins, batch):
-    """Cell types from surface proteins, as in flow cytometry: each protein is called present above a threshold found separately in each run. Returns one label per cell."""
-    on = {}
-    for j, p in enumerate(proteins):
-        on[p] = np.zeros(len(clr_values), bool)
-        for b in np.unique(batch): on[p][batch == b] = clr_values[batch == b, j] > otsu(clr_values[batch == b, j])
-    label = np.full(len(clr_values), "other", dtype=object); t = on["CD3"]
-    label[t & on["CD4"] & ~on["CD8a"]] = "CD4 T"; label[t & on["CD8a"] & ~on["CD4"]] = "CD8 T"; label[~t & on["CD19"] & ~on["CD14"]] = "B"
-    label[~t & on["CD14"] & ~on["CD19"]] = "CD14 monocyte"; label[~t & ~on["CD19"] & ~on["CD14"] & (on["CD56"] | on["CD16"])] = "NK or CD16 monocyte"
-    return label.astype(str)
+def _points(seed=0, n=40): r = np.random.default_rng(seed); t = np.sort(r.random(n)); return np.c_[np.cos(3 * t), np.sin(3 * t)] + r.normal(0, 0.03, (n, 2))
 
 
-def embed(rna, components=20, batch=None):
-    """Normalise, log, scale every gene, and project on the first principal components. With `batch`, every gene is centred and scaled within each run first (the simplest batch correction)."""
-    L = np.log1p(rna / rna.sum(1, keepdims=True) * 1e4)
-    if batch is None: Z = (L - L.mean(0)) / (L.std(0) + 1e-9)
-    else:
-        Z = np.empty_like(L)
-        for b in np.unique(batch): Z[batch == b] = (L[batch == b] - L[batch == b].mean(0)) / (L[batch == b].std(0) + 1e-9)
-    u, s, vt = np.linalg.svd(Z, full_matrices=False); return u[:, :components] * s[:components]
+@P.task(4, "Return the k-nearest-neighbour graph of the rows of `X` as a dense symmetric matrix: entry (i, j) is the Euclidean distance between i and j if j is among the k nearest neighbours of i or i among those of j, and 0 otherwise.",
+        "Compute all pairwise distances, find each row's k smallest (not counting itself) with np.argsort, fill them in, then take the element-wise maximum of the matrix and its transpose.",
+        cases(lambda *a: knn_graph(*a), lambda: [(_points(0), 5), (_points(1, 25), 3), (np.arange(6.0)[:, None], 1)], label=lambda a: f"{len(a[0])} points, k = {a[1]}"))
+def knn_graph(X, k):
+    d = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); G = np.zeros_like(d); nearest = np.argsort(d, axis=1)[:, 1:k + 1]
+    rows = np.repeat(np.arange(len(X)), k); G[rows, nearest.ravel()] = d[rows, nearest.ravel()]
+    return np.maximum(G, G.T)
 
 
-def _counts(seed, n=40, m=6): return np.random.default_rng(seed).poisson(np.random.default_rng(seed).uniform(0.5, 300, m), (n, m))
+@P.task(4, "Given a neighbour graph (symmetric, 0 where there is no edge, otherwise the edge length) and the index of a root cell, return each cell's shortest-path distance from the root along the graph. "
+           "Cells that cannot be reached get infinity.",
+        "scipy.sparse.csgraph.dijkstra(scipy.sparse.csr_matrix(G), indices=root). Walking along the graph follows the shape of the data; a straight line through expression space would cut corners.",
+        cases(lambda *a: graph_distance(*a), lambda: [(knn_graph(_points(0), 5), 0), (knn_graph(_points(1, 25), 3), 24), (np.array([[0, 1, 0, 0], [1, 0, 2, 0], [0, 2, 0, 0], [0, 0, 0, 0.0]]), 0)],
+              same=lambda x, y: np.allclose(np.asarray(x, float), y, equal_nan=True), label=lambda a: f"{len(a[0])} cells, root {a[1]}"))
+def graph_distance(G, root):
+    return csgraph.dijkstra(sparse.csr_matrix(G), indices=root)
 
 
-@P.task(3, "Centred log-ratio: for a cells × proteins array of counts, take log(count + 1) and subtract, in every cell, the mean of that cell's values over the proteins. Return the array.",
-        "np.log1p, then subtract the row means (keepdims=True).", cases(lambda c: clr(c), lambda: [(_counts(0),), (np.array([[0, 0, 0]]),), (load_cite()["protein"][:500],)], label=lambda a: f"{a[0].shape[0]} cells, {a[0].shape[1]} proteins"))
-def clr(counts):
-    L = np.log1p(counts); return L - L.mean(1, keepdims=True)
+def sparse_knn(E, k):
+    """The same graph as knn_graph for many cells, as a sparse matrix (uses scikit-learn)."""
+    from sklearn.neighbors import NearestNeighbors
+    dist, idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E); n = len(E)
+    G = sparse.csr_matrix((dist[:, 1:].ravel(), (np.repeat(np.arange(n), k), idx[:, 1:].ravel())), shape=(n, n)); return G.maximum(G.T)
 
 
-def _points(seed, n=300, shift=0.0):
-    r = np.random.default_rng(seed); kind = r.integers(0, 3, n); E = r.normal(0, 1, (n, 5)) + 5 * np.eye(3, 5)[kind]; batch = r.integers(0, 2, n); E[batch == 1] += shift; return E, batch, kind
+def default_root(E, stage):
+    """The ductal cell furthest from the average endocrine cell: a simple, stated choice of where development starts."""
+    d = np.linalg.norm(E - E[stage == "Endocrine"].mean(0), axis=1); d[stage != "Ductal"] = -1; return int(d.argmax())
 
 
-def _mixing_cases():
-    d = load_cite(); E = embed(d["rna"][::4]); out = [(*_points(0)[:2], 10), (*_points(1, shift=3.0)[:2], 10), (*_points(2, 80, 100.0)[:2], 5), (E, d["batch"][::4], 30)]; return out
+def _pseudotime(fn):
+    from scipy.stats import spearmanr
+    counts, genes, stage, fine, s_score = load_pancreas(); E = embedding(counts); root = default_root(E, stage); t = np.asarray(fn(E.copy(), root), float)
+    if t.shape != (len(E),) or not np.isfinite(t).all(): return 0.0, f"Expected one finite number per cell ({len(E)}), got shape {t.shape}" + ("" if t.shape != (len(E),) else " with missing or infinite values (is the graph connected?)") + "."
+    rho = spearmanr(t, [STAGES.index(s) for s in stage]).statistic; medians = [float(np.median(t[stage == s])) for s in STAGES]; ordered = all(a < b for a, b in zip(medians[:4], medians[1:4])) and medians[4] > medians[2]
+    return (1.0 if rho >= 0.8 and ordered else 0.5 if rho >= 0.65 else 0.0), (f"Rank correlation between your pseudotime and the five known stages: {rho:.2f} (full marks from 0.80, with the first four stage medians in order and the endocrine cells "
+                                                                               f"after the Ngn3-high progenitors: " + ("they are" if ordered else "they are not") + "). The endocrine cells are four fates that branch, so they need not all come after the pre-endocrine cells.")
 
 
-@P.task(5, "How well are two runs mixed? For every cell find its `k` nearest neighbours in the embedding `E` (not counting itself) and the share of them that come from the other run. "
-           "Divide by the share you would expect if the runs were perfectly mixed: (number of cells of the other run) / (number of cells − 1). Return the mean over all cells: 1 is perfect mixing, 0 is complete separation.",
-        "sklearn.neighbors.NearestNeighbors with k + 1 neighbours; drop the first column (the cell itself).", cases(lambda *a: mixing(*a), _mixing_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
-def mixing(E, batch, k=30):
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; other = (batch[idx] != batch[:, None]).mean(1)
-    expected = np.array([(batch != b).sum() for b in batch]) / (len(batch) - 1); return float((other / expected).mean())
+@P.task(6, "`E` holds the principal components of 3,696 pancreas cells (cells × 30) and `root` is the index of a starting cell. Return a pseudotime for every cell: a number that grows along differentiation.",
+        "Build a neighbour graph with about 15 neighbours (seqlab.projects.p30.sparse_knn is fast enough for all cells) and return the shortest-path distance from the root. If some cells are unreachable, use more neighbours.", _pseudotime)
+def pseudotime(E, root, k=15):
+    return csgraph.dijkstra(sparse_knn(E, k), indices=root)
 
 
-def _purity_cases():
-    out = []
-    for seed, shift in ((0, 0.0), (1, 3.0)): E, batch, kind = _points(seed, shift=shift); lab = np.array(["a", "b", "other"])[kind]; out.append((E, lab, 10))
-    d = load_cite(); out.append((embed(d["rna"][::4]), gate(clr(d["protein"]), d["proteins"], d["batch"])[::4], 30)); return out
+def _trend_cases():
+    r = np.random.default_rng(0); t = r.random(500); return [(t, np.sin(3 * t) + r.normal(0, 0.1, 500), 10), (t, (t > 0.5).astype(float), 4), (np.arange(12.0), np.arange(12.0) ** 2, 3)]
 
 
-@P.task(4, "Are the cell types still apart? `labels` holds a cell type per cell, or 'other' for cells without one. For every cell that has a type, compute the share of its `k` nearest neighbours (among all cells, not counting itself) that have the same type. Return the mean.",
-        "The same neighbour search; average only over the rows whose label is not 'other'.", cases(lambda *a: purity(*a), _purity_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
-def purity(E, labels, k=30):
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; known = labels != "other"
-    return float((labels[idx[known]] == labels[known, None]).mean())
+@P.task(3, "Return the mean of `values` in `bins` groups of cells of equal size along pseudotime (the first group holds the earliest cells). If the cells do not divide evenly, the earlier groups get one more.",
+        "Sort the cells by pseudotime, then np.array_split the sorted values into `bins` parts and take each part's mean.", cases(lambda *a: trend(*a), _trend_cases, label=lambda a: f"{len(a[0])} cells, {a[2]} bins"))
+def trend(pseudotime_values, values, bins):
+    return np.array([part.mean() for part in np.array_split(np.asarray(values)[np.argsort(pseudotime_values, kind="stable")], bins)])
 
 
-def _pair_cases():
-    r = np.random.default_rng(0); A = r.normal(0, 1, (60, 3)); B = r.normal(0.5, 1, (80, 3)); d = load_cite(); E = embed(d["rna"][::8]); b = d["batch"][::8]
-    return [(np.array([[0.0], [1.0], [10.0]]), np.array([[0.2], [9.0], [20.0]]), 1), (A, B, 3), (A, B, 10), (E[b == 0], E[b == 1], 20)]
+def diffusion_pseudotime(E, root, k=20, components=10):
+    """Diffusion pseudotime (Haghverdi and colleagues, 2016): a Gaussian kernel on the neighbour graph with a bandwidth per cell, the leading
+    eigenvectors of its symmetric normalisation, each weighted by λ/(1 − λ) (the sum over random walks of all lengths), and the distance to the root in that space."""
+    from scipy.sparse.linalg import eigsh
+    from sklearn.neighbors import NearestNeighbors
+    dist, idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E); n = len(E); sigma = dist[:, -1]
+    w = np.exp(-dist[:, 1:] ** 2 / (sigma[:, None] * sigma[idx[:, 1:]]))
+    W = sparse.csr_matrix((w.ravel(), (np.repeat(np.arange(n), k), idx[:, 1:].ravel())), shape=(n, n)); W = W.maximum(W.T)
+    deg = np.asarray(W.sum(1)).ravel(); S = sparse.diags(1 / np.sqrt(deg)) @ W @ sparse.diags(1 / np.sqrt(deg))
+    val, vec = eigsh(S, k=components + 1, which="LA", v0=np.ones(n) / np.sqrt(n)); order = np.argsort(-val); val, vec = val[order], vec[:, order]
+    M = (vec / np.sqrt(deg)[:, None])[:, 1:] * (val[1:] / (1 - val[1:]))
+    return np.linalg.norm(M - M[root], axis=1)
 
 
-@P.task(5, "Mutual nearest neighbours: return the list of pairs (i, j), sorted, such that row j of `B` is among the `k` nearest rows of B to row i of `A`, and row i of A is among the k nearest rows of A to row j of B.",
-        "Two neighbour searches, one in each direction; keep the pairs found in both. A set of tuples makes the intersection one line.",
-        cases(lambda *a: mutual_neighbours(*a), _pair_cases, same=lambda a, b: sorted(map(tuple, a)) == sorted(map(tuple, b)), label=lambda a: f"{len(a[0])} and {len(a[1])} cells, k = {a[2]}"))
-def mutual_neighbours(A, B, k=20):
-    a_to_b = NearestNeighbors(n_neighbors=min(k, len(B))).fit(B).kneighbors(A)[1]; b_to_a = NearestNeighbors(n_neighbors=min(k, len(A))).fit(A).kneighbors(B)[1]
-    forward = {(i, int(j)) for i, row in enumerate(a_to_b) for j in row}; return sorted((int(i), j) for j, row in enumerate(b_to_a) for i in row if (int(i), j) in forward)
-
-
-def _correction_quality(fn):
-    d = load_cite(); sub = slice(None, None, 3); E = embed(d["rna"][sub]); batch = d["batch"][sub]; labels = gate(clr(d["protein"]), d["proteins"], d["batch"])[sub]
-    A, B = E[batch == 0], E[batch == 1]; new = np.asarray(fn(A.copy(), B.copy(), 20))
-    if new.shape != B.shape: raise ValueError("Return the corrected copy of B, with the same shape.")
-    merged = E.copy(); merged[batch == 1] = new; before, after = purity(E, labels), purity(merged, labels); gain = mixing(merged, batch) - mixing(E, batch)
-    return gain if after >= before - 0.02 else 0.0
-
-
-@P.task(7, "Correct run `B` onto run `A` (both are cells × components, in the same space). For every mutual-nearest-neighbour pair (i, j) the vector A[i] − B[j] says how B is displaced near cell j. "
-           "Move every cell of B by a weighted average of these vectors, with weights exp(−d² / (2·sigma²)), d being the distance from the cell to B[j]; take sigma as the median distance from a cell of B to its `k`-th nearest neighbour in B. "
-           "Return the corrected B. Graded on the two real runs: mixing must rise by at least 0.25 while the purity of the protein-defined cell types does not fall by more than 0.02.",
-        "Only the cells of B that occur in a pair carry a vector; average the vectors of each such cell first. The weights form a (cells of B) × (paired cells) matrix: normalise its rows.",
-        threshold(_correction_quality, 0.25, 0.12, text="mixing rose by {:.2f}"))
-def mnn_correct(A, B, k=20):
-    pairs = np.array(mutual_neighbours(A, B, k)); anchors = np.unique(pairs[:, 1])
-    vectors = np.array([(A[pairs[pairs[:, 1] == j, 0]] - B[j]).mean(0) for j in anchors])
-    sigma = np.median(NearestNeighbors(n_neighbors=k + 1).fit(B).kneighbors(B)[0][:, -1])
-    d2 = ((B[:, None, :] - B[anchors][None]) ** 2).sum(2); w = np.exp(-(d2 - d2.min(1, keepdims=True)) / (2 * sigma ** 2))
-    return B + (w / w.sum(1, keepdims=True)) @ vectors
+def fate_probabilities(E, time, terminals, k=20):
+    """Where does each cell end up? A random walk on the neighbour graph that may only step to a neighbour that is at least as late in pseudotime, until it reaches one of the terminal groups.
+    `terminals` maps a fate name to the cells that define its end. Returns (names, cells × fates array): the probability that a walk from each cell is absorbed in each fate.
+    Cells from which no terminal can be reached get equal probabilities."""
+    from scipy.sparse.linalg import spsolve
+    from sklearn.neighbors import NearestNeighbors
+    n = len(E); idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; names = list(terminals)
+    absorbing = np.full(n, -1); rows, cols, vals = [], [], []
+    for f, name in enumerate(names): absorbing[np.asarray(terminals[name])] = f
+    for i in range(n):
+        if absorbing[i] >= 0: continue
+        forward = idx[i][time[idx[i]] >= time[i]]
+        if len(forward) == 0: forward = idx[i][[np.argmax(time[idx[i]])]]                      # a dead end: step to the latest neighbour
+        rows += [i] * len(forward); cols += list(forward); vals += [1 / len(forward)] * len(forward)
+    T = sparse.csr_matrix((vals, (rows, cols)), shape=(n, n)); free = np.flatnonzero(absorbing < 0)
+    R = np.column_stack([np.asarray(T[free][:, np.flatnonzero(absorbing == f)].sum(1)).ravel() for f in range(len(names))])
+    B = spsolve((sparse.identity(len(free)) * (1 + 1e-9) - T[free][:, free]).tocsc(), sparse.csc_matrix(R)); B = np.asarray(B.todense() if sparse.issparse(B) else B).reshape(len(free), len(names))
+    out = np.zeros((n, len(names))); out[free] = B; out[absorbing >= 0, absorbing[absorbing >= 0]] = 1
+    out = np.clip(out, 0, None); total = out.sum(1, keepdims=True); return names, np.where(total > 1e-9, out / np.maximum(total, 1e-12), 1 / len(names))

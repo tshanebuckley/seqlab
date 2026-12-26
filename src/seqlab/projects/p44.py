@@ -1,85 +1,113 @@
-"""P44: co-expression networks: correlation, hidden factors, known complexes as a yardstick, soft thresholds, topological overlap and modules."""
+"""P44: integrate layers. Three kinds of measurement on 150 tumours, and genes with fatty acids in 40 mice."""
 import numpy as np
 import pandas as pd
+from scipy import stats
 
-from .. import data
-from .core import cases, project
+from .. import omics
+from .core import cases, close, project, threshold
 
-P = project("P44", "Building a co-expression network",
-            "The expression of thousands of genes in 445 cell lines. Correlate genes, remove broad components of variation, score how well correlations recover protein complexes, "
-            "and build the pieces of a weighted network: adjacency, connectivity, topological overlap and a module's summary profile.", "44_coexpression_networks")
-
-FAMILIES = {"Cytosolic ribosome": r"^RP[LS]\d+[AXYL]?\d*$", "Mitochondrial ribosome": r"^MRP[LS]\d+$", "Proteasome": r"^PSM[ABCD]\d+$", "Respiratory complex I": r"^NDUF[ABCSV]\d+$", "MHC class II": r"^HLA-D",
-            "Histones": r"^HIST\dH", "MCM helicase": r"^MCM[2-7]$", "Interferon response": r"^(IFI\d+|IFIT\d+|ISG\d+|MX[12]|OAS[123L]+)$"}
+P = project("P44", "Integrate omics layers",
+            "150 breast tumours were measured three ways: messenger RNA, microRNA and protein. Combine the layers fairly, measure how much they share, "
+            "and build a classifier whose accuracy you can believe. Then use a mouse experiment with two genotypes and five diets to test for an interaction.", "44_multi_omics")
 
 
-def load_lcl(background=0.15, seed=0):
-    """Gene expression in 445 lymphoblastoid cell lines (GEUVADIS; each gene already transformed to a normal distribution). To keep the notebook fast, returns the genes of eight well-known complexes and pathways
-    plus a random `background` share of the other named genes. A dictionary: `X` (genes × samples), `symbols`, `family` (complex name, or "" for background genes), `samples`."""
-    d = pd.read_csv(data.fetch("geuvadis_expr"), sep="\t"); names = pd.read_csv(data.fetch("gene_symbols"), sep="\t", header=None, names=["id", "symbol"]).drop_duplicates("id").set_index("id").symbol
-    symbol = d["gene_id"].str.split(".").str[0].map(names); family = np.full(len(d), "", dtype=object)
-    for name, pattern in FAMILIES.items(): family[symbol.fillna("").str.match(pattern).to_numpy()] = name
-    keep = symbol.notna().to_numpy() & ~symbol.duplicated().to_numpy() & ((family != "") | (np.random.default_rng(seed).random(len(d)) < background))
-    return dict(X=d.iloc[:, 4:].to_numpy()[keep], symbols=symbol.to_numpy()[keep].astype(str), family=family[keep].astype(str), samples=np.array(d.columns[4:]))
+def eta_squared(values, groups):
+    """Share of the variance of `values` that lies between the groups."""
+    total = ((values - values.mean()) ** 2).sum()
+    return float(1 - sum(((values[groups == g] - values[groups == g].mean()) ** 2).sum() for g in np.unique(groups)) / total)
 
 
-def modules(R, n_modules=20):
-    """Cut the genes into modules by average-linkage clustering on 1 − R. Returns one integer label per gene (1 … n_modules)."""
-    from scipy.cluster import hierarchy
-    from scipy.spatial.distance import squareform
-    D = 1 - np.asarray(R, float); D = (D + D.T) / 2; np.fill_diagonal(D, 0)
-    return hierarchy.fcluster(hierarchy.linkage(squareform(np.clip(D, 0, None), checks=False), "average"), n_modules, "maxclust")
+def _blocks(seed=0):
+    r = np.random.default_rng(seed); f = r.normal(size=(25, 2))
+    return {"a": f @ r.normal(size=(2, 8)) * 5 + r.normal(size=(25, 8)), "b": f @ r.normal(size=(2, 30)) + r.normal(size=(25, 30)) * 3, "c": r.normal(size=(25, 4)) + 100}
 
 
-def _matrix(seed, genes=30, samples=40, factors=2):
-    r = np.random.default_rng(seed); return r.normal(0, 1, (genes, factors)) @ r.normal(0, 1, (factors, samples)) * 1.5 + r.normal(0, 1, (genes, samples))
+def _same_blocks(a, b): return list(a) == list(b) and all(close(np.asarray(a[k]), np.asarray(b[k])) for k in b)
 
 
-@P.task(3, "`X` is genes × samples. Return the genes × genes matrix of Pearson correlations between rows, without a Python loop.",
-        "Centre each row, divide by its length (root of the sum of squares), then Z @ Z.T.", cases(lambda X: correlation_matrix(X), lambda: [(_matrix(0),), (_matrix(1, 5, 8),), (np.array([[1.0, 2, 3, 4], [2, 4, 6, 9], [4, 3, 2, 1]]),)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def correlation_matrix(X):
-    Z = np.asarray(X, float); Z = Z - Z.mean(1, keepdims=True); Z = Z / np.sqrt((Z ** 2).sum(1, keepdims=True))
-    return Z @ Z.T
+@P.task(3, "Prepare blocks for joint analysis. `blocks` is a dictionary of arrays (samples x features). For each: centre every column and scale it to standard deviation 1 (n − 1), "
+           "then divide the whole block by its largest singular value. Return a dictionary of arrays with the same keys.",
+        "After the second step every block has a first component of size 1, so a large block cannot dominate just by having more columns. np.linalg.svd(Z, compute_uv=False)[0] is the largest singular value.",
+        cases(lambda b: scale_blocks(b), lambda: [(_blocks(0),), (_blocks(1),)], same=_same_blocks, label=lambda a: "three blocks of 8, 30 and 4 features"))
+def scale_blocks(blocks):
+    out = {}
+    for name, X in blocks.items():
+        X = np.asarray(X, float); Z = (X - X.mean(0)) / X.std(0, ddof=1)
+        out[name] = Z / np.linalg.svd(Z, compute_uv=False)[0]
+    return out
 
 
-@P.task(4, "Remove broad components. Centre every gene (row) of `X`, compute the singular value decomposition, and subtract the part of the centred matrix explained by the first `k` components. Return the residual matrix (rows still centred). With k = 0 return the centred matrix.",
-        "U, s, Vt = np.linalg.svd(Xc, full_matrices=False); Xc − (U[:, :k] * s[:k]) @ Vt[:k].", cases(lambda X, k: remove_components(X, k), lambda: [(_matrix(0), 2), (_matrix(1), 0), (_matrix(2, 12, 9, 3), 5)], label=lambda a: f"{a[0].shape[0]} genes, k = {a[1]}"))
-def remove_components(X, k):
-    Xc = np.asarray(X, float); Xc = Xc - Xc.mean(1, keepdims=True)
-    if k == 0: return Xc
-    U, s, Vt = np.linalg.svd(Xc, full_matrices=False)
-    return Xc - (U[:, :k] * s[:k]) @ Vt[:k]
+@P.task(3, "Return the RV coefficient of two blocks measured on the same samples: with centred columns, trace(AAᵀBBᵀ) / sqrt(trace(AAᵀAAᵀ) · trace(BBᵀBBᵀ)). "
+           "It is 1 when the samples are arranged the same way in both blocks and near 0 when the arrangements are unrelated.",
+        "AAᵀ is a samples-by-samples matrix of similarities. The RV coefficient is the correlation between two such matrices.",
+        cases(lambda a, b: rv_coefficient(a, b), lambda: [(_blocks(0)["a"], _blocks(0)["b"]), (_blocks(0)["a"], _blocks(0)["c"]), (_blocks(2)["b"], _blocks(2)["b"] * 3 + 1)]))
+def rv_coefficient(A, B):
+    A, B = A - A.mean(0), B - B.mean(0); a, b = A @ A.T, B @ B.T
+    return float(np.trace(a @ b) / np.sqrt(np.trace(a @ a) * np.trace(b @ b)))
 
 
-def _scores(seed, n=300): r = np.random.default_rng(seed); truth = r.random(n) < 0.2; return np.round(r.normal(truth * 1.0, 1), 1), truth
+def _factors(fn):
+    (blocks, subtype), _ = omics.load_breast_tcga(); F = np.asarray(fn({k: v.to_numpy() for k, v in blocks.items()}, 3))
+    if F.shape != (150, 3): return 0.0, f"Expected 150 x 3 scores, got {F.shape}."
+    e = eta_squared(F[:, 0], subtype.to_numpy()); corr = abs(np.corrcoef(F.T)[0, 1])
+    if corr > 0.05: return 0.0, f"Factors 1 and 2 are correlated ({corr:.2f}). Principal components are not."
+    return (1.0 if e >= 0.8 else 0.5 if e >= 0.6 else 0.0), f"Factor 1 explains {e:.0%} of the differences between subtypes (full marks from 80%)."
 
 
-@P.task(3, "The area under the ROC curve: the probability that a randomly chosen positive has a higher score than a randomly chosen negative, counting ties as one half. `positive` is a boolean array. Use ranks, not a double loop.",
-        "With scipy.stats.rankdata(scores) (average ranks): (sum of the positives' ranks − n₊(n₊+1)/2) / (n₊ · n₋).", cases(lambda s, t: auroc(s, t), lambda: [_scores(0), _scores(1, 2000), (np.array([0.1, 0.4, 0.35, 0.8]), np.array([False, False, True, True])), (np.array([1.0, 1, 1, 1]), np.array([True, False, True, False]))], label=lambda a: f"{len(a[0])} scores"))
-def auroc(scores, positive):
-    from scipy.stats import rankdata
-    positive = np.asarray(positive, bool); n1 = positive.sum(); n0 = len(positive) - n1
-    return float((rankdata(scores)[positive].sum() - n1 * (n1 + 1) / 2) / (n1 * n0))
+@P.task(4, "Joint factors. Scale the blocks with scale_blocks, put them side by side, and return the sample scores on the first `k` principal components (samples x k).",
+        "np.hstack, then one SVD: the scores are U[:, :k] * S[:k].", _factors)
+def joint_factors(blocks, k):
+    W = np.hstack(list(scale_blocks(blocks).values()))
+    u, s, _ = np.linalg.svd(W - W.mean(0), full_matrices=False)
+    return u[:, :k] * s[:k]
 
 
-@P.task(2, "Soft thresholding. From a correlation matrix `R` build the weighted adjacency |r|^beta with zeros on the diagonal, and return (adjacency, connectivity), where a gene's connectivity is the sum of its row.",
-        "A = np.abs(R) ** beta; np.fill_diagonal(A, 0); A.sum(1).", cases(lambda R, b: soft_network(R, b), lambda: [(correlation_matrix(_matrix(0)), 6), (correlation_matrix(_matrix(1, 8)), 1), (np.array([[1.0, -0.5], [-0.5, 1.0]]), 2)], label=lambda a: f"{len(a[0])} genes, beta = {a[1]}"))
-def soft_network(R, beta):
-    A = np.abs(np.asarray(R, float)) ** beta; np.fill_diagonal(A, 0)
-    return A, A.sum(1)
+def nearest_centroid(train, labels, test):
+    classes = np.unique(labels); centres = np.array([train[labels == c].mean(0) for c in classes])
+    return classes[((test[:, None] - centres) ** 2).sum(2).argmin(1)]
 
 
-@P.task(4, "Topological overlap. Two genes overlap when they are connected to each other and to the same other genes. For an adjacency `A` (zero diagonal, connectivity k), return the matrix with entries "
-           "(Σ_u a_iu·a_uj + a_ij) / (min(k_i, k_j) + 1 − a_ij) and ones on the diagonal.",
-        "shared = A @ A; k = A.sum(1); (shared + A) / (np.minimum.outer(k, k) + 1 − A); then fill the diagonal with 1.", cases(lambda A: topological_overlap(A), lambda: [(soft_network(correlation_matrix(_matrix(0)), 4)[0],), (soft_network(correlation_matrix(_matrix(1, 6)), 1)[0],), (np.array([[0.0, 1, 1], [1, 0, 0], [1, 0, 0]]),)], label=lambda a: f"{len(a[0])} genes"))
-def topological_overlap(A):
-    A = np.asarray(A, float); k = A.sum(1); T = (A @ A + A) / (np.minimum.outer(k, k) + 1 - A); np.fill_diagonal(T, 1.0)
-    return T
+def top_features(X, y, k):
+    """The k columns that differ most between the classes (one-way ANOVA F)."""
+    return np.argsort(-stats.f_oneway(*[X[y == c] for c in np.unique(y)]).statistic)[:k]
 
 
-@P.task(3, "A module's eigengene. `X` holds the genes of one module (genes × samples). Standardise every gene (mean 0, standard deviation 1), take the first right singular vector (one value per sample), "
-           "and flip its sign if needed so that it correlates positively with the mean of the standardised genes. Return it.",
-        "Z = (X − mean) / std by row; Vt[0] from np.linalg.svd(Z, full_matrices=False); if np.corrcoef(v, Z.mean(0))[0, 1] < 0: v = −v.", cases(lambda X: eigengene(X), lambda: [(_matrix(0, 12, 40, 1),), (-_matrix(1, 6, 15, 1),), (_matrix(2, 3, 9, 1) * 100 + 5,)], label=lambda a: f"{a[0].shape[0]} genes × {a[0].shape[1]} samples"))
-def eigengene(X):
-    X = np.asarray(X, float); Z = (X - X.mean(1, keepdims=True)) / X.std(1, keepdims=True); v = np.linalg.svd(Z, full_matrices=False)[2][0]
-    return -v if np.corrcoef(v, Z.mean(0))[0, 1] < 0 else v
+def _cv(fn):
+    (blocks, subtype), _ = omics.load_breast_tcga(); X = np.hstack([((v - v.mean()) / v.std()).to_numpy() for v in blocks.values()]); y = subtype.to_numpy()
+    real = float(fn(X, y, 20, 5, np.random.default_rng(0)))
+    fake = float(np.mean([fn(X, np.random.default_rng(s).permutation(y), 20, 5, np.random.default_rng(s)) for s in range(6)]))
+    if fake > 0.42: return 0.0, f"With shuffled labels your estimate is {fake:.0%}, where guessing gives about 36%. Information is leaking: choose the features inside each fold, from the training samples only."
+    return (1.0 if real >= 0.85 else 0.5 if real >= 0.7 else 0.0), f"Real labels {real:.0%} (full marks from 85%), shuffled labels {fake:.0%} (guessing: about 36%)."
+
+
+@P.task(5, "Estimate by cross-validation how well subtypes can be predicted. Shuffle the samples with rng.permutation, split them into `folds` parts, and for each part: "
+           "choose the `k` best features with top_features, classify the held-out samples with nearest_centroid (both in seqlab.projects.p44), and count the correct ones. Return the overall accuracy.",
+        "The whole point is where top_features is called: on the training samples of the fold, never on all samples. The grader shuffles the labels and expects chance.", _cv)
+def cross_validate(X, y, k, folds, rng):
+    order = rng.permutation(len(y)); right = 0
+    for f in range(folds):
+        test = order[f::folds]; train = np.setdiff1d(order, test)
+        chosen = top_features(X[train], y[train], k)                                  # chosen without looking at the test samples
+        right += (nearest_centroid(X[train][:, chosen], y[train], X[test][:, chosen]) == y[test]).sum()
+    return right / len(y)
+
+
+def _anova_cases():
+    genes, lipids, meta = omics.load_nutrimouse()
+    return [(genes[g].to_numpy(), meta.genotype.to_numpy(), meta.diet.to_numpy()) for g in ("CYP4A10", "PMDCI", "ACAT1", "CYP3A11")] + [(lipids["C22.6n.3"].to_numpy(), meta.genotype.to_numpy(), meta.diet.to_numpy())]
+
+
+@P.task(5, "Two-way analysis of variance for a balanced design. Given values `y` and two factors `a` and `b` (arrays of labels), return three p-values: for a, for b, and for their interaction. "
+           "The sums of squares are: between the levels of a, between the levels of b, between the a×b cells minus those two (the interaction), and within cells (the error).",
+        "Every mean square is a sum of squares over its degrees of freedom: levels − 1 for a main effect, their product for the interaction, n − cells for the error. Each F is a mean square over the error mean square.",
+        cases(lambda *a: two_way_anova(*a), _anova_cases, same=lambda a, b: close(np.log10(np.asarray(a, float)), np.log10(np.asarray(b, float)), 1e-3), label=lambda a: "a gene in 40 mice"))
+def two_way_anova(y, a, b):
+    d = pd.DataFrame(dict(y=y, a=a, b=b)); grand = d.y.mean()
+    ss_a = sum(len(g) * (g.y.mean() - grand) ** 2 for _, g in d.groupby("a"))
+    ss_b = sum(len(g) * (g.y.mean() - grand) ** 2 for _, g in d.groupby("b"))
+    cell = d.groupby(["a", "b"]).y.transform("mean")
+    ss_ab = ((cell - grand) ** 2).sum() - ss_a - ss_b
+    ss_error = ((d.y - cell) ** 2).sum()
+    df_a, df_b = d.a.nunique() - 1, d.b.nunique() - 1; df_error = len(d) - d.a.nunique() * d.b.nunique()
+    p = lambda ss, df: float(stats.f.sf(ss / df / (ss_error / df_error), df, df_error))
+    return p(ss_a, df_a), p(ss_b, df_b), p(ss_ab, df_a * df_b)

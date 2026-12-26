@@ -1,112 +1,133 @@
-"""P31: what is in each spot? Deconvolution of spatial transcriptomics with a single-cell reference."""
+"""P31: RNA and protein in the same cells, and two runs that must be made comparable."""
 import numpy as np
-from scipy import optimize
 from sklearn.neighbors import NearestNeighbors
 
 from .. import data
 from .core import cases, project, threshold
 
-P = project("P31", "What is in each spot?",
-            "A spatial bead captures RNA from whatever lay on it, often parts of two cells. With a single-cell reference, estimate the mixture of cell types on each bead: "
-            "build the reference profiles, fit the mixture by least squares and by a Poisson model, and measure how well neighbouring beads agree.", "31_spatial_deconvolution")
+P = project("P31", "Proteins on the cell surface, and two batches",
+            "CITE-seq counts antibody tags next to RNA in every cell. Normalise the tags, then use the proteins as labels that do not depend on RNA to judge how well two sequencing runs "
+            "have been merged: measure the mixing of the runs and the purity of the cell types, find mutual nearest neighbours, and correct one run onto the other.", "31_cite_seq_integration")
+
+MARKERS = ["CD3E", "CD4", "CD8A", "CD19", "MS4A1", "CD14", "FCGR3A", "NCAM1", "LYZ", "NKG7", "IL7R", "CCR7"]
+RNA_OF = {"CD3": "CD3E", "CD4": "CD4", "CD8a": "CD8A", "CD14": "CD14", "CD16": "FCGR3A", "CD19": "CD19", "CD56": "NCAM1", "CD127": "IL7R", "CD25": "IL2RA", "PD-1": "PDCD1", "TIGIT": "TIGIT"}
 
 
-def load_spatial(per_type=120):
-    """Slide-seq beads of a mouse brain section and a single-cell reference of the hippocampus. The section is cerebellum, as its marker genes show: the reference is from the wrong region,
-    which notebook 31 uses on purpose. Returns a dictionary: `beads` (beads × genes counts), `xy` (positions in micrometres), `cells` (reference cells × genes counts), `types` (cell type of each
-    reference cell), `genes` (only genes that mark a reference type: the `per_type` best for each); and for every gene the two data sets share, `all_genes`, `bead_level` (counts per 10,000 over all beads)
-    and `reference_level` (the highest mean per 10,000 in any reference type). Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / "spatial" / f"beads_and_reference_{per_type}.npz"
+def load_cite(n_genes=2000):
+    """Two 10x runs of blood cells with antibody tags (5k and 10k cells). Returns a dictionary: `rna` (cells × genes counts, the most variable shared genes plus marker genes),
+    `genes`, `protein` (cells × 14 counts, the antibodies both runs used), `proteins`, `batch` (0 or 1) and `total` (RNA counts per cell, all genes). Built once and kept next to the downloads."""
+    cache = data.DATA_DIR / "cite" / f"combined_{n_genes}.npz"
     if cache.exists():
         z = np.load(cache, allow_pickle=False); return {k: z[k] for k in z.files}
     import warnings
     import anndata as ad
-    warnings.simplefilter("ignore"); sp = ad.read_h5ad(data.fetch("slideseq_cerebellum")); ref = ad.read_h5ad(data.fetch("hippocampus_reference"))
-    ref = ref[ref.obs.liger_ident_coarse != "Choroid"]                              # 44 cells only
-    genes = np.array(sorted(set(sp.var_names) & set(ref.var_names))); R = ref[:, genes].X.tocsr(); types = ref.obs.liger_ident_coarse.astype(str).to_numpy().astype(str)
-    norm = R.multiply(1e4 / np.asarray(ref.X.sum(1))).tocsr(); names = np.unique(types); mean = np.array([np.asarray(norm[types == t].mean(0)).ravel() for t in names])
-    keep = np.zeros(len(genes), bool); seen = np.asarray(sp[:, genes].X.sum(0)).ravel() >= 20                                   # the gene must be seen on the beads at all
-    for k in range(len(names)):
-        score = np.log((mean[k] + 0.05) / (np.delete(mean, k, 0).max(0) + 0.05)); score[~seen | (mean[k] < 0.3)] = -np.inf; keep[np.argsort(-score)[:per_type]] = True
-    xy = np.asarray(sp.obsm["spatial"], float); xy = (xy - xy.min(0)) * 0.65                                                     # pixels to micrometres
-    bead_total = np.asarray(sp[:, genes].X.sum(0)).ravel()
-    out = dict(all_genes=genes.astype(str), bead_level=(bead_total / bead_total.sum() * 1e4).astype(np.float32), reference_level=mean.max(0).astype(np.float32), beads=sp[:, genes[keep]].X.toarray().astype(np.int16), xy=xy.astype(np.float32), cells=R[:, keep].toarray().astype(np.int16), types=np.asarray(types, dtype=str), genes=genes[keep].astype(str))
+    warnings.simplefilter("ignore"); runs = [ad.read_h5ad(data.fetch(n)) for n in ("cite_pbmc5k", "cite_pbmc10k")]
+    names = [[p.replace("_TotalSeqB", "") for p in r.uns["protein_names"]] for r in runs]; proteins = [p for p in names[1] if p in names[0]]
+    genes = np.array(sorted(set(runs[0].var_names) & set(runs[1].var_names))); X = [np.asarray(r[:, genes].X, dtype=np.float32) for r in runs]; total = np.concatenate([np.asarray(r.X).sum(1) for r in runs])
+    logs = [np.log1p(x / x.sum(1, keepdims=True) * 1e4) for x in X]; variance = np.mean([l.var(0) / (l.mean(0) + 0.1) for l in logs], axis=0)
+    keep = np.zeros(len(genes), bool); keep[np.argsort(-variance)[:n_genes]] = True; keep |= np.isin(genes, MARKERS + list(RNA_OF.values()))
+    out = dict(rna=np.vstack([x[:, keep] for x in X]).astype(np.int32), genes=genes[keep].astype(str), proteins=np.array(proteins),
+               protein=np.vstack([np.asarray(r.obsm["protein_expression"])[:, [n.index(p) for p in proteins]] for r, n in zip(runs, names)]).astype(np.int32),
+               batch=np.repeat([0, 1], [len(x) for x in X]), total=total.astype(np.float32))
     np.savez_compressed(cache, **out); return out
 
 
-def mixtures(cells, types, profiles_of, n=300, depth=60, seed=0):
-    """Beads of known composition, made from real reference cells: each is one cell, or two cells of different types in random proportion, thinned to about `depth` counts.
-    Returns (counts, true weights: beads × types in the order of np.unique(types))."""
-    r = np.random.default_rng(seed); names = np.unique(types); Y = np.zeros((n, cells.shape[1]), int); W = np.zeros((n, len(names)))
-    for b in range(n):
-        ks = r.choice(len(names), 2, replace=False) if b % 2 else r.choice(len(names), 1); share = [1.0] if len(ks) == 1 else [(s := r.uniform(0.2, 0.8)), 1 - s]
-        for k, s in zip(ks, share):
-            c = cells[r.choice(np.flatnonzero(types == names[k]))].astype(float); Y[b] += r.binomial(c.astype(int), min(1.0, s * depth / max(c.sum(), 1))); W[b, k] += s
-    return Y, W
+def otsu(values, bins=100):
+    """The threshold that best splits values into a low and a high group (largest variance between the groups)."""
+    h, edges = np.histogram(values, bins); mid = (edges[:-1] + edges[1:]) / 2; w = np.cumsum(h) / h.sum(); m = np.cumsum(h * mid) / h.sum()
+    with np.errstate(divide="ignore", invalid="ignore"): between = (m[-1] * w - m) ** 2 / (w * (1 - w))
+    return float(mid[np.nanargmax(between[:-1])])
 
 
-def _toy(seed=0, k=3, g=12, n=40):
-    r = np.random.default_rng(seed); types = np.array(["a", "b", "c"])[r.integers(0, k, n)]; base = r.gamma(1, 2, (k, g)); return r.poisson(base[np.unique(types, return_inverse=True)[1]] * 5), types
+def gate(clr_values, proteins, batch):
+    """Cell types from surface proteins, as in flow cytometry: each protein is called present above a threshold found separately in each run. Returns one label per cell."""
+    on = {}
+    for j, p in enumerate(proteins):
+        on[p] = np.zeros(len(clr_values), bool)
+        for b in np.unique(batch): on[p][batch == b] = clr_values[batch == b, j] > otsu(clr_values[batch == b, j])
+    label = np.full(len(clr_values), "other", dtype=object); t = on["CD3"]
+    label[t & on["CD4"] & ~on["CD8a"]] = "CD4 T"; label[t & on["CD8a"] & ~on["CD4"]] = "CD8 T"; label[~t & on["CD19"] & ~on["CD14"]] = "B"
+    label[~t & on["CD14"] & ~on["CD19"]] = "CD14 monocyte"; label[~t & ~on["CD19"] & ~on["CD14"] & (on["CD56"] | on["CD16"])] = "NK or CD16 monocyte"
+    return label.astype(str)
 
 
-def _profile_cases():
-    d = load_spatial(); return [_toy(0), _toy(1, n=9), (d["cells"][::10], d["types"][::10])]
+def embed(rna, components=20, batch=None):
+    """Normalise, log, scale every gene, and project on the first principal components. With `batch`, every gene is centred and scaled within each run first (the simplest batch correction)."""
+    L = np.log1p(rna / rna.sum(1, keepdims=True) * 1e4)
+    if batch is None: Z = (L - L.mean(0)) / (L.std(0) + 1e-9)
+    else:
+        Z = np.empty_like(L)
+        for b in np.unique(batch): Z[batch == b] = (L[batch == b] - L[batch == b].mean(0)) / (L[batch == b].std(0) + 1e-9)
+    u, s, vt = np.linalg.svd(Z, full_matrices=False); return u[:, :components] * s[:components]
 
 
-@P.task(3, "Reference profiles. `counts` is cells × genes and `types` the cell type of each cell. For each type, in the order of np.unique(types): divide every cell by its total count, average over the cells of the type, and scale the result to sum to 1. "
-           "Return the types × genes array. (A cell with no counts contributes zeros.)",
-        "Normalise the cells first, then average: a few large cells should not decide the profile.", cases(lambda *a: type_profiles(*a), _profile_cases, label=lambda a: f"{a[0].shape[0]} cells, {a[0].shape[1]} genes"))
-def type_profiles(counts, types):
-    share = counts / np.maximum(counts.sum(1, keepdims=True), 1); mean = np.array([share[types == t].mean(0) for t in np.unique(types)])
-    return mean / mean.sum(1, keepdims=True)
+def _counts(seed, n=40, m=6): return np.random.default_rng(seed).poisson(np.random.default_rng(seed).uniform(0.5, 300, m), (n, m))
 
 
-def _fit_cases():
-    d = load_spatial(); M = type_profiles(d["cells"], d["types"]); Y, _ = mixtures(d["cells"], d["types"], M, 6, 60, 1); r = np.random.default_rng(0); m = r.dirichlet(np.ones(8), 3)
-    return [(np.array([10.0, 0, 10, 0]), np.array([[0.5, 0, 0.5, 0], [0, 0.5, 0, 0.5]])), (r.poisson(100 * (0.7 * m[0] + 0.3 * m[2])).astype(float), m)] + [(Y[i].astype(float), M) for i in range(6)]
+@P.task(3, "Centred log-ratio: for a cells × proteins array of counts, take log(count + 1) and subtract, in every cell, the mean of that cell's values over the proteins. Return the array.",
+        "np.log1p, then subtract the row means (keepdims=True).", cases(lambda c: clr(c), lambda: [(_counts(0),), (np.array([[0, 0, 0]]),), (load_cite()["protein"][:500],)], label=lambda a: f"{a[0].shape[0]} cells, {a[0].shape[1]} proteins"))
+def clr(counts):
+    L = np.log1p(counts); return L - L.mean(1, keepdims=True)
 
 
-@P.task(4, "Least squares. `y` holds one bead's counts and `profiles` the types × genes reference. Find weights w ≥ 0 that minimise the squared difference between y / sum(y) and w @ profiles. Return w scaled to sum to 1 (all zeros if nothing fits).",
-        "scipy.optimize.nnls(profiles.T, y / y.sum()).", cases(lambda *a: nnls_weights(*a), _fit_cases, same=lambda a, b: np.allclose(a, b, atol=1e-4), label=lambda a: f"{int(a[0].sum())} counts, {len(a[1])} types"))
-def nnls_weights(y, profiles):
-    w = optimize.nnls(profiles.T, y / max(y.sum(), 1))[0]; return w / w.sum() if w.sum() > 0 else w
+def _points(seed, n=300, shift=0.0):
+    r = np.random.default_rng(seed); kind = r.integers(0, 3, n); E = r.normal(0, 1, (n, 5)) + 5 * np.eye(3, 5)[kind]; batch = r.integers(0, 2, n); E[batch == 1] += shift; return E, batch, kind
 
 
-def _poisson_error(fn):
-    d = load_spatial(); M = type_profiles(d["cells"], d["types"]); Y, W = mixtures(d["cells"], d["types"], M, 200, 60, 5); got = np.array([fn(y.astype(float), M.copy()) for y in Y])
-    if got.shape != W.shape or (got < -1e-9).any() or not np.allclose(got.sum(1), 1, atol=1e-6): raise ValueError("Return one weight per cell type, none negative, summing to 1.")
-    return float(np.abs(got - W).sum(1).mean() / 2)
+def _mixing_cases():
+    d = load_cite(); E = embed(d["rna"][::4]); out = [(*_points(0)[:2], 10), (*_points(1, shift=3.0)[:2], 10), (*_points(2, 80, 100.0)[:2], 5), (E, d["batch"][::4], 30)]; return out
 
 
-@P.task(7, "A Poisson model. Each count on the bead is drawn from the mixture w @ profiles. Find the weights that maximise the likelihood, by expectation-maximisation: start with equal weights; repeat 200 times: "
-           "for every gene, share its counts among the types in proportion to w[k] · profiles[k, gene]; the new w[k] is the share of all counts given to type k. Return w. "
-           "Graded on 200 beads of known content made from real cells at 60 counts each: the average share of a bead assigned to the wrong types must be below 0.27 (least squares gets about 0.39).",
-        "This is the algorithm of notebook 17 (reads shared between transcripts). Vectorised: w ← w · (profiles @ (y / (w @ profiles))) / y.sum(), with a tiny number added to the denominator.",
-        threshold(_poisson_error, 0.27, 0.33, text="{:.3f} of each bead misassigned", better="lower"))
-def poisson_weights(y, profiles):
-    w = np.full(len(profiles), 1 / len(profiles)); total = max(y.sum(), 1)
-    for _ in range(200): w = w * (profiles @ (y / (w @ profiles + 1e-12))) / total
-    return w / w.sum()
+@P.task(5, "How well are two runs mixed? For every cell find its `k` nearest neighbours in the embedding `E` (not counting itself) and the share of them that come from the other run. "
+           "Divide by the share you would expect if the runs were perfectly mixed: (number of cells of the other run) / (number of cells − 1). Return the mean over all cells: 1 is perfect mixing, 0 is complete separation.",
+        "sklearn.neighbors.NearestNeighbors with k + 1 neighbours; drop the first column (the cell itself).", cases(lambda *a: mixing(*a), _mixing_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
+def mixing(E, batch, k=30):
+    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; other = (batch[idx] != batch[:, None]).mean(1)
+    expected = np.array([(batch != b).sum() for b in batch]) / (len(batch) - 1); return float((other / expected).mean())
 
 
-def _agree_cases():
-    r = np.random.default_rng(0); xy = r.uniform(0, 10, (300, 2)); lab = (xy[:, 0] > 5).astype(int); d = load_spatial()
-    return [(xy, lab, 6), (xy, r.permutation(lab), 6), (d["xy"][::20], (d["beads"][::20].sum(1) > 40).astype(int), 10)]
+def _purity_cases():
+    out = []
+    for seed, shift in ((0, 0.0), (1, 3.0)): E, batch, kind = _points(seed, shift=shift); lab = np.array(["a", "b", "other"])[kind]; out.append((E, lab, 10))
+    d = load_cite(); out.append((embed(d["rna"][::4]), gate(clr(d["protein"]), d["proteins"], d["batch"])[::4], 30)); return out
 
 
-@P.task(3, "Spatial coherence. `xy` holds bead positions and `labels` one label per bead. Return the average, over beads, of the share of a bead's `k` nearest neighbours (not counting itself) that carry the same label.",
-        "sklearn.neighbors.NearestNeighbors with k + 1 neighbours; drop the first column.", cases(lambda *a: neighbour_agreement(*a), _agree_cases, label=lambda a: f"{len(a[0])} beads, k = {a[2]}"))
-def neighbour_agreement(xy, labels, k=6):
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(xy).kneighbors(xy)[1][:, 1:]; return float((labels[idx] == labels[:, None]).mean())
+@P.task(4, "Are the cell types still apart? `labels` holds a cell type per cell, or 'other' for cells without one. For every cell that has a type, compute the share of its `k` nearest neighbours (among all cells, not counting itself) that have the same type. Return the mean.",
+        "The same neighbour search; average only over the rows whose label is not 'other'.", cases(lambda *a: purity(*a), _purity_cases, label=lambda a: f"{len(a[0])} cells, k = {a[2]}"))
+def purity(E, labels, k=30):
+    idx = NearestNeighbors(n_neighbors=k + 1).fit(E).kneighbors(E)[1][:, 1:]; known = labels != "other"
+    return float((labels[idx[known]] == labels[known, None]).mean())
 
 
-def fit_all(Y, profiles, iterations=200):
-    """The Poisson fit of `poisson_weights` for many beads at once (rows of Y)."""
-    Y = np.asarray(Y, float); W = np.full((len(Y), len(profiles)), 1 / len(profiles)); total = np.maximum(Y.sum(1, keepdims=True), 1)
-    for _ in range(iterations): W = W * ((Y / (W @ profiles + 1e-12)) @ profiles.T) / total
-    return W / W.sum(1, keepdims=True)
+def _pair_cases():
+    r = np.random.default_rng(0); A = r.normal(0, 1, (60, 3)); B = r.normal(0.5, 1, (80, 3)); d = load_cite(); E = embed(d["rna"][::8]); b = d["batch"][::8]
+    return [(np.array([[0.0], [1.0], [10.0]]), np.array([[0.2], [9.0], [20.0]]), 1), (A, B, 3), (A, B, 10), (E[b == 0], E[b == 1], 20)]
 
 
-def neighbour_correlation(xy, values, k=6):
-    """Correlation between a bead's value and the mean value of its k nearest neighbours: near 0 for values scattered at random, high for values that form regions."""
-    idx = NearestNeighbors(n_neighbors=k + 1).fit(xy).kneighbors(xy)[1][:, 1:]; return float(np.corrcoef(values, values[idx].mean(1))[0, 1])
+@P.task(5, "Mutual nearest neighbours: return the list of pairs (i, j), sorted, such that row j of `B` is among the `k` nearest rows of B to row i of `A`, and row i of A is among the k nearest rows of A to row j of B.",
+        "Two neighbour searches, one in each direction; keep the pairs found in both. A set of tuples makes the intersection one line.",
+        cases(lambda *a: mutual_neighbours(*a), _pair_cases, same=lambda a, b: sorted(map(tuple, a)) == sorted(map(tuple, b)), label=lambda a: f"{len(a[0])} and {len(a[1])} cells, k = {a[2]}"))
+def mutual_neighbours(A, B, k=20):
+    a_to_b = NearestNeighbors(n_neighbors=min(k, len(B))).fit(B).kneighbors(A)[1]; b_to_a = NearestNeighbors(n_neighbors=min(k, len(A))).fit(A).kneighbors(B)[1]
+    forward = {(i, int(j)) for i, row in enumerate(a_to_b) for j in row}; return sorted((int(i), j) for j, row in enumerate(b_to_a) for i in row if (int(i), j) in forward)
+
+
+def _correction_quality(fn):
+    d = load_cite(); sub = slice(None, None, 3); E = embed(d["rna"][sub]); batch = d["batch"][sub]; labels = gate(clr(d["protein"]), d["proteins"], d["batch"])[sub]
+    A, B = E[batch == 0], E[batch == 1]; new = np.asarray(fn(A.copy(), B.copy(), 20))
+    if new.shape != B.shape: raise ValueError("Return the corrected copy of B, with the same shape.")
+    merged = E.copy(); merged[batch == 1] = new; before, after = purity(E, labels), purity(merged, labels); gain = mixing(merged, batch) - mixing(E, batch)
+    return gain if after >= before - 0.02 else 0.0
+
+
+@P.task(7, "Correct run `B` onto run `A` (both are cells × components, in the same space). For every mutual-nearest-neighbour pair (i, j) the vector A[i] − B[j] says how B is displaced near cell j. "
+           "Move every cell of B by a weighted average of these vectors, with weights exp(−d² / (2·sigma²)), d being the distance from the cell to B[j]; take sigma as the median distance from a cell of B to its `k`-th nearest neighbour in B. "
+           "Return the corrected B. Graded on the two real runs: mixing must rise by at least 0.25 while the purity of the protein-defined cell types does not fall by more than 0.02.",
+        "Only the cells of B that occur in a pair carry a vector; average the vectors of each such cell first. The weights form a (cells of B) × (paired cells) matrix: normalise its rows.",
+        threshold(_correction_quality, 0.25, 0.12, text="mixing rose by {:.2f}"))
+def mnn_correct(A, B, k=20):
+    pairs = np.array(mutual_neighbours(A, B, k)); anchors = np.unique(pairs[:, 1])
+    vectors = np.array([(A[pairs[pairs[:, 1] == j, 0]] - B[j]).mean(0) for j in anchors])
+    sigma = np.median(NearestNeighbors(n_neighbors=k + 1).fit(B).kneighbors(B)[0][:, -1])
+    d2 = ((B[:, None, :] - B[anchors][None]) ** 2).sum(2); w = np.exp(-(d2 - d2.min(1, keepdims=True)) / (2 * sigma ** 2))
+    return B + (w / w.sum(1, keepdims=True)) @ vectors

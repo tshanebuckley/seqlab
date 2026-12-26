@@ -1,186 +1,117 @@
-"""P38: protein structures: reading coordinates, contact maps, backbone dihedrals, superposition, and two measures of motion."""
+"""P38: from peptides to proteins."""
+from collections import defaultdict
+
 import numpy as np
 import pandas as pd
 
 from .. import data
-from .core import cases, close, project
+from .core import cases, project
 
-P = project("P38", "Reading a protein structure",
-            "Ubiquitin solved twice, by X-ray crystallography at 1.8 A and by NMR as fifteen models, and the HIV capsid C-terminal domain for contrast. "
-            "Parse the coordinates, build a contact map, compute backbone dihedrals and assign secondary structure from them, superpose structures with the Kabsch algorithm, and compare crystal B-factors with the spread of the NMR models.",
-            "38_protein_structures")
+P = project("P38", "Which proteins were in the sample?",
+            "A mass spectrometer identifies peptides, and many peptides occur in more than one protein. Count the peptides that are unique to each protein, group the proteins that cannot be told apart, "
+            "find a smallest set of proteins that explains every peptide, see how the error rate grows from peptides to proteins, and summarise peptide ratios into a protein ratio.", "38_protein_inference")
 
-SOFT = dict(same=lambda a, b: close(a, b, 0.01))
-AA3 = {"ALA": "A", "ARG": "R", "ASN": "N", "ASP": "D", "CYS": "C", "GLN": "Q", "GLU": "E", "GLY": "G", "HIS": "H", "ILE": "I",
-       "LEU": "L", "LYS": "K", "MET": "M", "PHE": "F", "PRO": "P", "SER": "S", "THR": "T", "TRP": "W", "TYR": "Y", "VAL": "V"}
+TRUE_LOG2_RATIO = float(np.log2(0.74 / 0.25))          # the spiked human proteins: 0.74 against 0.25 fmol per microlitre
 
 
-def pdb_text(name):
-    """The raw text of one structure file: 'ubiquitin_xray', 'ubiquitin_nmr' or 'hiv_capsid_ctd'."""
-    return data.fetch(name).read_text()
-
-
-FRAME = dict(same=lambda a, b: close(a.to_dict("list"), b.to_dict("list"), 0.01))
-
-
-def _snippet(name, lines):
-    return "\n".join(pdb_text(name).splitlines()[:lines])
-
-
-@P.task(4, "Read the atoms out of a PDB file. The format is fixed-width, not delimited, so the fields are cut by column position (1-based, inclusive): 13-16 the atom name, 17 the alternate-location letter, 18-20 the residue name, "
-           "22 the chain, 23-26 the residue number, 31-38, 39-46 and 47-54 the three coordinates, 55-60 the occupancy, 61-66 the B-factor and 77-78 the element. Lines beginning ATOM or HETATM are atoms; a line beginning MODEL starts a new model, "
-           "numbered in columns 11-14. Return a DataFrame with the columns model, record, name, altloc, resname, chain, resseq, x, y, z, occupancy, bfactor, element, with the numbers as numbers and the text stripped of spaces.",
-        "line[12:16].strip() is the atom name: Python slices are 0-based and exclude the end, so column 13 to 16 is [12:16].",
-        cases(lambda t: parse_pdb(t), lambda: [(_snippet("ubiquitin_xray", 400),), (_snippet("hiv_capsid_ctd", 300),), (_snippet("ubiquitin_nmr", 200),)],
-              label=lambda a: f"{len(a[0].splitlines())} lines of a PDB file", **FRAME))
-def parse_pdb(text):
-    """Every atom in a PDB file, as a table. The format is fixed-width, not delimited: columns 13-16 hold the atom name, 17 the alternate-location letter,
-    18-20 the residue name, 22 the chain, 23-26 the residue number, 31-54 the three coordinates, 55-60 occupancy and 61-66 the B-factor (1-based, inclusive).
-    Returns a DataFrame with model, record, name, altloc, resname, chain, resseq, x, y, z, occupancy, bfactor, element."""
-    rows = []; model = 1
-    for line in text.splitlines():
-        if line.startswith("MODEL"): model = int(line[10:14])
-        elif line.startswith(("ATOM  ", "HETATM")):
-            rows.append((model, line[:6].strip(), line[12:16].strip(), line[16].strip(), line[17:20].strip(), line[21].strip(), int(line[22:26]),
-                         float(line[30:38]), float(line[38:46]), float(line[46:54]), float(line[54:60] or 1), float(line[60:66] or 0), line[76:78].strip()))
-    return pd.DataFrame(rows, columns=["model", "record", "name", "altloc", "resname", "chain", "resseq", "x", "y", "z", "occupancy", "bfactor", "element"])
-
-
-def protein_atoms(atoms, model=1, chain=None):
-    """The protein atoms of one model: drops waters and other heteroatoms, and keeps the first alternate location of any atom with more than one."""
-    d = atoms[(atoms.model == model) & (atoms.record == "ATOM") & (atoms.resname.isin(AA3))]
-    if chain is not None: d = d[d.chain == chain]
-    return d[d.altloc.isin(["", "A"])].reset_index(drop=True)
-
-
-def ca_coords(atoms, model=1, chain=None):
-    """The alpha-carbon coordinates of one model, as (n, 3), with the residue numbers."""
-    d = protein_atoms(atoms, model, chain); d = d[d.name == "CA"].drop_duplicates("resseq")
-    return d[["x", "y", "z"]].to_numpy(float), d.resseq.to_numpy()
-
-
-def sequence(atoms, model=1, chain=None):
-    """The one-letter sequence of the residues that have coordinates."""
-    d = protein_atoms(atoms, model, chain)[["resseq", "resname"]].drop_duplicates("resseq")
-    return "".join(AA3[r] for r in d.resname)
-
-
-def helix_sheet(text):
-    """Where the depositors said the helices and strands are. Returns {resseq: 'H' or 'E'} from the file's own HELIX and SHEET records."""
-    out = {}
-    for line in text.splitlines():
-        if line.startswith("HELIX "): out |= {i: "H" for i in range(int(line[21:25]), int(line[33:37]) + 1)}
-        elif line.startswith("SHEET "): out |= {i: "E" for i in range(int(line[22:26]), int(line[33:37]) + 1)}
+def load_peptides():
+    """The MaxQuant peptide table of CPTAC study 6 (yeast with 48 spiked human proteins, two concentrations, three runs each). One row per peptide:
+    `proteins` (tuple of every protein that contains it), `razor` (the one protein MaxQuant assigns it to), `decoy`, `contaminant`, `pep` (posterior error probability), `spiked`,
+    and log2 intensities in six columns (A1–A3 low, B1–B3 high; NaN where not measured)."""
+    d = pd.read_csv(data.fetch("cptac_peptides"), sep="\t", low_memory=False); cols = [c for c in d.columns if c.startswith("Intensity ")]
+    out = pd.DataFrame(dict(sequence=d["Sequence"], razor=d["Leading razor protein"], decoy=d["Reverse"].eq("+"), contaminant=d["Potential contaminant"].eq("+"), pep=d["PEP"], groups=d["Protein group IDs"].astype(str)))
+    out["proteins"] = [tuple(sorted(p.split(";"))) if isinstance(p, str) else (r,) for p, r in zip(d["Proteins"], d["Leading razor protein"])]
+    out["spiked"] = out.razor.str.contains("ups", case=False)
+    for c, name in zip(cols, ("A1", "A2", "A3", "B1", "B2", "B3")): out[name] = np.log2(d[c].replace(0, np.nan))
     return out
 
 
-def nmr_models(atoms, name="CA"):
-    """One array of (models, residues, 3) for the named backbone atom across every model of an NMR file, and the residue numbers."""
-    d = atoms[(atoms.record == "ATOM") & (atoms.name == name) & atoms.resname.isin(AA3)]
-    res = np.sort(d[d.model == d.model.min()].resseq.unique())
-    out = [d[(d.model == m) & d.resseq.isin(res)].sort_values("resseq")[["x", "y", "z"]].to_numpy(float) for m in sorted(d.model.unique())]
-    return np.array(out), res
+def mapping(table):
+    """peptide → set of proteins, for the real (not decoy, not contaminant) peptides of a table from load_peptides()."""
+    t = table[~table.decoy & ~table.contaminant]; return {s: set(p) for s, p in zip(t.sequence, t.proteins)}
 
 
-# ------------------------------------------------------------------ geometry
-@P.task(3, "The contact map. Given alpha-carbon coordinates as an (n, 3) array, return a boolean (n, n) matrix that is True where two residues are closer than `cutoff` angstroms, with the diagonal set to False. "
-           "This is the picture of a fold: a helix shows a band beside the diagonal, an antiparallel sheet a stripe at right angles to it.",
-        "Broadcasting: coords[:, None, :] - coords[None, :, :] gives every difference at once.",
-        cases(lambda c, k: contact_map(c, k), lambda: [(ca_coords(parse_pdb(pdb_text("ubiquitin_xray")))[0], 8.0), (ca_coords(parse_pdb(pdb_text("hiv_capsid_ctd")))[0], 10.0),
-                                                       (np.array([[0.0, 0, 0], [3, 0, 0], [9, 0, 0]]), 5.0)], label=lambda a: f"{len(a[0])} residues at {a[1]:g} A"))
-def contact_map(coords, cutoff=8.0):
-    """Which residues are within `cutoff` angstroms of each other. Returns a boolean (n, n) matrix with its diagonal set to False."""
-    c = np.asarray(coords, float); d = np.linalg.norm(c[:, None, :] - c[None, :, :], axis=-1)
-    m = d < cutoff; np.fill_diagonal(m, False); return m
+TOY = {"p1": {"A"}, "p2": {"A", "B"}, "p3": {"B", "C"}, "p4": {"C", "D"}, "p5": {"D"}, "p6": {"E", "F"}, "p7": {"E", "F"}, "p8": {"G"}, "p9": {"G", "H"}}
 
 
-def _tors():
-    r = np.random.default_rng(0); return [tuple(r.normal(size=(4, 3))) for _ in range(3)]
+def _maps():
+    full = mapping(load_peptides()); keys = sorted(full); return [(TOY,), ({"x": {"only"}},), ({k: full[k] for k in keys[::7]},), (full,)]
 
 
-@P.task(4, "The torsion angle about the p1-p2 bond, in degrees, between -180 and 180. Take b0 = p0 - p1, b1 = p2 - p1 and b2 = p3 - p2. Normalise b1, project b0 and b2 onto the plane perpendicular to it, "
-           "and take the signed angle between those projections: atan2 of (b1 x v) . w and v . w. The backbone dihedrals phi and psi are this function applied to four consecutive backbone atoms.",
-        "v = b0 - (b0 . b1) b1 removes the component along the bond.",
-        cases(lambda a, b, c, d: dihedral(a, b, c, d), lambda: [t for t in _tors()] + [(np.array([1.0, 0, 0]), np.zeros(3), np.array([0.0, 1, 0]), np.array([0.0, 1, 1]))],
-              label=lambda a: "four points", **SOFT))
-def dihedral(p0, p1, p2, p3):
-    """The torsion angle about the p1-p2 bond, in degrees, in the range (-180, 180].
-    Build b0 = p0 - p1, b1 = p2 - p1 and b2 = p3 - p2, project b0 and b2 onto the plane perpendicular to b1, and take the signed angle between the projections."""
-    p0, p1, p2, p3 = (np.asarray(p, float) for p in (p0, p1, p2, p3))
-    b0, b1, b2 = p0 - p1, p2 - p1, p3 - p2; b1 = b1 / np.linalg.norm(b1)
-    v = b0 - np.dot(b0, b1) * b1; w = b2 - np.dot(b2, b1) * b1
-    return float(np.degrees(np.arctan2(np.dot(np.cross(b1, v), w), np.dot(v, w))))
+@P.task(3, "`peptides` maps each identified peptide to the set of proteins that contain it. Return a dictionary from every protein that occurs to the number of peptides that map to it alone (0 if it has none).",
+        "One pass over the peptides; initialise every protein at 0.", cases(lambda m: unique_counts(m), _maps, label=lambda a: f"{len(a[0]):,} peptides"))
+def unique_counts(peptides):
+    out = {p: 0 for proteins in peptides.values() for p in proteins}
+    for proteins in peptides.values():
+        if len(proteins) == 1: out[next(iter(proteins))] += 1
+    return out
 
 
-def phi_psi(atoms, model=1, chain=None):
-    """Backbone dihedrals for every residue with the neighbours it needs. Returns a DataFrame with resseq, resname, phi, psi (NaN at the ends)."""
-    d = protein_atoms(atoms, model, chain); d = d[d.name.isin(["N", "CA", "C"])].drop_duplicates(["resseq", "name"])
-    pos = {(r.resseq, r.name): np.array([r.x, r.y, r.z]) for r in d.itertuples()}
-    res = sorted({r for r, _ in pos}); rows = []
-    for i, r in enumerate(res):
-        prev_c = pos.get((res[i - 1], "C")) if i and res[i - 1] == r - 1 else None
-        next_n = pos.get((res[i + 1], "N")) if i + 1 < len(res) and res[i + 1] == r + 1 else None
-        n, ca, c = pos.get((r, "N")), pos.get((r, "CA")), pos.get((r, "C"))
-        have = n is not None and ca is not None and c is not None
-        phi = dihedral(prev_c, n, ca, c) if have and prev_c is not None else np.nan
-        psi = dihedral(n, ca, c, next_n) if have and next_n is not None else np.nan
-        rows.append((r, d[d.resseq == r].resname.iloc[0], phi, psi))
-    return pd.DataFrame(rows, columns=["resseq", "resname", "phi", "psi"])
+@P.task(4, "Two proteins that contain exactly the same identified peptides cannot be told apart. Return the list of protein groups: each group a sorted tuple of the proteins that share one set of peptides, the list sorted. A protein with its own set is a group of one.",
+        "Build protein → frozenset of its peptides, then collect the proteins by that set.",
+        cases(lambda m: protein_groups(m), _maps, same=lambda a, b: sorted(tuple(sorted(g)) for g in a) == sorted(tuple(sorted(g)) for g in b), label=lambda a: f"{len(a[0]):,} peptides"))
+def protein_groups(peptides):
+    has = defaultdict(set)
+    for pep, proteins in peptides.items():
+        for p in proteins: has[p].add(pep)
+    same = defaultdict(list)
+    for p, peps in has.items(): same[frozenset(peps)].append(p)
+    return sorted(tuple(sorted(g)) for g in same.values())
 
 
-def assign_secondary(phi, psi):
-    """A crude secondary-structure call from the backbone dihedrals alone: 'H' in the right-handed helix region (phi -100 to -30, psi -80 to -5),
-    'E' in the extended region (phi -180 to -45, psi 90 to 180 or psi -180 to -170), otherwise '-'. Hydrogen bonds, which real assignment uses, are not looked at."""
-    phi, psi = np.asarray(phi, float), np.asarray(psi, float)
-    helix = (phi > -100) & (phi < -30) & (psi > -80) & (psi < -5)
-    sheet = (phi > -180) & (phi < -45) & (((psi > 90) & (psi <= 180)) | ((psi >= -180) & (psi < -170)))
-    return np.where(helix, "H", np.where(sheet, "E", "-"))
+def _cover_ok(fn):
+    for n, (m,) in enumerate(_maps(), 1):
+        got = list(fn({k: set(v) for k, v in m.items()})); want = parsimonious_set(m); chosen = set(got)
+        missing = [k for k, v in m.items() if not (v & chosen)]
+        if missing: return 0.0, f"Case {n} ({len(m):,} peptides): {len(missing):,} peptides are in none of your {len(chosen):,} proteins, for example {missing[0]}."
+        if len(chosen) > len(want): return 0.0, f"Case {n} ({len(m):,} peptides): your {len(chosen):,} proteins explain every peptide, but {len(want):,} are enough."
+    return 1.0, "Every peptide is explained in all 4 cases, with no more proteins than the greedy answer."
 
 
-# ------------------------------------------------------------------ superposition
-def _pairs():
-    x = ca_coords(parse_pdb(pdb_text("ubiquitin_xray")))[0]; m = nmr_models(parse_pdb(pdb_text("ubiquitin_nmr")))[0]
-    return [(m[0], x), (m[3], m[7]), (x[:20], m[0][:20])]
+@P.task(6, "Parsimony: return a list of proteins, as short as you can make it, such that every peptide is contained in at least one of them. Graded by two properties: every peptide is explained, and your list is no longer than the greedy answer.",
+        "Greedy set cover: repeatedly take the protein that contains the most peptides not yet explained, until none are left. Keep counts up to date rather than recounting everything each round: the real case has 11,000 peptides.",
+        _cover_ok)
+def parsimonious_set(peptides):
+    has = defaultdict(set)
+    for pep, proteins in peptides.items():
+        for p in proteins: has[p].add(pep)
+    left = {p: set(v) for p, v in has.items()}; chosen = []
+    while True:
+        best = max(sorted(left), key=lambda p: len(left[p]), default=None)
+        if best is None or not left[best]: return chosen
+        chosen.append(best); explained = left.pop(best)
+        for pep in explained:
+            for p in peptides[pep]:
+                if p in left: left[p].discard(pep)
 
 
-@P.task(4, "Superposition by the Kabsch algorithm. Return (rotation, rmsd): the 3x3 rotation that best fits `mobile` onto `target`, and the root mean square distance after it. "
-           "Centre both sets on their own mean, form C = mobile_centred^T target_centred, take its singular value decomposition C = U S V^T, and the rotation is V D U^T, "
-           "where D is the identity with its last entry replaced by the sign of det(V U^T), which stops the fit from reflecting the molecule.",
-        "np.linalg.svd returns u, s, vt with vt already transposed.",
-        cases(lambda a, b: kabsch(a, b), _pairs, label=lambda a: f"{len(a[0])} points", **SOFT))
-def kabsch(mobile, target):
-    """The rotation that best fits `mobile` onto `target` after centring both. Returns (rotation, rmsd).
-    Centre both sets, form the covariance matrix C = mobile_centred^T target_centred, take its SVD, and correct the sign so the rotation is proper."""
-    a, b = np.asarray(mobile, float), np.asarray(target, float)
-    ac, bc = a - a.mean(0), b - b.mean(0)
-    u, s, vt = np.linalg.svd(ac.T @ bc)
-    sign = np.sign(np.linalg.det(vt.T @ u.T)); d = np.diag([1.0, 1.0, sign])
-    r = vt.T @ d @ u.T
-    fitted = ac @ r.T
-    return r, float(np.sqrt(((fitted - bc) ** 2).sum() / len(a)))
+def _fdr_cases():
+    t = load_peptides(); r = np.random.default_rng(0); razor = np.array([f"P{i}" for i in r.integers(0, 30, 200)]); dec = np.char.startswith(razor, "P2")
+    return [(razor, dec, 1), (razor, dec, 5), (t.razor.to_numpy(), t.decoy.to_numpy(), 1), (t.razor.to_numpy(), t.decoy.to_numpy(), 2), (t.razor.to_numpy(), t.decoy.to_numpy(), 3)]
 
 
-def superpose(mobile, target):
-    """`mobile` moved onto `target`: centred, rotated by the Kabsch rotation, and shifted to the target's centre."""
-    a, b = np.asarray(mobile, float), np.asarray(target, float); r, _ = kabsch(a, b)
-    return (a - a.mean(0)) @ r.T + b.mean(0)
+@P.task(4, "`razor[i]` is the protein that peptide i is assigned to and `is_decoy[i]` says whether that peptide is a decoy (all peptides of a decoy protein are decoys). Keep the proteins with at least `min_peptides` peptides. "
+           "Return (number of real proteins kept, number of decoy proteins kept, decoys divided by real).",
+        "Count peptides per protein (np.unique with return_counts, or a pandas groupby), then count decoy and real proteins among those that pass.",
+        cases(lambda *a: protein_error_rate(*a), _fdr_cases, label=lambda a: f"{len(a[0]):,} peptides, at least {a[2]} per protein"))
+def protein_error_rate(razor, is_decoy, min_peptides=1):
+    t = pd.DataFrame(dict(razor=razor, decoy=is_decoy)).groupby("razor").agg(n=("decoy", "size"), decoy=("decoy", "first")); t = t[t.n >= min_peptides]
+    real, decoys = int((~t.decoy).sum()), int(t.decoy.sum()); return real, decoys, decoys / real
 
 
-@P.task(3, "Per-residue fluctuation across an ensemble, given as (models, residues, 3). Superpose every model onto the first with `superpose`, then for each residue take the root mean square distance from its own mean position across the models. "
-           "Returns one number per residue, in angstroms.",
-        "After superposing, d = fitted - fitted.mean(0); the answer is sqrt((d ** 2).sum(-1).mean(0)).",
-        cases(lambda m: rmsf(m), lambda: [(nmr_models(parse_pdb(pdb_text("ubiquitin_nmr")))[0],), (nmr_models(parse_pdb(pdb_text("ubiquitin_nmr")))[0][:4, :30],)],
-              label=lambda a: f"{a[0].shape[0]} models of {a[0].shape[1]} residues", **SOFT))
-def rmsf(models):
-    """Per-residue fluctuation across an ensemble of (models, residues, 3): superpose every model onto the first, then take the root mean square distance of each residue from its own mean position."""
-    m = np.asarray(models, float); fitted = np.array([superpose(x, m[0]) for x in m])
-    return np.sqrt(((fitted - fitted.mean(0)) ** 2).sum(-1).mean(0))
+def _ratio_cases():
+    t = load_peptides(); out = [(np.array([[10.0, 10.2, np.nan], [8.0, 8.0, 8.0]]), np.array([[11.0, 11.4, 11.2], [np.nan, np.nan, 9.5]])), (np.array([[np.nan, np.nan, np.nan]]), np.array([[5.0, 5.0, 5.0]]))]
+    for name in ("P02768ups|ALBU_HUMAN_UPS", "sp|P00924|ENO1_YEAST"):
+        rows = t[t.razor == name]
+        if len(rows): out.append((rows[["A1", "A2", "A3"]].to_numpy(), rows[["B1", "B2", "B3"]].to_numpy()))
+    return out
 
 
-@P.task(2, "From a crystallographic B-factor to a displacement. An isotropic B-factor is defined as B = 8 pi^2 <u^2> / 3, where <u^2> is the mean square displacement of the atom in three dimensions. "
-           "Return the implied root mean square displacement in angstroms. A B-factor of 20 corresponds to about 0.87 A.",
-        "One line.",
-        cases(lambda b: bfactor_rmsf(b), lambda: [(np.array([5.0, 20.0, 60.0]),), (np.linspace(0, 100, 11),)], label=lambda a: f"{len(a[0])} B-factors", **SOFT))
-def bfactor_rmsf(bfactor):
-    """The fluctuation a crystallographic B-factor implies, in angstroms: B = 8 pi^2 <u^2> / 3 for an isotropic atom, so rmsf = sqrt(3 B / (8 pi^2))."""
-    return np.sqrt(3.0 * np.asarray(bfactor, float) / (8.0 * np.pi ** 2))
+@P.task(4, "One protein, two conditions. `log_a` and `log_b` are peptides × runs arrays of log2 intensities, NaN where a peptide was not measured. For every peptide measured at least once in each condition, take (mean of its runs in B) − (mean of its runs in A). "
+           "Return the median of these differences, or NaN if no peptide qualifies.",
+        "np.nanmean along the runs (silence the warning for all-NaN rows), then np.nanmedian of the differences.",
+        cases(lambda *a: protein_log_ratio(*a), _ratio_cases, same=lambda a, b: (np.isnan(a) and np.isnan(b)) or bool(np.isclose(a, b, atol=1e-9)), label=lambda a: f"{len(a[0])} peptides"))
+def protein_log_ratio(log_a, log_b):
+    ok = ~np.isnan(log_a).all(1) & ~np.isnan(log_b).all(1)
+    if not ok.any(): return float("nan")
+    return float(np.median(np.nanmean(log_b[ok], axis=1) - np.nanmean(log_a[ok], axis=1)))

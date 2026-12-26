@@ -1,110 +1,117 @@
-"""P33: cell-cell communication from single-cell RNA: ligand-receptor scores, the label-shuffle test, and what that test does and does not show."""
+"""P33: immune repertoires: clonality, sampling depth, sharing between people, and receptors that see the same target."""
+import warnings
+
 import numpy as np
 import pandas as pd
+from scipy.special import gammaln
 
 from .. import data
-from . import p30
-from .core import cases, project, threshold
+from .core import cases, project
 
-P = project("P33", "Scoring who talks to whom",
-            "Blood cells of two donors with cell types set by surface proteins, and a curated table of ligands and receptors. Average expression per cell type, handle receptors made of several subunits, "
-            "score every ligand-receptor pair between every two cell types, and test the scores by shuffling the cell labels.", "33_cell_communication")
-
-TAG_GENE = {"CD4": "CD4", "CD11b": "ITGAM", "CD25": "IL2RA", "CD27": "CD27", "CD28": "CD28", "CD56": "NCAM1", "CD62L": "SELL", "CD80": "CD80", "CD86": "CD86", "CD127": "IL7R", "CD137": "TNFRSF9",
-            "CD197": "CCR7", "CD274": "CD274", "CD278": "ICOS", "PD-1": "PDCD1", "TIGIT": "TIGIT"}
+P = project("P33", "Reading an immune repertoire",
+            "T-cell receptor sequences from twelve people, and receptors of known target from 78 mice. Measure how uneven a repertoire is, correct richness for sequencing depth, "
+            "compare two repertoires, and write the sequence distance behind predicting what a receptor recognises.", "33_immune_repertoires")
 
 
-def load_pairs():
-    """The ligand-receptor pairs of CellPhoneDB v5: one row per interaction with `interaction` (name), `ligand` and `receptor` (each a tuple of gene symbols: one gene, or the subunits of a complex) and `classification`."""
-    I = pd.read_csv(data.fetch("cpdb_interactions")); G = pd.read_csv(data.fetch("cpdb_genes")); X = pd.read_csv(data.fetch("cpdb_complexes"))
-    symbol = G.drop_duplicates("uniprot").set_index("uniprot").hgnc_symbol.to_dict()
-    complexes = {r.complex_name: tuple(symbol.get(u) for u in (r.uniprot_1, r.uniprot_2, r.uniprot_3, r.uniprot_4, r.uniprot_5) if isinstance(u, str)) for r in X.itertuples()}
-    def genes(p): return complexes[p] if p in complexes else (symbol.get(p),)
-    L = I[I.directionality == "Ligand-Receptor"]; out = pd.DataFrame(dict(interaction=L.interactors.to_numpy(), ligand=L.partner_a.map(genes).to_numpy(), receptor=L.partner_b.map(genes).to_numpy(), classification=L.classification.to_numpy()))
-    whole = out.ligand.map(lambda g: all(isinstance(x, str) for x in g)) & out.receptor.map(lambda g: all(isinstance(x, str) for x in g))
-    return out[whole].drop_duplicates("interaction").reset_index(drop=True)
+def load_repertoires():
+    """Twelve T-cell receptor beta repertoires. Returns (repertoires, meta): a dict from sample name to a table with one row per clonotype
+    (`clones` reads, `cdr3_aa`, `cdr3_nt`, `v`, `j`, `insertions`: nucleotides added at the two junctions, NaN where unknown), and one row per sample with `status` (MS or C), `lane`, `age`, `sex`."""
+    import rdata
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore"); d = rdata.read_rda(str(data.fetch("tcr_repertoires")))["immdata"]
+    reps = {}
+    for name, x in d["data"].items():
+        known = (x["VD.ins"] >= 0) & (x["DJ.ins"] >= 0)
+        reps[str(name)] = pd.DataFrame(dict(clones=x["Clones"].astype(int).to_numpy(), cdr3_aa=x["CDR3.aa"].astype(str).to_numpy(), cdr3_nt=x["CDR3.nt"].astype(str).to_numpy(), v=x["V.name"].astype(str).to_numpy(),
+                                            j=x["J.name"].astype(str).to_numpy(), insertions=np.where(known, x["VD.ins"] + x["DJ.ins"], np.nan)))
+    m = d["meta"]; meta = pd.DataFrame(dict(status=m["Status"].astype(str).to_numpy(), lane=m["Lane"].astype(str).to_numpy(), age=m["Age"].to_numpy(), sex=m["Sex"].astype(str).to_numpy()), index=m["Sample"].astype(str).to_numpy())
+    return reps, meta
 
 
-def load_run(name="cite_pbmc10k", pairs=None):
-    """One 10x run of blood cells with antibody tags. Cell types come from the surface proteins (the gates of notebook 30), not from RNA; cells that fit no gate are left out.
-    Returns a dictionary: `E` (cells × genes, log(1 + counts per 10,000) for every gene of the ligand-receptor table that was measured), `genes`, `labels`, `types`,
-    `protein` (cells × antibodies, centred log-ratio), `proteins`, and `tag_rna` (cells × genes raw counts for the genes that also have an antibody)."""
-    import anndata as ad
-    import scipy.sparse as sp
-    pairs = load_pairs() if pairs is None else pairs; a = ad.read_h5ad(data.fetch(name)); X = sp.csr_matrix(a.X); names = pd.Index(a.var_names.astype(str))
-    proteins = np.array([str(x).replace("_TotalSeqB", "") for x in a.uns["protein_names"]]); clr_values = p30.clr(np.asarray(a.obsm["protein_expression"]))
-    labels = p30.gate(clr_values, proteins, np.zeros(a.n_obs, int)); keep = labels != "other"
-    wanted = sorted({g for side in (pairs.ligand, pairs.receptor) for gs in side for g in gs} & set(names)); total = np.asarray(X.sum(1)).ravel()
-    E = np.log1p(X[:, names.get_indexer(wanted)].toarray() / total[:, None] * 1e4)[keep]
-    tagged = [g for t, g in TAG_GENE.items() if t in proteins and g in names]
-    return dict(E=E, genes=np.array(wanted), labels=labels[keep], types=np.array(sorted(set(labels[keep]))), protein=clr_values[keep], proteins=proteins,
-                tag_rna=pd.DataFrame(X[:, names.get_indexer(tagged)].toarray()[keep], columns=tagged))
+def load_epitopes():
+    """Paired receptors of known target (Dash et al. 2017): one row per T cell clone with `subject` (mouse), `epitope`, `count`, `v_a`, `cdr3_a`, `v_b`, `cdr3_b`."""
+    t = pd.read_csv(data.fetch("tcr_epitopes")).dropna(subset=["cdr3_a_aa", "cdr3_b_aa"]).reset_index(drop=True)
+    return t.rename(columns=dict(v_a_gene="v_a", v_b_gene="v_b", cdr3_a_aa="cdr3_a", cdr3_b_aa="cdr3_b"))[["subject", "epitope", "count", "v_a", "cdr3_a", "v_b", "cdr3_b"]]
 
 
-def members(pairs, genes):
-    """Translate the pairs into column indices of the expression matrix. Returns (kept pairs, ligand index lists, receptor index lists) for the pairs whose genes were all measured."""
-    at = {g: i for i, g in enumerate(genes)}; ok = pairs.ligand.map(lambda g: all(x in at for x in g)) & pairs.receptor.map(lambda g: all(x in at for x in g)); kept = pairs[ok].reset_index(drop=True)
-    return kept, [[at[x] for x in g] for g in kept.ligand], [[at[x] for x in g] for g in kept.receptor]
+def edit_distances(seqs):
+    """All pairwise edit distances between the strings in `seqs` (a square integer matrix), computed for the distinct strings with numpy and expanded."""
+    seqs = np.asarray(seqs, dtype=str); uniq, inverse = np.unique(seqs, return_inverse=True); n = len(uniq); width = max(map(len, uniq))
+    codes = np.zeros((n, width), np.int16); length = np.array([len(s) for s in uniq])
+    for i, s in enumerate(uniq): codes[i, :len(s)] = np.frombuffer(s.encode(), np.uint8)
+    steps = np.arange(width + 1); M = np.zeros((n, n), np.int16)
+    for i, s in enumerate(uniq):
+        prev = np.broadcast_to(steps, (n, width + 1)).copy()
+        for k, ch in enumerate(np.frombuffer(s.encode(), np.uint8), 1):
+            cur = np.empty_like(prev); cur[:, 0] = k; cur[:, 1:] = np.minimum(prev[:, 1:] + 1, prev[:, :-1] + (codes != ch))
+            prev = np.minimum.accumulate(cur - steps, axis=1) + steps
+        M[i] = prev[np.arange(n), length]
+    return M[np.ix_(inverse, inverse)].astype(int)
 
 
-def expressed(E, labels, types, lig, rec, share=0.1):
-    """pairs × senders × receivers, True where every ligand subunit is detected in at least `share` of the sender's cells and every receptor subunit in `share` of the receiver's."""
-    F = np.stack([(E[labels == t] > 0).mean(0) for t in types]); return (partner_levels(F, lig).T[:, :, None] >= share) & (partner_levels(F, rec).T[:, None, :] >= share)
+def _counts(seed, n=400, shape=0.4):
+    r = np.random.default_rng(seed); return np.maximum(1, np.round(r.pareto(shape + 1, n) * 3)).astype(int)
 
 
-def _toy(seed, n=120, g=8, k=3):
-    r = np.random.default_rng(seed); labels = np.array(list("abcdef"))[r.integers(0, k, n)]; E = r.gamma(0.6, 1, (n, g)) * (r.random((n, g)) < 0.6); E[labels == "a", 0] += 2; E[labels == "b", 1] += 2
-    return E, labels, np.array(sorted(set(labels)))
+def _real_counts(i): return list(load_repertoires()[0].values())[i].clones.to_numpy()
 
 
-@P.task(3, "`E` is cells × genes, `labels` gives the type of every cell and `types` the order wanted. Return the types × genes array of mean expression per cell type.",
-        "One row per type: E[labels == t].mean(0). np.stack them.", cases(lambda *a: type_means(*a), lambda: [_toy(0), _toy(1, 300, 5, 4), (np.arange(12.0).reshape(4, 3), np.array(["x", "y", "x", "y"]), np.array(["y", "x"]))], label=lambda a: f"{a[0].shape[0]} cells, {len(a[2])} types"))
-def type_means(E, labels, types):
-    return np.stack([E[labels == t].mean(0) for t in types])
+@P.task(3, "The Hill number of order `q` for a vector of clone sizes: with p the sizes divided by their sum, (Σ p^q)^(1/(1−q)). At q = 1 the formula has no value; return its limit, exp(−Σ p·ln p). "
+           "q = 0 gives the number of clones, q = 2 the inverse of the chance that two reads drawn at random come from the same clone.",
+        "Drop clones of size 0 first. Test `q == 1` and branch.",
+        cases(lambda c, q: hill(c, q), lambda: [(_counts(0), 0), (_counts(0), 1), (_counts(0), 2), (np.array([5, 5, 5, 5]), 1), (np.array([97, 1, 1, 1, 0]), 2), (_real_counts(6), 1), (_real_counts(3), 0.5)], label=lambda a: f"{len(a[0])} clones, q = {a[1]}"))
+def hill(counts, q):
+    p = np.asarray(counts, float); p = p[p > 0] / p.sum()
+    return float(np.exp(-(p * np.log(p)).sum())) if q == 1 else float((p ** q).sum() ** (1 / (1 - q)))
 
 
-@P.task(3, "A receptor made of several subunits works only if all are present. `M` is types × genes and `groups` a list of lists of gene indices (one list per ligand or receptor; one index for a single gene). "
-           "Return the types × partners array holding, for each partner, the **smallest** value among its subunits.",
-        "M[:, group].min(1) for each group, stacked as columns.", cases(lambda M, g: partner_levels(M, g), lambda: [(type_means(*_toy(0)), [[0], [1, 2], [3, 4, 5]]), (np.array([[1.0, 5, 0], [2, 2, 2]]), [[0, 1], [2], [0, 1, 2]]), (type_means(*_toy(2)), [[7], [0, 7]])], label=lambda a: f"{len(a[1])} partners"))
-def partner_levels(M, groups):
-    return np.stack([M[:, g].min(1) for g in groups], axis=1)
+@P.task(4, "Rarefaction without simulation. A repertoire has clones of the sizes in `counts` (N reads in total). Return the expected number of distinct clones among `depth` reads drawn without replacement: "
+           "Σ over clones of 1 − C(N − c, depth) / C(N, depth), the chance that a clone of size c is seen at least once.",
+        "Binomial coefficients overflow: work with logs. ln C(n, k) = gammaln(n+1) − gammaln(k+1) − gammaln(n−k+1). When N − c < depth the clone is certain to be seen.",
+        cases(lambda c, d: expected_richness(c, d), lambda: [(_counts(1), 50), (_counts(1), int(_counts(1).sum())), (np.array([3, 1]), 1), (np.array([3, 1]), 2), (_real_counts(0), 1000), (_real_counts(6), 4000)], label=lambda a: f"{int(np.sum(a[0])):,} reads, depth {a[1]:,}"))
+def expected_richness(counts, depth):
+    c = np.asarray(counts, float); c = c[c > 0]; N = c.sum()
+    def log_choose(n, k): return gammaln(n + 1) - gammaln(k + 1) - gammaln(n - k + 1)
+    missed = np.where(N - c >= depth, np.exp(log_choose(np.maximum(N - c, depth), depth) - log_choose(N, depth)), 0.0)
+    return float((1 - missed).sum())
 
 
-@P.task(3, "`ligand` and `receptor` are types × pairs arrays (level of each pair's ligand and receptor in every cell type). Return the pairs × senders × receivers array of scores: the mean of the ligand's level in the sender and the receptor's level in the receiver.",
-        "Broadcasting: (ligand.T[:, :, None] + receptor.T[:, None, :]) / 2.", cases(lambda a, b: scores(a, b), lambda: [(np.random.default_rng(0).random((3, 5)), np.random.default_rng(1).random((3, 5))), (np.array([[1.0], [3.0]]), np.array([[10.0], [20.0]])), (np.random.default_rng(2).random((6, 2)), np.random.default_rng(3).random((6, 2)))], label=lambda a: f"{a[0].shape[1]} pairs, {a[0].shape[0]} types"))
-def scores(ligand, receptor):
-    return (ligand.T[:, :, None] + receptor.T[:, None, :]) / 2
+def _aligned(seed):
+    r = np.random.default_rng(seed); a = _counts(seed, 60); b = np.where(r.random(60) < 0.5, _counts(seed + 9, 60), 0); return a * (r.random(60) < 0.7), b
 
 
-def _planted(seed):
-    r = np.random.default_rng(seed); n, g = 400, 12; labels = np.array(["a", "b", "c", "d"])[r.integers(0, 4, n)]; E = r.gamma(0.5, 1, (n, g)) * (r.random((n, g)) < 0.5)
-    for gene, t in ((0, "a"), (1, "b"), (2, "c"), (3, "c"), (4, "d")): E[labels == t, gene] += 1.5
-    return E, labels, np.array(["a", "b", "c", "d"]), [[0], [2], [5], [6, 7], [8]], [[1], [3, 4], [9], [10], [11]]
+@P.task(3, "The Morisita-Horn overlap of two repertoires. `a` and `b` are the read counts of the same list of clonotypes in two samples (0 where absent). With A and B the two totals, return 2·Σ aᵢbᵢ / ((Σaᵢ²/A² + Σbᵢ²/B²)·A·B). "
+           "It is 1 for identical proportions and 0 with nothing shared, and it is dominated by the large clones.",
+        "One line once A and B are computed. Check: a against itself gives 1.",
+        cases(lambda a, b: morisita_horn(a, b), lambda: [_aligned(0), _aligned(1), (np.array([4, 0, 6]), np.array([40, 0, 60])), (np.array([1, 0]), np.array([0, 1])), (np.array([90, 5, 5]), np.array([5, 5, 90]))], label=lambda a: f"{len(a[0])} clonotypes"))
+def morisita_horn(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float); A, B = a.sum(), b.sum()
+    return float(2 * (a * b).sum() / (((a ** 2).sum() / A ** 2 + (b ** 2).sum() / B ** 2) * A * B))
 
 
-def _agreement(fn):
-    agree = []
-    for seed in range(3):
-        E, labels, types, lig, rec = _planted(seed); want = shuffle_test(E, labels, types, lig, rec, 999, np.random.default_rng(100 + seed))[1]; got = np.asarray(fn(E, labels, types, lig, rec, 299, np.random.default_rng(seed))[1])
-        if got.shape != want.shape: return 0.0
-        clear = (want < 0.02) | (want > 0.12); agree.append(((got < 0.05) == (want < 0.05))[clear].mean())
-    return float(np.mean(agree))
+@P.task(5, "The edit distance between two strings: the smallest number of substitutions, insertions and deletions that turns `a` into `b`. Notebook A05 built the table for alignment; this is the same table with cost 1 for every change.",
+        "Keep one row of the table. The entry for (i, j) is the minimum of: the entry above + 1, the entry to the left + 1, the entry diagonally above + (0 if the letters agree, else 1).",
+        cases(lambda a, b: edit_distance(a, b), [("CASSLGQAYEQYF", "CASSLGQAYEQYF"), ("CASSLGQAYEQYF", "CASSLGGAYEQYF"), ("CASSDFDWGGDAETLYF", "CASSPDRGEVFF"), ("", "CASS"), ("CAVSLDSNYQLIW", "CALGDRATGGNNKLTF"), ("ABC", "CAB")], label=lambda a: f"{a[0] or '(empty)'} → {a[1]}"))
+def edit_distance(a, b):
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        new = [i]
+        for j, y in enumerate(b, 1): new.append(min(row[j] + 1, new[-1] + 1, row[j - 1] + (x != y)))
+        row = new
+    return row[-1]
 
 
-@P.task(7, "The label-shuffle test. Compute the scores of all pairs with the true labels. Then, `n_perm` times, shuffle `labels` over the cells with `rng.permutation`, recompute, and count how often each shuffled score is at least the true one. "
-           "Return (scores, p) with p = (1 + count) / (1 + n_perm), both pairs × senders × receivers. Graded on simulated cells with planted type-specific genes: your calls at p < 0.05 must agree with a long reference run wherever that run is clear.",
-        "Write a helper that goes from labels to scores using your three functions above, call it once with the true labels and n_perm times with shuffled ones.",
-        threshold(_agreement, 0.97, 0.9, text="{:.0%} of clear calls agree with the reference", better="higher"))
-def shuffle_test(E, labels, types, lig, rec, n_perm=200, rng=None):
-    rng = rng or np.random.default_rng(0)
-    def run(lab): M = type_means(E, lab, types); return scores(partner_levels(M, lig), partner_levels(M, rec))
-    S = run(labels); count = np.zeros(S.shape)
-    for _ in range(n_perm): count += run(rng.permutation(labels)) >= S
-    return S, (1 + count) / (1 + n_perm)
+def _nn_cases():
+    r = np.random.default_rng(5); out = []
+    for n, g in ((12, 3), (40, 6), (30, 30)):
+        X = r.integers(0, 6, (n, 4)); D = np.abs(X[:, None] - X[None]).sum(2); out.append((D, r.integers(0, g, n) if g < n else np.arange(n)))
+    return out
 
 
-@P.task(2, "Two analyses each return a boolean array of calls over the same tests. Return their Jaccard index: the number called by both divided by the number called by at least one (0 if neither calls anything).",
-        "(a & b).sum() / (a | b).sum(), guarding the empty case.", cases(lambda a, b: jaccard(a, b), lambda: [(np.random.default_rng(0).random((4, 3, 3)) < 0.4, np.random.default_rng(1).random((4, 3, 3)) < 0.4), (np.array([True, False]), np.array([True, False])), (np.zeros(5, bool), np.zeros(5, bool)), (np.array([True, True, False]), np.array([False, True, True]))], label=lambda a: f"{a[0].size} tests"))
-def jaccard(a, b):
-    a, b = np.asarray(a, bool), np.asarray(b, bool); either = (a | b).sum()
-    return float((a & b).sum() / either) if either else 0.0
+@P.task(4, "Honest nearest neighbours. `D` is a square matrix of distances between receptors and `groups` says which animal each receptor came from. For every receptor return the index of its nearest receptor "
+           "**from a different animal** (the lowest index among ties). Predicting a receptor's target from its nearest neighbour is only a fair test when that neighbour comes from another animal.",
+        "Copy D as floats, set the entries where the two groups are equal to infinity (this also removes the diagonal), and take argmin along each row.",
+        cases(lambda D, g: nearest_outside(D, g), _nn_cases, label=lambda a: f"{len(a[0])} receptors, {len(set(a[1].tolist()))} animals"))
+def nearest_outside(D, groups):
+    D = np.asarray(D, float).copy(); groups = np.asarray(groups); D[groups[:, None] == groups[None, :]] = np.inf
+    return D.argmin(1)

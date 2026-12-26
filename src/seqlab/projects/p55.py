@@ -1,139 +1,122 @@
-"""P55: virtual screening: ranking a library by similarity or by a model, and measuring what the ranking is worth."""
-import warnings
-
+"""P55: chemoinformatics: molecules as graphs, descriptors, fingerprints, similarity, and what a property model is worth on new chemistry."""
 import numpy as np
 import pandas as pd
 
 from .. import data
-from . import p54
-from .core import cases, project, threshold
+from .core import cases, project
 
-P = project("P55", "Ranking a compound library",
-            "Real high-throughput screens with a handful of actives among fifteen thousand molecules. Rank a library from known actives, measure enrichment at the top of a ranking, "
-            "build a model that uses the inactives too, and keep the evaluation honest when the actives come in families.", "55_virtual_screening")
+P = project("P55", "Molecules as data",
+            "1,128 small molecules with measured water solubility. Count rule-of-five violations, compare fingerprints, fit a property model by least squares, find pairs of near-identical molecules that behave differently, "
+            "and split the data so that the test set holds chemistry the model has not seen.", "55_chemoinformatics")
 
-MUV_ASSAYS = ["MUV-466", "MUV-548", "MUV-600", "MUV-644", "MUV-652", "MUV-689", "MUV-692", "MUV-712", "MUV-713", "MUV-733", "MUV-737", "MUV-810", "MUV-832", "MUV-846", "MUV-852", "MUV-858", "MUV-859"]
-TOX21_ASSAYS = ["NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase", "NR-ER", "NR-ER-LBD", "NR-PPAR-gamma", "SR-ARE", "SR-ATAD5", "SR-HSE", "SR-MMP", "SR-p53"]
+DESCRIPTORS = ["logp", "mw", "rotatable", "aromatic_share", "donors", "acceptors", "tpsa"]
 
 
-def load_assay(assay="MUV-846"):
-    """One screen. Returns a dictionary: `smiles`, `active` (0 or 1), `fingerprints` (molecules × 2048), `scaffold` and `assay`.
-    MUV assays (Rohrer and Baumann 2009) are PubChem screens whose decoys were chosen to make the task hard; Tox21 assays are toxicity screens with far more actives. Built once and kept next to the downloads."""
-    cache = data.DATA_DIR / "chem" / f"{assay}.npz"
-    if not cache.exists():
-        table = pd.read_csv(data.fetch("muv_screens" if assay.startswith("MUV") else "tox21_screens")); d = table[table[assay].notna()].reset_index(drop=True)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p54.molecule(s) is not None]
-        smiles = [d.smiles[i] for i in keep]
-        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p54.fingerprints(smiles), scaffold=p54.scaffolds(smiles))
-    z = np.load(cache, allow_pickle=False); return dict(smiles=z["smiles"].astype(str), active=z["active"].astype(int), fingerprints=z["fingerprints"], scaffold=z["scaffold"].astype(str), assay=assay)
+def _quiet():
+    from rdkit import RDLogger
+    RDLogger.DisableLog("rdApp.*")
 
 
-def forest(F_train, y_train, F_test, trees=300, seed=0):
-    """A random forest on fingerprints, weighted to compensate for the rarity of actives. Returns the predicted probability of being active for the test molecules."""
-    from sklearn.ensemble import RandomForestClassifier
-    return RandomForestClassifier(trees, n_jobs=2, random_state=seed, class_weight="balanced_subsample").fit(F_train, y_train).predict_proba(F_test)[:, 1]
+def load_esol():
+    """The ESOL set (Delaney 2004): `name`, `smiles` and `logS`, the measured solubility in water as log10 of mol per litre."""
+    d = pd.read_csv(data.fetch("esol_solubility")); return pd.DataFrame(dict(name=d["Compound ID"], smiles=d["smiles"].str.strip(), logS=d["measured log solubility in mols per litre"]))
 
 
-def model_scores(assay="MUV-846", folds=5, seed=0):
-    """Cross-validated predictions for a whole assay: every molecule scored by a forest fitted on the other folds. Computed once and kept next to the downloads."""
-    from sklearn.model_selection import StratifiedKFold
-    cache = data.DATA_DIR / "chem" / f"{assay}_cv{folds}_{seed}.npy"
-    if not cache.exists():
-        d = load_assay(assay); F, y = d["fingerprints"], d["active"]; out = np.zeros(len(y))
-        for train, test in StratifiedKFold(folds, shuffle=True, random_state=seed).split(F, y): out[test] = forest(F[train], y[train], F[test], seed=seed)
-        np.save(cache, out)
-    return np.load(cache)
+def molecule(smiles):
+    """An RDKit molecule from a SMILES string, or None if the string is not valid."""
+    from rdkit import Chem
+    _quiet(); return Chem.MolFromSmiles(str(smiles).strip())
 
 
-def similarity_runs(assay="MUV-846", n_queries=5, repeats=20):
-    """Enrichment and related measures from `repeats` different query sets of `n_queries` known actives. Returns a table. Computed once and kept."""
-    cache = data.DATA_DIR / "chem" / f"{assay}_sim{n_queries}_{repeats}.csv"
-    if not cache.exists():
-        d = load_assay(assay); F, y, sc = d["fingerprints"], d["active"], d["scaffold"]; acts = np.flatnonzero(y == 1); rows = []
-        for k in range(repeats):
-            q = np.random.default_rng(k).choice(acts, n_queries, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = similarity_search(F[rest], F[q])
-            rows.append(dict(ef_01=enrichment(s, y[rest], 0.001), ef_1=enrichment(s, y[rest], 0.01), ef_5=enrichment(s, y[rest], 0.05), bedroc=bedroc(s, y[rest], 20.0), scaffolds=scaffold_hits(s, y[rest], sc[rest], 0.01)[0]))
-        pd.DataFrame(rows).to_csv(cache, index=False)
-    return pd.read_csv(cache)
+def describe(smiles):
+    """A table of descriptors computed from structure alone (one row per SMILES): `logp` (Crippen's estimate of the octanol-water partition coefficient), `mw`, `rotatable` bonds,
+    `aromatic_share` (aromatic atoms / heavy atoms), hydrogen-bond `donors` and `acceptors`, and `tpsa` (polar surface area)."""
+    from rdkit.Chem import Crippen, Descriptors, Lipinski, rdMolDescriptors
+    rows = []
+    for s in smiles:
+        m = molecule(s); rows.append(dict(logp=Crippen.MolLogP(m), mw=Descriptors.MolWt(m), rotatable=Lipinski.NumRotatableBonds(m), aromatic_share=sum(a.GetIsAromatic() for a in m.GetAtoms()) / m.GetNumHeavyAtoms(),
+                                          donors=Lipinski.NumHDonors(m), acceptors=Lipinski.NumHAcceptors(m), tpsa=rdMolDescriptors.CalcTPSA(m)))
+    return pd.DataFrame(rows)
 
 
-def _scores(seed, n=2000, rate=0.01, lift=1.2):
-    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y * lift, 1), 3), y
+def fingerprints(smiles, radius=2, size=2048):
+    """Morgan (circular) fingerprints as a molecules × `size` array of 0 and 1."""
+    from rdkit.Chem import AllChem
+    generator = AllChem.GetMorganGenerator(radius=radius, fpSize=size)
+    return np.array([np.frombuffer(generator.GetFingerprint(molecule(s)).ToBitString().encode(), "u1") - 48 for s in smiles], dtype=np.uint8)
 
 
-@P.task(3, "Enrichment at the top of a ranking. Rank the molecules by `score`, highest first, and take the top `fraction` of the library (at least one molecule, rounded to the nearest whole number). "
-           "Return the share of actives in that slice divided by the share of actives in the whole library: how many times better than picking at random.",
-        "k = max(1, round(fraction * len(y))); top = np.argsort(-score, kind='stable')[:k]; y[top].mean() / y.mean().",
-        cases(lambda s, y, f: enrichment(s, y, f), lambda: [(*_scores(0), 0.01), (*_scores(1, 5000, 0.004, 2.0), 0.05), (*_scores(2), 1.0), (np.array([5.0, 4, 3, 2, 1]), np.array([1, 0, 0, 0, 1]), 0.2)], label=lambda a: f"{len(a[0])} molecules, top {a[2]:.0%}"))
-def enrichment(score, active, fraction=0.01):
-    active = np.asarray(active, float); k = max(1, int(round(fraction * len(active))))
-    return float(active[np.argsort(-np.asarray(score), kind="stable")[:k]].mean() / active.mean())
+def environments(smiles, radius=2, size=2048):
+    """What is behind each bit of one molecule's fingerprint: a table with `bit`, `radius`, `centre` atom index and the `fragment` (the atoms within that many bonds of the centre, as SMILES)."""
+    from rdkit import Chem
+    from rdkit.Chem import AllChem
+    m = molecule(smiles); generator = AllChem.GetMorganGenerator(radius=radius, fpSize=size); extra = AllChem.AdditionalOutput(); extra.AllocateBitInfoMap(); generator.GetFingerprint(m, additionalOutput=extra); rows = []
+    for bit, hits in sorted(extra.GetBitInfoMap().items()):
+        centre, r = hits[0]
+        if r == 0: fragment = m.GetAtomWithIdx(centre).GetSymbol() + (" (aromatic)" if m.GetAtomWithIdx(centre).GetIsAromatic() else "")
+        else: bonds = Chem.FindAtomEnvironmentOfRadiusN(m, r, centre); fragment = Chem.MolToSmiles(Chem.PathToSubmol(m, bonds)) if len(bonds) else ""
+        rows.append(dict(bit=bit, radius=r, centre=centre, times=len(hits), fragment=fragment))
+    return pd.DataFrame(rows)
 
 
-@P.task(3, "The ranking a chemist would start from: score every molecule by its **largest** Tanimoto similarity to any of the query molecules. `F` is the library's fingerprints and `queries` the fingerprints of the known actives. "
-           "Return one score per library molecule.",
-        "p54.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
-        cases(lambda F, q: similarity_search(F, q), lambda: [(lambda r: (r.integers(0, 2, (60, 128)).astype(np.uint8), r.integers(0, 2, (4, 128)).astype(np.uint8)))(np.random.default_rng(0)), (lambda r: (r.integers(0, 2, (30, 64)).astype(np.uint8), r.integers(0, 2, (1, 64)).astype(np.uint8)))(np.random.default_rng(1))], label=lambda a: f"{len(a[0])} molecules, {len(a[1])} queries"))
-def similarity_search(F, queries):
-    return p54.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
+def scaffolds(smiles):
+    """The Bemis-Murcko scaffold of each molecule (its ring systems and the chains linking them, as SMILES); the empty string for molecules without rings."""
+    from rdkit.Chem.Scaffolds import MurckoScaffold
+    return np.array([MurckoScaffold.MurckoScaffoldSmiles(mol=molecule(s)) for s in smiles])
 
 
-def _ranked(seed, n=3000, rate=0.01):
-    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y, 1), 3), y
+def drawing(smiles, width=260, height=200):
+    """The molecule as an SVG string."""
+    from rdkit.Chem.Draw import rdMolDraw2D
+    d = rdMolDraw2D.MolDraw2DSVG(width, height); d.DrawMolecule(molecule(smiles)); d.FinishDrawing(); return d.GetDrawingText()
 
 
-@P.task(4, "The hit curve. For every number of molecules screened from the top of the ranking, from 0 to all of them, return the number of actives found by then: an array of length len(score) + 1 starting at 0.",
-        "order = np.argsort(-score, kind='stable'); np.r_[0, np.cumsum(active[order])].",
-        cases(lambda s, y: hit_curve(s, y), lambda: [_ranked(0), _ranked(1, 500, 0.05), (np.array([3.0, 1, 2]), np.array([0, 1, 1]))], label=lambda a: f"{len(a[0])} molecules"))
-def hit_curve(score, active):
-    return np.r_[0, np.cumsum(np.asarray(active)[np.argsort(-np.asarray(score), kind="stable")])]
+def _bits(seed, n=30, m=64, p=0.2): return (np.random.default_rng(seed).random((n, m)) < p).astype(np.uint8)
 
 
-@P.task(3, "The Boltzmann-enhanced discrimination of ROC (BEDROC) in its simplest useful form: a weighted count of where the actives sit. With ranks r₁ … r_m of the actives (1 = best) among n molecules, "
-           "return (Σ exp(−alpha·rᵢ/n)) / m, divided by the value the same sum would have if the actives were spread evenly, that is by (1 − exp(−alpha))/(alpha·m/n) ÷ (m/n) = (1 − exp(−alpha))/alpha. "
-           "A value of 1 means no better than chance; larger means actives concentrated at the top.",
-        "ranks = np.argsort(np.argsort(-score, kind='stable'), kind='stable') + 1 gives each molecule's rank; take ranks[active == 1].",
-        cases(lambda s, y, a: bedroc(s, y, a), lambda: [(*_ranked(0), 20.0), (*_ranked(1, 500, 0.05), 20.0), (*_ranked(2), 100.0), (np.array([3.0, 2, 1]), np.array([1, 0, 0]), 10.0)], label=lambda a: f"{len(a[0])} molecules, alpha = {a[2]}"))
-def bedroc(score, active, alpha=20.0):
-    active = np.asarray(active); n = len(active); ranks = np.argsort(np.argsort(-np.asarray(score), kind="stable"), kind="stable") + 1
-    return float(np.exp(-alpha * ranks[active == 1] / n).mean() / ((1 - np.exp(-alpha)) / alpha))
+@P.task(2, "Lipinski's rule of five. Given arrays of molecular weight, logP, hydrogen-bond donors and acceptors, return for each molecule the number of violated rules: weight above 500, logP above 5, more than 5 donors, more than 10 acceptors.",
+        "Four boolean arrays added together.", cases(lambda *a: rule_of_five(*a), lambda: [(np.array([180.0, 501, 900, 500]), np.array([1.2, 5.1, 7, 5]), np.array([1, 6, 9, 5]), np.array([3, 4, 15, 10])), (lambda r: (r.uniform(100, 800, 50), r.normal(3, 2, 50), r.integers(0, 9, 50), r.integers(0, 14, 50)))(np.random.default_rng(0))], label=lambda a: f"{len(a[0])} molecules"))
+def rule_of_five(mw, logp, donors, acceptors):
+    return (np.asarray(mw) > 500).astype(int) + (np.asarray(logp) > 5) + (np.asarray(donors) > 5) + (np.asarray(acceptors) > 10)
 
 
-def _groups(seed, n=400, k=60): r = np.random.default_rng(seed); return r.integers(0, k, n).astype(str), (r.random(n) < 0.08).astype(int)
+@P.task(3, "Tanimoto similarity between fingerprints. `A` (n × bits) and `B` (m × bits) hold 0 and 1. Return the n × m array of |a ∩ b| / |a ∪ b|: bits set in both, divided by bits set in either. Two empty fingerprints have similarity 0.",
+        "both = A @ B.T (as floats); either = A.sum(1)[:, None] + B.sum(1)[None, :] − both. Guard division by zero.",
+        cases(lambda A, B: tanimoto(A, B), lambda: [(_bits(0), _bits(1, 12)), (_bits(2, 5), _bits(2, 5)), (np.array([[1, 1, 0, 0], [0, 0, 0, 0]], np.uint8), np.array([[1, 0, 1, 0], [0, 0, 0, 0], [1, 1, 0, 0]], np.uint8))], label=lambda a: f"{len(a[0])} × {len(a[1])} fingerprints"))
+def tanimoto(A, B):
+    A, B = np.asarray(A, np.float32), np.asarray(B, np.float32); both = A @ B.T; either = A.sum(1)[:, None] + B.sum(1)[None, :] - both
+    return np.where(either > 0, both / np.where(either > 0, either, 1), 0.0)
 
 
-@P.task(4, "Honest counting when actives come in families. `scaffold` gives each molecule's scaffold. Return the number of **distinct scaffolds** among the actives found in the top `fraction` of the ranking, "
-           "and the number among all actives, as a pair. Finding ten analogues of one compound is one discovery, not ten.",
-        "Take the same top slice as in your enrichment function, keep the actives in it, and count distinct scaffolds with len(set(...)).",
-        cases(lambda s, y, sc, f: scaffold_hits(s, y, sc, f), lambda: [(lambda sc, y: (np.random.default_rng(9).random(len(y)), y, sc, 0.05))(*_groups(0, 2000)), (lambda sc, y: (np.random.default_rng(3).random(400), y, sc, 0.1))(*_groups(1)),
-            (np.array([4.0, 3, 2, 1]), np.array([1, 1, 0, 1]), np.array(["a", "a", "b", "c"]), 0.5)], label=lambda a: f"{len(a[0])} molecules, top {a[3]:.0%}"))
-def scaffold_hits(score, active, scaffold, fraction=0.01):
-    active, scaffold = np.asarray(active), np.asarray(scaffold); k = max(1, int(round(fraction * len(active)))); top = np.argsort(-np.asarray(score), kind="stable")[:k]
-    return len(set(scaffold[top][active[top] == 1])), len(set(scaffold[active == 1]))
+def _regression(seed, n=80, k=3): r = np.random.default_rng(seed); X = r.normal(0, 1, (n, k)) * r.uniform(0.5, 50, k); return X, 1.5 + X @ r.normal(0, 1, k) / 10 + r.normal(0, 0.3, n)
 
 
-def _library(seed=0):
-    d = load_assay("MUV-846"); r = np.random.default_rng(seed); keep = np.r_[np.flatnonzero(d["active"] == 1), r.choice(np.flatnonzero(d["active"] == 0), 3000, replace=False)]
-    return d["fingerprints"][keep], d["active"][keep], d["scaffold"][keep]
+@P.task(3, "Least squares with an intercept. Return the coefficient vector (intercept first, then one coefficient per column of `X`) that minimises the squared error of predicting `y`.",
+        "Put a column of ones in front of X and call np.linalg.lstsq(…, rcond=None)[0].", cases(lambda X, y: least_squares(X, y), lambda: [_regression(0), _regression(1, 30, 1), (np.array([[0.0], [1], [2]]), np.array([1.0, 3, 5]))], label=lambda a: f"{a[0].shape[0]} molecules, {a[0].shape[1]} descriptors"))
+def least_squares(X, y):
+    X = np.asarray(X, float); return np.linalg.lstsq(np.c_[np.ones(len(X)), X], np.asarray(y, float), rcond=None)[0]
 
 
-def _ranking_quality(fn):
-    F, y, sc = _library(); r = np.random.default_rng(1); out = []
-    for seed in range(6):
-        q = np.random.default_rng(seed).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = np.asarray(fn(F[rest], F[q], y[rest]))
-        if s.shape != (len(rest),): return 0.0
-        out.append(enrichment(s, y[rest], 0.01))
-    return float(np.mean(out))
+def _cliff_case(seed, n=40): r = np.random.default_rng(seed); F = _bits(seed, n, 32, 0.4); F[1] = F[0]; F[3] = F[2]; return tanimoto(F, F), r.normal(0, 1.5, n)
 
 
-@P.task(6, "Put it together: a scoring function for a real screen. Given the library's fingerprints `F`, the fingerprints `queries` of five known actives, and `labels` (0 or 1) for the library molecules **excluding** the queries, "
-           "return one score per library molecule. You may use similarity to the queries, a model trained on `labels` (the inactives are informative), or both. Graded on the mean enrichment in the top 1% over six choices of query, "
-           "on a real assay with 30 actives among 3,030 molecules; a similarity search alone scores about 17 and random order about 3.",
-        "p55.forest(F, labels, F) would be circular. Train on part and predict the rest, or combine a model trained on the labelled molecules with the similarity score.",
-        threshold(_ranking_quality, 30.0, 18.0, text="mean enrichment at 1% of {:.1f}", better="higher"))
-def rank_library(F, queries, labels):
-    from sklearn.model_selection import StratifiedKFold
-    out = np.zeros(len(F))
-    for train, test in StratifiedKFold(3, shuffle=True, random_state=0).split(F, labels): out[test] = forest(F[train], labels[train], F[test])
-    return out + 0.3 * similarity_search(F, queries)
+@P.task(3, "Activity cliffs. `S` is a symmetric molecules × molecules similarity matrix and `y` the measured property. Return the number of pairs (i < j) whose similarity is at least `min_similarity` and whose values differ by at least `min_difference`.",
+        "np.triu_indices(len(y), 1) picks every pair once.", cases(lambda S, y, a, b: count_cliffs(S, y, a, b), lambda: [(*_cliff_case(0), 0.5, 1.0), (*_cliff_case(1), 0.99, 0.5), (*_cliff_case(2, 12), 0.0, 0.0)], label=lambda a: f"{len(a[1])} molecules, similarity ≥ {a[2]}, difference ≥ {a[3]}"))
+def count_cliffs(S, y, min_similarity, min_difference):
+    i, j = np.triu_indices(len(y), 1); y = np.asarray(y, float)
+    return int(((np.asarray(S)[i, j] >= min_similarity) & (np.abs(y[i] - y[j]) >= min_difference)).sum())
+
+
+def _scaffold_case(seed, n=60): r = np.random.default_rng(seed); return np.array(list("abcdefghij"))[np.minimum(r.geometric(0.3, n) - 1, 9)], 0.2
+
+
+@P.task(4, "A scaffold split. `scaffold` gives a label for every molecule. Molecules with the same label must end up on the same side. Sort the groups by size, largest first (ties: the group whose first member has the lower index first). "
+           "Go through them in that order and put a whole group into the training set if it still fits within (1 − test_share) × n molecules; otherwise into the test set. Return (train indices, test indices), each sorted.",
+        "Build {label: [indices]}, sort with key=lambda g: (−len(g), g[0]), keep a running count of the training set.",
+        cases(lambda s, t: scaffold_split(s, t), lambda: [_scaffold_case(0), _scaffold_case(1, 200), (np.array(["x", "y", "x", "z", "y", "x"]), 0.5), (np.array(["a", "b", "c", "d"]), 0.25)], label=lambda a: f"{len(a[0])} molecules, {len(set(a[0]))} scaffolds"))
+def scaffold_split(scaffold, test_share=0.2):
+    groups = {}
+    for i, s in enumerate(scaffold): groups.setdefault(s, []).append(i)
+    train, test = [], []; room = (1 - test_share) * len(scaffold)
+    for g in sorted(groups.values(), key=lambda g: (-len(g), g[0])): (train if len(train) + len(g) <= room else test).extend(g)
+    return np.array(sorted(train), dtype=int), np.array(sorted(test), dtype=int)

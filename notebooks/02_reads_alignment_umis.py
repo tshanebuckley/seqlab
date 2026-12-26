@@ -141,7 +141,7 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(RIGHT_ORDER, mo, steps_order):
     _v = steps_order.value["value"]; _good = sum(a == b for a, b in zip(_v, RIGHT_ORDER))
-    mo.callout("All six in order. Notebook 16 picks up at normalisation." if _good == 6 else f"{_good} of 6 are in the right place.", kind="success" if _good == 6 else "neutral")
+    mo.callout("All six in order. Notebook 17 picks up at normalisation." if _good == 6 else f"{_good} of 6 are in the right place.", kind="success" if _good == 6 else "neutral")
 
 
 @app.cell(hide_code=True)
@@ -373,7 +373,7 @@ def _(classes, index, mapped, mo, pd, reads, strands):
 def _(mo):
     mo.md(r"""
     The antisense percentage tells you the **library type**. In a dUTP (reverse-stranded) library read 1 is the reverse complement of
-    the RNA, so nearly all read 1s map antisense. Unstranded libraries give about 50%. Notebook 15 shows what happens if you tell the counting tool the wrong one.
+    the RNA, so nearly all read 1s map antisense. Unstranded libraries give about 50%. Notebook 16 shows what happens if you tell the counting tool the wrong one.
 
     ## 6. Duplicates and library complexity
 

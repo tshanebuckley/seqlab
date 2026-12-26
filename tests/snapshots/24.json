@@ -1,161 +1,244 @@
 {
-"M": [
-"array",
-[
-963,
-4
+"K6": [
+"number",
+6.0
 ],
-3852,
-26.98182762,
-49.39585352
-],
-"N": [
-"array",
-[
-963,
-4
-],
-3852,
-49.298027,
-58.7899129
-],
-"cpg_pos": [
-"array",
-[
-963
-],
-963,
-14464345.88,
-2963852.638
-],
-"delta": [
-"array",
-[
-963
-],
-963,
-10.14482842,
-17.12643038
-],
-"dmr": [
+"acc": [
 "table",
 [
-69,
-6
+1378,
+12
 ],
-1956982165.0,
+1237621464.0,
 [
-"start",
-"end",
-"CpGs",
-"Z",
-"mean difference",
-"in CpG island"
+"name",
+"chrom",
+"lo",
+"hi",
+"strand",
+"log2 change",
+"p",
+"FDR",
+"0 min, A",
+"0 min, B",
+"15 min, A",
+"15 min, B"
 ]
 ],
-"grp": [
+"acc_counts": [
 "array",
 [
+1378,
 4
 ],
-4,
-0.5,
-0.5
+5512,
+18.89441219,
+11.91997193
 ],
-"islands": [
+"acc_log": [
+"array",
+[
+1378,
+4
+],
+5512,
+3.974793466,
+0.8817160928
+],
+"fp_exp": [
+"array",
+[
+201
+],
+201,
+92.30845771,
+21.28718967
+],
+"fp_obs": [
+"array",
+[
+201
+],
+201,
+92.30845771,
+36.26360617
+],
+"frac_mito": [
+"number",
+0.03606691914
+],
+"frac_xii": [
+"number",
+0.3054788548
+],
+"frags": [
 "table",
 [
-356,
+294509,
 4
 ],
-27725441700.0,
+273667410900.0,
 [
 "chrom",
 "start",
 "end",
-"name"
+"len"
 ]
 ],
-"p_bb": [
-"array",
+"gtf": [
+"table",
 [
-4000
+7553,
+9
 ],
-4000,
-0.4929553389,
-0.2887038384
-],
-"p_binom": [
-"array",
+6787465056.0,
 [
-4000
-],
-4000,
-0.3280843715,
-0.3097544744
-],
-"p_cpg": [
-"array",
-[
-963
-],
-963,
-0.529280637,
-0.3809347467
-],
-"p_naive": [
-"array",
-[
-963
-],
-963,
-0.4244305621,
-0.4161329946
-],
-"phi_hat": [
-"number",
-0.06622735211
-],
-"q_cpg": [
-"array",
-[
-963
-],
-963,
-0.7710841125,
-0.3281706216
-],
-"q_naive": [
-"array",
-[
-963
-],
-963,
-0.5270342525,
-0.4265656981
-],
-"text: 1. Conversion turns chemistry into seque": [
-"numbers in text",
-[
-"1."
+"chrom",
+"feature",
+"start",
+"end",
+"strand",
+"frame",
+"gene_id",
+"gene_name",
+"transcript_id"
 ]
 ],
-"text: 2. Real data Reduced-representation bisu": [
-"numbers in text",
+"promoters": [
+"table",
 [
-"2.",
-"21"
+7071,
+7
+],
+12866747290.0,
+[
+"name",
+"chrom",
+"start",
+"end",
+"strand",
+"lo",
+"hi"
 ]
 ],
-"text: reference ACCGGTCACGTTCCGACGA .| . | .. ": [
+"sites": [
+"table",
+[
+418,
+3
+],
+195688948.0,
+[
+"chrom",
+"pos",
+"strand"
+]
+],
+"starts": [
+"table",
+[
+5243,
+3
+],
+2384022605.0,
+[
+"chrom",
+"pos",
+"strand"
+]
+],
+"text: 1. Cut sites, not coverage Tn5 transposa": [
 "numbers in text",
 [
-"1",
-"2",
-"3",
+"1.",
+"9",
 "4",
-"5",
-"6"
+"-5",
+"470,000"
 ]
+],
+"text: Compare Reb1 with the control, a scrambl": [
+"numbers in text",
+[
+"6.",
+"15",
+"2015,",
+"100,000",
+"24"
+]
+],
+"text: Counting. Cut sites in the 400 bp upstre": [
+"numbers in text",
+[
+"400",
+"17."
+]
+],
+"text: Look at the names near the top: TPS2 mak": [
+"numbers in text",
+[
+"100,000"
+]
+],
+"text: Notice how much is lost. In yeast the ri": [
+"numbers in text",
+[
+"150",
+"2.",
+"150",
+"200",
+"330,"
+]
+],
+"text: The fine ripple with a period of about 1": [
+"numbers in text",
+[
+"10",
+"3."
+]
+],
+"tn5_bias": [
+"array",
+[
+4096
+],
+4096,
+1.133836351,
+0.9865388838
+],
+"tss_bg": [
+"number",
+235.915
+],
+"tss_mono": [
+"array",
+[
+2001
+],
+2001,
+49.25987006,
+25.81416759
+],
+"tss_nfr": [
+"array",
+[
+2001
+],
+2001,
+72.46626687,
+52.77642761
+],
+"tss_profile": [
+"array",
+[
+2001
+],
+2001,
+339.5592204,
+202.0062953
+],
+"tss_score": [
+"number",
+3.112060777
 ]
 }

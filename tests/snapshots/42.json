@@ -1,168 +1,374 @@
 {
-"Y": [
+"D": [
 "array",
 [
-301,
-445
+1595,
+1595
 ],
-133945,
-0.7888137217,
-0.9804930832
+2544025,
+0.7505761864,
+0.1475980927
 ],
-"eq_Q": [
+"D_thin": [
 "array",
 [
-445,
-27
+798,
+798
 ],
-12015,
-0.03814666402,
-0.04737202175
+636804,
+0.7496095015,
+0.1483798678
 ],
-"eq_df": [
-"number",
-417.0
-],
-"eq_geno": [
+"H": [
 "array",
 [
-210838,
-445
+1595
 ],
-93822910,
-0.6556557242,
-0.7615351291
+1595,
+2.244905512,
+0.5046602438
 ],
-"eq_var": [
+"X": [
+"array",
+[
+1595,
+87
+],
+138765,
+0.01061174913,
+0.04283279564
+],
+"abundance": [
 "table",
 [
-210838,
-4
+1595,
+87
 ],
-8910750151000.0,
+1472.539368,
 [
-"pos",
-"id",
-"ref",
-"alt"
+"Bifidobacterium adolescentis",
+"Bifidobacterium bifidum",
+"Bifidobacterium longum",
+"Bifidobacterium pseudocatenulatum",
+"Collinsella aerofaciens",
+"Bacteroides caccae",
+"Bacteroides cellulosilyticus",
+"Bacteroides dorei",
+"Bacteroides eggerthii",
+"Bacteroides faecis",
+"Bacteroides finegoldii",
+"Bacteroides fragilis"
 ]
 ],
-"eqtl": [
-"table",
-[
-301,
-9
-],
-30245172.61,
-[
-"gene",
-"top variant",
-"variants tested",
-"r",
-"nominal p",
-"gene p",
-"idx",
-"vidx",
-"FDR"
-]
-],
-"gene_tss": [
+"axis_share": [
 "array",
 [
-301
-],
-301,
-37717965.91,
-25036653.43
-],
-"hits": [
-"table",
-[
-18046,
 3
 ],
-275836.9672,
-[
-"BF",
-"lfc",
-"guides"
-]
+3,
+0.07412333349,
+0.008395614029
 ],
-"lfc": [
+"between_d": [
+"array",
+[
+1259174
+],
+1259174,
+0.7542150488,
+0.1422426578
+],
+"cd_p": [
+"array",
+[
+65,
+87
+],
+5655,
+2.323050322,
+2.783641223
+],
+"clr_person": [
 "table",
 [
-69981,
-5
+130,
+87
 ],
-208701.8432,
+27290.68795,
 [
-"T18_A",
-"T18_B",
-"T18_C",
-"GENE",
-"mean"
+"0",
+"1",
+"2",
+"3",
+"4",
+"5",
+"6",
+"7",
+"8",
+"9",
+"10",
+"11"
 ]
 ],
-"lfc_all": [
+"clr_values": [
+"array",
+[
+1595,
+87
+],
+138765,
+2.745382534,
+3.140816502
+],
+"coords": [
+"array",
+[
+1595,
+3
+],
+4785,
+0.1382049891,
+0.1745758048
+],
+"ctrl_p": [
+"array",
+[
+27,
+87
+],
+2349,
+2.551035408,
+2.922463249
+],
+"f_observed": [
+"number",
+8.331109969
+],
+"h_p_people": [
+"number",
+0.005466947376
+],
+"h_p_samples": [
+"number",
+2.425587997e-17
+],
+"h_person": [
+"array",
+[
+130
+],
+130,
+2.223452204,
+0.4061614406
+],
+"h_table": [
 "table",
 [
-69981,
+1595,
+7
+],
+64656.62429,
+[
+"subject",
+"diagnosis",
+"antibiotics",
+"age",
+"site",
+"collection",
+"shannon"
+]
+],
+"is_cd": [
+"array",
+[
+1595
+],
+1595,
+0.4589341693,
+0.498310744
+],
+"is_ctrl": [
+"array",
+[
+1595
+],
+1595,
+0.2670846395,
+0.4424369275
+],
+"meta": [
+"table",
+[
+1595,
+6
+],
+61076.0,
+[
+"subject",
+"diagnosis",
+"antibiotics",
+"age",
+"site",
+"collection"
+]
+],
+"null_table": [
+"table",
+[
+20,
+2
+],
+12.03,
+[
+"by_sample",
+"by_person"
+]
+],
+"p_by_person": [
+"array",
+[
+87
+],
+87,
+0.3239029656,
+0.3294840247
+],
+"p_by_sample": [
+"array",
+[
+87
+],
+87,
+0.06638636706,
+0.1269788952
+],
+"p_people": [
+"number",
+0.036
+],
+"p_samples": [
+"number",
+0.002
+],
+"per_person": [
+"table",
+[
+130,
+2
+],
+1595.0,
+[
+"samples",
+"diagnosis"
+]
+],
+"same_person": [
+"array",
+[
+1595,
+1595
+],
+2544025,
+0.01009306119,
+0.09995594684
+],
+"species_table": [
+"table",
+[
+87,
 4
 ],
-161303.1659,
+101.9369479,
 [
-"T18_A",
-"T18_B",
-"T18_C",
-"GENE"
+"species",
+"difference_in_clr",
+"q_by_person",
+"q_by_sample"
 ]
 ],
-"screen": [
-"table",
-[
-70877,
-12
-],
-127861811.0,
-[
-"GENE_CLONE",
-"GENE",
-"T0_-",
-"T3_A",
-"T3_B",
-"T3_C",
-"T18_A",
-"T18_B",
-"T18_C",
-"T18_A_Starved",
-"T18_B_Starved",
-"T18_C_Starved"
-]
-],
-"t0_col": [
-"text",
-"T0_-"
-],
-"text: 1. A pooled CRISPR knockout screen Each ": [
+"text: 1,595 samples from 130 people: 27 nonIBD": [
 "numbers in text",
 [
-"1.",
-"18",
-"70,000",
-"4"
+"1,595",
+"130",
+"27",
+"38",
+"65",
+"12",
+"1",
+"26",
+"0.97",
+"87",
+"54%"
 ]
 ],
-"text: 5. MPRA: activity as a slope Thousands o": [
+"text: 3. Testing a difference, when samples co": [
 "numbers in text",
 [
-"5.",
-"4"
+"3.",
+"2"
 ]
 ],
-"text: The colours show the central weakness: m": [
+"text: A microbiome study sequences the DNA of ": [
 "numbers in text",
 [
-"3."
+"10",
+"87"
 ]
+],
+"text: Averaging per person is the bluntest cor": [
+"numbers in text",
+[
+"3",
+"25."
+]
+],
+"text: The first two axes carry only 16% of the": [
+"numbers in text",
+[
+"16%",
+"0.38",
+"0.76",
+"90%"
+]
+],
+"text: The medians are nonIBD 2.51, UC 2.32, CD": [
+"numbers in text",
+[
+"2.51",
+"2.32",
+"2.26",
+"1,158",
+"2e-17",
+"92",
+"0.0055",
+"3"
+]
+],
+"text: The sample-level test is not slightly op": [
+"numbers in text",
+[
+"19",
+"4.",
+"31"
+]
+],
+"thin": [
+"array",
+[
+798
+],
+798,
+797.0,
+460.7251531
+],
+"within_d": [
+"array",
+[
+12041
+],
+12041,
+0.4197584514,
+0.1934223741
 ]
 }

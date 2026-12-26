@@ -1,113 +1,75 @@
-"""P27: chromatin states: a hidden Markov model over combinations of histone marks along the genome."""
+"""P27: linking accessible chromatin to genes across sixteen blood cell types, with a null that respects how related the cell types are."""
 import numpy as np
 import pandas as pd
 
 from .. import data
 from .core import cases, project
 
-P = project("P27", "Segmenting the genome into chromatin states",
-            "Nine chromatin marks, present or absent in every 200 bp bin of chromosome 11, in two cell lines. Write the pieces of a hidden Markov model with on/off emissions: the probability of a bin's marks in each state, "
-            "the forward pass, the most likely path, and the overlap enrichment used to name the states.", "27_chromatin_states")
-
-BIN = 200
+P = project("P27", "Linking regulatory elements to genes",
+            "Chromatin accessibility in 451,283 peaks and the expression of every gene, measured in the same sixteen sorted blood cell populations. Normalise, find each peak's nearest gene, "
+            "correlate accessibility with expression, and judge the correlations against random pairs instead of a textbook formula.", "27_linking_peaks_to_genes")
 
 
-def load_marks(segment=1000):
-    """Binarised ChIP-seq signal on chromosome 11 (ENCODE, as distributed with ChromHMM). Returns a dictionary: `marks` (names; the input control track is dropped), `cells`,
-    `X` (cells × bins × marks, 0 or 1), and `segments`: the same data cut into pieces of `segment` bins and stacked (pieces × segment × marks), which lets the model be trained on many pieces at once."""
-    tables = {c: pd.read_csv(data.fetch(f"chromhmm_{c.lower()}"), sep="\t", skiprows=1) for c in ("GM12878", "K562")}; marks = [m for m in tables["GM12878"].columns if m != "WCE"]
-    X = np.stack([tables[c][marks].to_numpy(np.uint8) for c in tables]); n = X.shape[1] // segment * segment
-    return dict(marks=np.array(marks), cells=np.array(list(tables)), X=X, segments=X[:, :n].reshape(-1, segment, len(marks)))
+def load_blood():
+    """Matched ATAC-seq and RNA-seq of sixteen human blood cell populations (Corces et al. 2016). Returns a dictionary: `types`; `atac` (peaks × types, log2 counts per million + 1);
+    `peaks` (one row per peak: `chr`, `mid`, `nearest` gene, `distance` to its transcription start site in base pairs, `gene_row` = row of that gene in `rna`, or −1);
+    `rna` (genes × types, log2 CPM + 1); `genes`; `tss` (chr, pos, gene)."""
+    cache = data.DATA_DIR / "regulation" / "blood.npz"
+    if not cache.exists():
+        A = pd.read_csv(data.fetch("heme_atac_counts"), sep="\t"); B = pd.read_csv(data.fetch("heme_atac_peaks"), sep="\t", header=None, names=["chr", "start", "end"])
+        R = pd.read_csv(data.fetch("heme_rna_counts"), sep="\t").groupby("Genes").sum(); T = pd.read_csv(data.fetch("heme_tss"), sep="\t", header=None, names=["chr", "pos", "end", "tx", "gene", "strand"]).drop_duplicates(["chr", "pos", "gene"])
+        types = [c for c in R.columns if c in A.columns]; mid = ((B.start + B.end) // 2).to_numpy(); nearest = np.full(len(B), "", dtype=object); distance = np.full(len(B), -1)
+        for c, g in T.groupby("chr"):
+            m = (B.chr == c).to_numpy()
+            if m.any(): g = g.sort_values("pos"); i, d = nearest_tss(mid[m], g.pos.to_numpy()); nearest[m] = g.gene.to_numpy()[i]; distance[m] = d
+        at = {g: i for i, g in enumerate(R.index)}
+        np.savez_compressed(cache, types=np.array(types), atac=log_cpm(A[types].to_numpy()).astype(np.float32), chr=B.chr.to_numpy().astype(str), mid=mid, nearest=nearest.astype(str), distance=distance,
+                            gene_row=np.array([at.get(g, -1) for g in nearest]), rna=log_cpm(R[types].to_numpy()).astype(np.float32), genes=R.index.to_numpy().astype(str), tss_chr=T.chr.to_numpy().astype(str), tss_pos=T.pos.to_numpy(), tss_gene=T.gene.to_numpy().astype(str))
+    z = np.load(cache)
+    return dict(types=z["types"], atac=z["atac"], peaks=pd.DataFrame(dict(chr=z["chr"], mid=z["mid"], nearest=z["nearest"], distance=z["distance"], gene_row=z["gene_row"])), rna=z["rna"], genes=z["genes"],
+                tss=pd.DataFrame(dict(chr=z["tss_chr"], pos=z["tss_pos"], gene=z["tss_gene"])))
 
 
-def load_annotation(n_bins):
-    """Where the bins of chromosome 11 lie relative to genes. Returns a table of boolean columns, one row per 200 bp bin: `tss` (contains a transcription start site), `near_tss` (within 2 kb of one), `cpg_island`, `gene_body`."""
-    def covered(name, pad=0):
-        b = pd.read_csv(data.fetch(name), sep="\t", header=None, usecols=[0, 1, 2], names=["chr", "start", "end"]); b = b[b.chr == "chr11"]; out = np.zeros(n_bins + 1, int)
-        np.add.at(out, np.clip((b.start - pad) // BIN, 0, n_bins), 1); np.add.at(out, np.clip((b.end - 1 + pad) // BIN + 1, 0, n_bins), -1); return np.cumsum(out)[:n_bins] > 0
-    return pd.DataFrame(dict(tss=covered("hg18_tss"), near_tss=covered("hg18_tss", 2000), cpg_island=covered("hg18_cpg"), gene_body=covered("hg18_genes")))
+def _table(seed, rows=50, cols=5): r = np.random.default_rng(seed); return r.poisson(r.gamma(1, 20, (rows, 1)) * r.uniform(0.5, 3, cols))
 
 
-def fit(segments, n_states, iterations=40, seed=0):
-    """Baum-Welch for a hidden Markov model with independent on/off emissions, run on all segments at once. Returns a dictionary: `emission` (states × marks, probability that the mark is present),
-    `transition` (states × states), `start`, and `loglik` (per iteration). States are ordered by how often they occur, most frequent first."""
-    X = np.asarray(segments, np.float64); S, L, M = X.shape; r = np.random.default_rng(seed); freq = X.reshape(-1, M).mean(0)
-    emission = np.clip(freq * np.exp(r.normal(0, 1.5, (n_states, M))), 1e-3, 0.95); transition = np.full((n_states, n_states), 0.2 / (n_states - 1)); np.fill_diagonal(transition, 0.8); start = np.full(n_states, 1 / n_states); history = []
-    for _ in range(iterations):
-        B = np.exp(log_emission(X.reshape(-1, M), emission)).reshape(S, L, n_states); alpha = np.empty((S, L, n_states)); scale = np.empty((S, L))
-        a = start * B[:, 0]; scale[:, 0] = a.sum(1); alpha[:, 0] = a / scale[:, :1]
-        for t in range(1, L): a = (alpha[:, t - 1] @ transition) * B[:, t]; scale[:, t] = a.sum(1); alpha[:, t] = a / scale[:, t:t + 1]
-        beta = np.ones((S, n_states)); gamma = np.empty((S, L, n_states)); gamma[:, -1] = alpha[:, -1]; counts = np.zeros((n_states, n_states))
-        for t in range(L - 2, -1, -1):
-            w = B[:, t + 1] * beta / scale[:, t + 1:t + 2]; counts += transition * (alpha[:, t].T @ w); beta = w @ transition.T; gamma[:, t] = alpha[:, t] * beta
-        history.append(float(np.log(scale).sum())); g = gamma.reshape(-1, n_states); weight = g.sum(0)
-        emission = np.clip((g.T @ X.reshape(-1, M)) / weight[:, None], 1e-4, 1 - 1e-4); transition = counts / counts.sum(1, keepdims=True); start = gamma[:, 0].mean(0)
-    order = np.argsort(-weight)
-    return dict(emission=emission[order], transition=transition[np.ix_(order, order)], start=start[order], loglik=np.array(history))
+@P.task(2, "`counts` is features × samples. Return log2(counts per million + 1), where each sample (column) is scaled by its own total.",
+        "counts / counts.sum(0) * 1e6, then np.log2(… + 1).", cases(lambda c: log_cpm(c), lambda: [(_table(0),), (_table(1, 8, 3),), (np.array([[1, 10], [3, 30]]),)], label=lambda a: f"{a[0].shape[0]} features × {a[0].shape[1]} samples"))
+def log_cpm(counts):
+    counts = np.asarray(counts, float); return np.log2(counts / counts.sum(0) * 1e6 + 1)
 
 
-def decode(X, model, segment=1000):
-    """The most likely state of every bin (Viterbi) for a bins × marks array. The chromosome is cut into pieces of `segment` bins that are decoded side by side."""
-    X = np.asarray(X); n = len(X); pad = (-n) % segment; logB = log_emission(np.r_[X, np.zeros((pad, X.shape[1]), X.dtype)], model["emission"]).reshape(-1, segment, len(model["start"])); logT = np.log(model["transition"])
-    v = np.log(model["start"]) + logB[:, 0]; back = np.zeros(logB.shape, np.int16)
-    for t in range(1, segment): score = v[:, :, None] + logT[None]; back[:, t] = score.argmax(1); v = logB[:, t] + score.max(1)
-    path = np.empty(logB.shape[:2], int); path[:, -1] = v.argmax(1); rows = np.arange(len(path))
-    for t in range(segment - 1, 0, -1): path[:, t - 1] = back[rows, t, path[:, t]]
-    return path.reshape(-1)[:n]
+def _positions(seed, n=200, m=30): r = np.random.default_rng(seed); return r.integers(0, 100000, n), np.sort(r.choice(100000, m, replace=False))
 
 
-def fitted(n_states, seed=0, every=4, iterations=30):
-    """A model fitted on every `every`-th piece of both cell lines, kept next to the downloads so that it is computed once."""
-    cache = data.DATA_DIR / "chromatin" / f"model_{n_states}_{seed}_{every}_{iterations}.npz"
-    if not cache.exists(): np.savez(cache, **fit(load_marks()["segments"][::every], n_states, iterations, seed))
-    return dict(np.load(cache))
+@P.task(4, "`peaks` holds positions on one chromosome and `starts` the **sorted** positions of transcription start sites on it. Return (index, distance): for every peak the index in `starts` of the nearest start site and the absolute distance to it. On a tie take the one on the left.",
+        "np.searchsorted(starts, peaks) gives the first start site at or right of each peak. Clip it to 1…len−1, compare with its left neighbour.",
+        cases(lambda p, s: nearest_tss(p, s), lambda: [_positions(0), _positions(1, 50, 2), (np.array([5, 10, 15, 100]), np.array([0, 10, 20])), (np.array([7]), np.array([3, 50]))], label=lambda a: f"{len(a[0])} peaks, {len(a[1])} start sites"))
+def nearest_tss(peaks, starts):
+    peaks, starts = np.asarray(peaks), np.asarray(starts); i = np.clip(np.searchsorted(starts, peaks), 1, len(starts) - 1); left, right = peaks - starts[i - 1], starts[i] - peaks
+    take_left = np.abs(left) <= np.abs(right); return np.where(take_left, i - 1, i), np.where(take_left, np.abs(left), np.abs(right))
 
 
-def _toy(seed, n=60, m=4, k=3):
-    r = np.random.default_rng(seed); E = r.uniform(0.05, 0.9, (k, m)); T = r.dirichlet(np.ones(k) * 0.5, k) * 0.3 + 0.7 * np.eye(k); z = [0]
-    for _ in range(n - 1): z.append(r.choice(k, p=T[z[-1]]))
-    return (r.random((n, m)) < E[z]).astype(np.uint8), E, T, np.full(k, 1 / k)
+def _pairs(seed, n=40, k=16): r = np.random.default_rng(seed); X = r.normal(0, 1, (n, k)); return X, 0.6 * X + r.normal(0, 1, (n, k))
 
 
-@P.task(3, "`X` is bins × marks (0 or 1) and `emission` is states × marks: the probability that each mark is present in each state, marks being independent given the state. "
-           "Return the bins × states array of log-probabilities of each bin's marks under each state: Σ over marks of x·log(p) + (1 − x)·log(1 − p).",
-        "X @ np.log(emission).T + (1 − X) @ np.log(1 − emission).T.", cases(lambda X, E: log_emission(X, E), lambda: [_toy(0)[:2], _toy(1, 10, 9, 5)[:2], (np.array([[1, 0], [0, 0]]), np.array([[0.9, 0.1], [0.5, 0.5]]))], label=lambda a: f"{a[0].shape[0]} bins, {a[1].shape[0]} states"))
-def log_emission(X, emission):
-    X = np.asarray(X, float); return X @ np.log(emission).T + (1 - X) @ np.log(1 - emission).T
+@P.task(3, "`X` and `Y` have the same shape (pairs × samples). Return the Pearson correlation of each row of X with the same row of Y, without a Python loop. A row with no variation gives 0.",
+        "Centre both along axis 1; (Xc*Yc).sum(1) / sqrt((Xc**2).sum(1) * (Yc**2).sum(1)), guarding a zero denominator.",
+        cases(lambda X, Y: row_correlation(X, Y), lambda: [_pairs(0), _pairs(1, 5, 4), (np.array([[1.0, 2, 3], [1, 1, 1]]), np.array([[2.0, 4, 7], [3, 2, 1]]))], label=lambda a: f"{a[0].shape[0]} pairs"))
+def row_correlation(X, Y):
+    X = X - X.mean(1, keepdims=True); Y = Y - Y.mean(1, keepdims=True); den = np.sqrt((X ** 2).sum(1) * (Y ** 2).sum(1))
+    return np.where(den > 0, (X * Y).sum(1) / np.where(den > 0, den, 1), 0.0)
 
 
-def _hmm_case(seed, n=60): X, E, T, s = _toy(seed, n); return log_emission(X, E), np.log(T), np.log(s)
+@P.task(3, "An empirical p-value. `observed` holds test statistics and `null` the same statistic for pairs known to be unrelated. For each observed value return (1 + number of null values at least as large) / (1 + number of null values).",
+        "Sort the null once; np.searchsorted(sorted_null, observed, side='left') counts the null values below each observed one.",
+        cases(lambda o, n: empirical_p(o, n), lambda: [(np.random.default_rng(0).normal(0.5, 1, 30), np.random.default_rng(1).normal(0, 1, 500)), (np.array([0.0, 1.0, 2.0]), np.array([0.5, 1.0, 1.5])), (np.array([9.0]), np.arange(5.0))], label=lambda a: f"{len(a[0])} observed, {len(a[1])} null"))
+def empirical_p(observed, null):
+    null = np.sort(np.asarray(null, float)); return (1 + len(null) - np.searchsorted(null, np.asarray(observed, float), side="left")) / (1 + len(null))
 
 
-@P.task(5, "The forward pass in log space. `logB` is bins × states (log emission probabilities), `logT` the log transition matrix (from row to column) and `logstart` the log starting probabilities. "
-           "Return the log-likelihood of the whole sequence: with a₀ = logstart + logB[0] and a_t[j] = logB[t, j] + logsumexp_i(a_{t−1}[i] + logT[i, j]), the answer is logsumexp(a_last).",
-        "scipy.special.logsumexp(a[:, None] + logT, axis=0) does one step.", cases(lambda B, T, s: forward_loglik(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
-def forward_loglik(logB, logT, logstart):
-    from scipy.special import logsumexp
-    a = logstart + logB[0]
-    for t in range(1, len(logB)): a = logB[t] + logsumexp(a[:, None] + logT, axis=0)
-    return float(logsumexp(a))
-
-
-@P.task(5, "The Viterbi path. With the same inputs, return the single most likely sequence of states (one integer per bin). Keep, for every bin and state, the best score of any path ending there and the previous state that achieved it; then trace back from the best final state. On ties take the lowest state index.",
-        "score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0). Trace back with path[t−1] = back[t][path[t]].", cases(lambda B, T, s: viterbi(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
-def viterbi(logB, logT, logstart):
-    n, k = logB.shape; v = logstart + logB[0]; back = np.zeros((n, k), int)
-    for t in range(1, n): score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0)
-    path = np.empty(n, int); path[-1] = int(v.argmax())
-    for t in range(n - 1, 0, -1): path[t - 1] = back[t][path[t]]
-    return path
-
-
-@P.task(3, "Naming states by what they overlap. `states` gives the state of every bin (0 … n_states − 1) and `feature` is a boolean array (for example: the bin contains a transcription start site). "
-           "Return, per state, the fold enrichment: the share of that state's bins that carry the feature, divided by the share of all bins that do. A state with no bins gets 0.",
-        "For each state s: feature[states == s].mean() / feature.mean().", cases(lambda s, f, k: enrichment(s, f, k), lambda: [(lambda r: (r.integers(0, 4, 500), r.random(500) < 0.1, 4))(np.random.default_rng(0)), (np.array([0, 0, 1, 1, 1, 2]), np.array([True, False, True, True, False, False]), 4)], label=lambda a: f"{len(a[0])} bins, {a[2]} states"))
-def enrichment(states, feature, n_states):
-    states, feature = np.asarray(states), np.asarray(feature, bool); base = feature.mean()
-    return np.array([feature[states == s].mean() / base if (states == s).any() else 0.0 for s in range(n_states)])
-
-
-@P.task(2, "How fragmented is a segmentation? Return the mean length, in bins, of the runs of identical consecutive states.",
-        "The number of runs is 1 + the number of positions where the state changes; divide the number of bins by it.", cases(lambda s: mean_run(s), lambda: [(np.array([0, 0, 0, 1, 1, 2]),), (np.random.default_rng(0).integers(0, 3, 400),), (np.zeros(7, int),)], label=lambda a: f"{len(a[0])} bins"))
-def mean_run(states):
-    states = np.asarray(states); return float(len(states) / (1 + (states[1:] != states[:-1]).sum()))
+@P.task(3, "The share of false links at a threshold. Return (share of `null` values ≥ threshold) / (share of `observed` values ≥ threshold), capped at 1; return 1 if no observed value passes.",
+        "Two means of boolean arrays and a guard.", cases(lambda o, n, t: false_share(o, n, t), lambda: [(np.random.default_rng(0).normal(0.5, 1, 300), np.random.default_rng(1).normal(0, 1, 500), 1.0), (np.array([0.1, 0.9]), np.array([0.2, 0.95, 0.99]), 0.8), (np.array([0.1]), np.array([0.5]), 0.3), (np.array([0.5, 0.6, 0.7, 0.8]), np.array([0.0, 0.1, 0.2, 0.75]), 0.7)], label=lambda a: f"threshold {a[2]}"))
+def false_share(observed, null, threshold):
+    seen = (np.asarray(observed) >= threshold).mean()
+    return float(min(1.0, (np.asarray(null) >= threshold).mean() / seen)) if seen > 0 else 1.0

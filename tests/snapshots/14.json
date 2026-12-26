@@ -1,640 +1,250 @@
 {
-"START": [
-"number",
-10000000.0
-],
-"air_sex": [
+"boot": [
 "table",
 [
-8,
+200,
 4
 ],
-2322.661943,
+420713.0256,
 [
-"donor",
-"treatment",
-"XIST",
-"Y genes"
+"draw",
+"rate",
+"tmrca",
+"r2"
 ]
 ],
-"airway": [
-"table",
-[
-64102,
-8
-],
-175516423.0,
-[
-"SRR1039508",
-"SRR1039509",
-"SRR1039512",
-"SRR1039513",
-"SRR1039516",
-"SRR1039517",
-"SRR1039520",
-"SRR1039521"
-]
-],
-"airway_meta": [
-"table",
-[
-8,
-3
-],
-0.0,
-[
-"dex",
-"celltype",
-"geo_id"
-]
-],
-"b_batch": [
-"array",
-[
-12
-],
-12,
-0.5,
-0.5
-],
-"b_changed": [
-"array",
-[
-2000
-],
-2000,
-0.105,
-0.3065534211
-],
-"b_cond": [
-"array",
-[
-12
-],
-12,
-0.5,
-0.5
-],
-"b_vif": [
-"number",
-1.8
-],
-"batch_tab": [
+"checks": [
 "table",
 [
 4,
-4
-],
-0.0,
-[
-"analysis",
-"called at FDR 5%",
-"false among them",
-"true changes found"
-]
-],
-"best_dna": [
-"array",
-[
-445
-],
-445,
-218.5842697,
-135.6310601
-],
-"body_prof": [
-"array",
-[
-38,
-50
-],
-1900,
-1.0,
-0.6075193943
-],
-"candidate": [
-"array",
-[
-100000
-],
-100000,
-0.0039,
-0.06232808356
-],
-"con_grid": [
-"array",
-[
-501
-],
-501,
-0.25,
-0.1446259543
-],
-"con_ll": [
-"array",
-[
-501
-],
-501,
-512.8571475,
-301.9981893
-],
-"confident": [
-"array",
-[
-100000
-],
-100000,
-0.08999,
-0.2861674333
-],
-"cov_dna": [
-"array",
-[
-445,
-5
-],
-2225,
-0.03765532584,
-0.04740436812
-],
-"cov_rna": [
-"array",
-[
-445,
-20
-],
-8900,
-0.03686513424,
-0.04710303803
-],
-"ctl_col": [
-"array",
-[
-4
-],
-4,
-3.0,
-2.236067977
-],
-"depth_wgs": [
-"array",
-[
-100000
-],
-100000,
-51.11143,
-9.779717448
-],
-"down_de": [
-"table",
-[
-18,
-4
-],
-35037.52616,
-[
-"donors",
-"reads",
-"recovered",
-"called"
-]
-],
-"down_var": [
-"table",
-[
-71,
-4
-],
-1043.964985,
-[
-"depth",
-"het",
-"hom",
-"false calls"
-]
-],
-"frag_e": [
-"array",
-[
-9203
-],
-9203,
-91256.32718,
-32768.74523
-],
-"frag_rev": [
-"array",
-[
-9203
-],
-9203,
-0.8283168532,
-0.3771048182
-],
-"frag_s": [
-"array",
-[
-9203
-],
-9203,
-91083.15321,
-32762.5954
-],
-"full_hits": [
-"array",
-[
-64102
-],
-64102,
-0.07266543946,
-0.2595865431
-],
-"geu_all": [
-"table",
-[
-19836,
-449
-],
-2883477320000.0,
-[
-"#chr",
-"start",
-"end",
-"gene_id",
-"HG00096",
-"HG00097",
-"HG00099",
-"HG00100",
-"HG00101",
-"HG00102",
-"HG00103",
-"HG00105"
-]
-],
-"geu_kdm5c": [
-"array",
-[
-445
-],
-445,
-0.7920813631,
-0.9881799238
-],
-"geu_sam": [
-"table",
-[
-445,
 2
 ],
-681.0,
+3.729,
 [
-"#IID",
-"SEX"
+"true_omega",
+"estimated"
 ]
 ],
-"geu_sex": [
+"distances": [
 "array",
 [
-445
+20,
+20
 ],
-445,
-1.530337079,
-0.4990788131
+400,
+0.005119777973,
+0.00281829292
 ],
-"geu_xist": [
-"array",
-[
-445
-],
-445,
-0.7884805136,
-0.9785767455
-],
-"is_swapped": [
-"array",
-[
-445
-],
-445,
-0.02247191011,
-0.1482124265
-],
-"margin": [
-"array",
-[
-445
-],
-445,
-1.145725413,
-3.914630702
-],
-"overlap": [
-"array",
-[
-9203,
-127
-],
-1168781,
-0.0110482631,
-0.1045284602
-],
-"own_score": [
-"array",
-[
-445
-],
-445,
-9.906890235,
-6.314167786
-],
-"real_depth": [
-"array",
-[
-33
-],
-33,
-47.39393939,
-8.797173768
-],
-"real_grid": [
-"array",
-[
-501
-],
-501,
-0.25,
-0.1446259543
-],
-"real_ll": [
-"array",
-[
-501
-],
-501,
-41.09347207,
-9.537859169
-],
-"real_ref": [
-"array",
-[
-33
-],
-33,
-0.0,
-0.0
-],
-"ref_code": [
-"array",
-[
-100000
-],
-100000,
-1.48327,
-1.21363096
-],
-"strand_calls": [
+"example_codons": [
 "table",
 [
-51,
-10
-],
-510342143.3,
-[
-"position",
-"call is",
-"QUAL",
-"ref fwd",
-"ref rev",
-"alt fwd",
-"alt rev",
-"alt fraction",
-"FS",
-"SOR"
-]
-],
-"strand_tab": [
-"table",
-[
-127,
+6,
 4
 ],
-17684.0,
+18.0,
 [
-"reverse",
-"unstranded",
-"forward",
-"strand"
+"codon",
+"amino_acid",
+"synonymous_sites",
+"non_synonymous_sites"
 ]
 ],
-"swap_S": [
+"paths_demo": [
+"table",
+[
+5,
+3
+],
+8.0,
+[
+"pair",
+"synonymous",
+"non_synonymous"
+]
+],
+"r_squared": [
+"number",
+0.1992430123
+],
+"rate": [
+"number",
+0.001094506884
+],
+"samples": [
+"table",
+[
+20,
+4
+],
+40321.91667,
+[
+"strain",
+"year",
+"date",
+"country"
+]
+],
+"site_totals": [
 "array",
 [
-445,
-445
+2
 ],
-198025,
-12.01647908,
-6.936189115
+2,
+5134.5,
+2774.5
 ],
-"swap_expr": [
-"array",
-[
-301,
-445
-],
-133945,
-0.7888137217,
-0.9804930832
-],
-"swap_geno": [
-"array",
-[
-70442,
-445
-],
-31346690,
-0.6542498426,
-0.7609182052
-],
-"swap_pos": [
-"array",
-[
-70442
-],
-70442,
-42284324.05,
-24696909.71
-],
-"swap_tss": [
-"array",
-[
-301
-],
-301,
-37717965.91,
-25036653.43
-],
-"text: 5. Is this the right sample? Swaps and m": [
+"text: 1. Not every site is a site The first st": [
 "numbers in text",
 [
-"5.",
-"1",
-"445",
-"2014"
+"1."
 ]
 ],
-"text: An honest result: strand bias catches no": [
-"numbers in text",
-[
-"1.",
-"4."
-]
-],
-"text: CDC19 , the busiest gene here, has 5,281": [
-"numbers in text",
-[
-"5,281",
-"1,823",
-"3,",
-"2",
-"3,457."
-]
-],
-"text: Contamination of 2-3% hardly affects ger": [
-"numbers in text",
-[
-"2",
-"3%",
-"6.",
-"50%",
-"1",
-"5",
-"-3",
-"2",
-"3",
-"4",
-"5"
-]
-],
-"text: Coverage along the gene With the correct": [
-"numbers in text",
-[
-"5",
-"3"
-]
-],
-"text: Homozygous variants survive to lower dep": [
-"numbers in text",
-[
-"20"
-]
-],
-"text: In the real NA12878 reads, 0 of 1,564 ba": [
-"numbers in text",
-[
-"0",
-"1,564",
-"33",
-"0.2%"
-]
-],
-"text: In this genome GC-rich windows get somew": [
-"numbers in text",
-[
-"3.",
-"02,"
-]
-],
-"text: Ordinary regression finds 1,368 genes wi": [
-"numbers in text",
-[
-"1,368",
-"1,177"
-]
-],
-"text: Same budget, two designs. Four donors at": [
-"numbers in text",
-[
-"74%",
-"60%"
-]
-],
-"text: Set the table to 500, 500 and 500, 250: ": [
-"numbers in text",
-[
-"500,",
-"500",
-"500,",
-"250",
-"5,",
-"5",
-"5,",
-"0",
-"20"
-]
-],
-"text: The curve for four donors is still risin": [
+"text: 2. Counting differences when the order i": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: Twelve samples, six per condition, two b": [
+"text: 3. The changes you cannot see A site tha": [
 "numbers in text",
 [
-"2,000",
-"10%"
-]
-],
-"text: What to notice: Imbalance 0. Ignoring th": [
-"numbers in text",
-[
-"0.",
-"2.",
-"1",
 "3."
 ]
 ],
-"trt_col": [
-"array",
+"text: 4. Zika under selection Now the real gen": [
+"numbers in text",
 [
-4
+"4.",
+"40"
+]
 ],
-4,
-4.0,
-2.236067977
-],
-"true_owner": [
-"array",
+"text: 5. The clock Every genome in the set was": [
+"numbers in text",
 [
-445
+"5."
+]
 ],
-445,
-222.0,
-128.4601105
-],
-"truth_n": [
-"array",
+"text: 6. What these two numbers rest on dN/dS ": [
+"numbers in text",
 [
-100000
+"6.",
+"190"
+]
 ],
-100000,
-0.00078,
-0.0379393147
+"text: Over the whole polyprotein, dS = 0.0190 ": [
+"numbers in text",
+[
+"0.0190",
+"0.0010",
+"0.053",
+"19",
+"12",
+"300",
+"0.003",
+"0.209",
+"64",
+"0.048",
+"1.",
+"2",
+"61"
+]
 ],
-"yg": [
+"text: Simulated sequences, 2,000 codons, 12 pe": [
+"numbers in text",
+[
+"2,000",
+"12",
+"0.1",
+"0.11",
+"0.3",
+"0.30",
+"0.5",
+"0.49",
+"1",
+"0.93"
+]
+],
+"text: The fitted rate is 1.09e-03 substitution": [
+"numbers in text",
+[
+"1.09e-03",
+"10,269",
+"11",
+"2013.63",
+"2013.",
+"1e-10",
+"190",
+"20",
+"0.20",
+"95",
+"2010.7",
+"2015.4",
+"3.7e-04",
+"3.1e-03",
+"200",
+"94",
+"2004."
+]
+],
+"text: Two questions can be asked of a set of r": [
+"numbers in text",
+[
+"20",
+"2013",
+"2016",
+"13",
+"3,423"
+]
+],
+"tmrca": [
+"number",
+2013.633884
+],
+"whole": [
 "table",
 [
-127,
-4
+1,
+9
 ],
-28864386.0,
+416278.0734,
 [
-"name",
-"start",
-"end",
-"strand"
+"start_codon",
+"end_codon",
+"S",
+"N",
+"Sd",
+"Nd",
+"dS",
+"dN",
+"omega"
 ]
+],
+"windows": [
+"table",
+[
+12,
+9
+],
+455879.0391,
+[
+"start_codon",
+"end_codon",
+"S",
+"N",
+"Sd",
+"Nd",
+"dS",
+"dN",
+"omega"
+]
+],
+"years": [
+"array",
+[
+20
+],
+20,
+2016.095833,
+0.7787432004
 ]
 }

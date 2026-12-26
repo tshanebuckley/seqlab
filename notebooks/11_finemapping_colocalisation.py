@@ -36,9 +36,9 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebooks 10 and 42 found associations: a variant whose genotype goes with a trait or with a gene's expression. But neighbouring variants are inherited together (linkage disequilibrium, LD), so a causal variant drags its neighbours along. The strongest variant is often not the causal one. **Fine-mapping** asks, for each variant in the region, how probable it is that this one is causal. **Colocalisation** asks whether the signals of two traits in one region come from the same variant.
+    Notebooks 10 and 43 found associations: a variant whose genotype goes with a trait or with a gene's expression. But neighbouring variants are inherited together (linkage disequilibrium, LD), so a causal variant drags its neighbours along. The strongest variant is often not the causal one. **Fine-mapping** asks, for each variant in the region, how probable it is that this one is causal. **Colocalisation** asks whether the signals of two traits in one region come from the same variant.
 
-    The data are the 445 people of GEUVADIS again: genotypes on chromosome 18, and expression of nearby genes in their cell lines, with covariates removed as in notebook 42. The eQTLs are real. For colocalisation we need a second trait. We first **simulate** one on the same genotypes, so that the truth is known, and then use pairs of real genes.
+    The data are the 445 people of GEUVADIS again: genotypes on chromosome 18, and expression of nearby genes in their cell lines, with covariates removed as in notebook 43. The eQTLs are real. For colocalisation we need a second trait. We first **simulate** one on the same genotypes, so that the truth is known, and then use pairs of real genes.
     """)
 
 

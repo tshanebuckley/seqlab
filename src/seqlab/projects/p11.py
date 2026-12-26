@@ -92,7 +92,7 @@ def _coloc_cases():
 
 
 @P.task(6, "Colocalisation. Given log Bayes factors of the same variants for two traits, return the posterior probabilities of five hypotheses as an array: H0 no association; H1 only trait 1; H2 only trait 2; "
-           "H3 both, with different causal variants; H4 both, with the same causal variant. Each has at most one causal variant per trait. Prior per variant: p1 for trait 1 only, p2 for trait 2 only, p24 for both.",
+           "H3 both, with different causal variants; H4 both, with the same causal variant. Each has at most one causal variant per trait. Prior per variant: p1 for trait 1 only, p2 for trait 2 only, p12 for both.",
         "Unnormalised: H0 = 1; H1 = p1·ΣBF1; H2 = p2·ΣBF2; H4 = p12·Σ(BF1·BF2); H3 = p1·p2·(ΣBF1·ΣBF2 − Σ(BF1·BF2)). Compute every term as a log with logsumexp, then normalise. "
         "For H3, logsumexp accepts weights b=[1, −1].",
         cases(lambda *a: coloc_posteriors(*a), _coloc_cases, label=lambda a: f"{len(a[0])} variants"))

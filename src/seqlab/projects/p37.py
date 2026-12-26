@@ -1,117 +1,87 @@
-"""P37: from peptides to proteins."""
-from collections import defaultdict
+"""P37: modifications, isobaric labels and data-independent acquisition."""
+from math import comb
 
 import numpy as np
-import pandas as pd
+from scipy import stats
 
-from .. import data
+from .. import data, io
 from .core import cases, project
+from .p36 import MONO, PROTON, WATER
 
-P = project("P37", "Which proteins were in the sample?",
-            "A mass spectrometer identifies peptides, and many peptides occur in more than one protein. Count the peptides that are unique to each protein, group the proteins that cannot be told apart, "
-            "find a smallest set of proteins that explains every peptide, see how the error rate grows from peptides to proteins, and summarise peptide ratios into a protein ratio.", "37_protein_inference")
+P = project("P37", "Modifications, labels and mixed spectra",
+            "Count how a variable modification inflates a search, find the fragments that tell two modification sites apart and score the evidence, "
+            "measure how pure an isolated precursor is in a real scan, and correct reporter-ion ratios for what purity and isotopes do to them.", "37_proteomics_ptm_tmt_dia")
 
-TRUE_LOG2_RATIO = float(np.log2(0.74 / 0.25))          # the spiked human proteins: 0.74 against 0.25 fmol per microlitre
-
-
-def load_peptides():
-    """The MaxQuant peptide table of CPTAC study 6 (yeast with 48 spiked human proteins, two concentrations, three runs each). One row per peptide:
-    `proteins` (tuple of every protein that contains it), `razor` (the one protein MaxQuant assigns it to), `decoy`, `contaminant`, `pep` (posterior error probability), `spiked`,
-    and log2 intensities in six columns (A1–A3 low, B1–B3 high; NaN where not measured)."""
-    d = pd.read_csv(data.fetch("cptac_peptides"), sep="\t", low_memory=False); cols = [c for c in d.columns if c.startswith("Intensity ")]
-    out = pd.DataFrame(dict(sequence=d["Sequence"], razor=d["Leading razor protein"], decoy=d["Reverse"].eq("+"), contaminant=d["Potential contaminant"].eq("+"), pep=d["PEP"], groups=d["Protein group IDs"].astype(str)))
-    out["proteins"] = [tuple(sorted(p.split(";"))) if isinstance(p, str) else (r,) for p, r in zip(d["Proteins"], d["Leading razor protein"])]
-    out["spiked"] = out.razor.str.contains("ups", case=False)
-    for c, name in zip(cols, ("A1", "A2", "A3", "B1", "B2", "B3")): out[name] = np.log2(d[c].replace(0, np.nan))
-    return out
+PHOSPHO = 79.96633
 
 
-def mapping(table):
-    """peptide → set of proteins, for the real (not decoy, not contaminant) peptides of a table from load_peptides()."""
-    t = table[~table.decoy & ~table.contaminant]; return {s: set(p) for s, p in zip(t.sequence, t.proteins)}
+def load_purity_scans():
+    """One real MS1 scan and the precursors of the five MS2 scans that followed it: (mz array, intensity array, list of (precursor m/z, charge))."""
+    s = list(io.read_mzml(data.fetch("purity_mzml"))); ms1 = s[0]
+    return ms1["mz"], ms1["intensity"], [(float(x["precursor_mz"]), int(x["charge"])) for x in s[1:6]]
 
 
-TOY = {"p1": {"A"}, "p2": {"A", "B"}, "p3": {"B", "C"}, "p4": {"C", "D"}, "p5": {"D"}, "p6": {"E", "F"}, "p7": {"E", "F"}, "p8": {"G"}, "p9": {"G", "H"}}
+@P.task(3, "A peptide may carry a modification on any of the residues in `residues` (for example 'STY' for phosphorylation), with at most `max_mods` modified sites. "
+           "Return the number of distinct forms the search engine must consider, including the unmodified one.",
+        "With n possible sites it is the sum of the binomial coefficients C(n, k) for k from 0 to max_mods.", cases(lambda *a: modified_forms(*a), [("LVNELTEFAK", "STY", 3), ("SSSSSSSSSS", "STY", 2), ("AAAA", "STY", 3), ("MSTYMSTYK", "STYM", 4), ("TSPSYSPTSPSYSPTSPSK", "STY", 3)], same=lambda x, y: int(x) == int(y)))
+def modified_forms(peptide, residues, max_mods):
+    n = sum(c in residues for c in peptide); return sum(comb(n, k) for k in range(max_mods + 1))
 
 
-def _maps():
-    full = mapping(load_peptides()); keys = sorted(full); return [(TOY,), ({"x": {"only"}},), ({k: full[k] for k in keys[::7]},), (full,)]
+def fragments(peptide, site=None, shift=PHOSPHO):
+    """Singly charged b and y ions of a peptide (dictionary name -> m/z), with `shift` added to the residue at 0-based position `site`."""
+    m = np.array([MONO[c] for c in peptide]); m[site] += shift if site is not None else 0; pre = np.cumsum(m); n = len(peptide)
+    return {**{f"b{i}": float(pre[i - 1] + PROTON) for i in range(1, n)}, **{f"y{i}": float(pre[-1] - pre[n - i - 1] + WATER + PROTON) for i in range(1, n)}}
 
 
-@P.task(3, "`peptides` maps each identified peptide to the set of proteins that contain it. Return a dictionary from every protein that occurs to the number of peptides that map to it alone (0 if it has none).",
-        "One pass over the peptides; initialise every protein at 0.", cases(lambda m: unique_counts(m), _maps, label=lambda a: f"{len(a[0]):,} peptides"))
-def unique_counts(peptides):
-    out = {p: 0 for proteins in peptides.values() for p in proteins}
-    for proteins in peptides.values():
-        if len(proteins) == 1: out[next(iter(proteins))] += 1
-    return out
+@P.task(4, "A peptide has one modification, on the residue at 0-based position `site_a` or at `site_b` (site_a < site_b). Return the sorted list of the names of the b and y ions ('b3', 'y5', …) whose mass differs between the two possibilities: the site-determining ions.",
+        "A b ion contains the first i residues; a y ion the last i. An ion tells the sites apart if it contains exactly one of them: b ions with site_a < i ≤ site_b, and y ions that contain site_b but not site_a.",
+        cases(lambda *a: site_determining_ions(*a), [("LVNESTEFAK", 4, 5), ("SAAAAAAAAS", 0, 9), ("AASAATAAK", 2, 5), ("STK", 0, 1)], same=lambda x, y: list(x) == list(y)))
+def site_determining_ions(peptide, site_a, site_b):
+    n = len(peptide)
+    return sorted([f"b{i}" for i in range(site_a + 1, site_b + 1)] + [f"y{i}" for i in range(n - site_b, n - site_a) if 1 <= i < n], key=lambda s: (s[0], int(s[1:])))
 
 
-@P.task(4, "Two proteins that contain exactly the same identified peptides cannot be told apart. Return the list of protein groups: each group a sorted tuple of the proteins that share one set of peptides, the list sorted. A protein with its own set is a group of one.",
-        "Build protein → frozenset of its peptides, then collect the proteins by that set.",
-        cases(lambda m: protein_groups(m), _maps, same=lambda a, b: sorted(tuple(sorted(g)) for g in a) == sorted(tuple(sorted(g)) for g in b), label=lambda a: f"{len(a[0]):,} peptides"))
-def protein_groups(peptides):
-    has = defaultdict(set)
-    for pep, proteins in peptides.items():
-        for p in proteins: has[p].add(pep)
-    same = defaultdict(list)
-    for p, peps in has.items(): same[frozenset(peps)].append(p)
-    return sorted(tuple(sorted(g)) for g in same.values())
+@P.task(3, "Of `n` site-determining ions predicted for one candidate site, `k` are found in the spectrum. A random peak matches a predicted ion with probability `p`. "
+           "Return the localisation score −10·log10 of the probability of `k` or more matches by chance.", "Binomial: scipy.stats.binom.sf(k − 1, n, p). This is the idea of the Ascore.",
+        cases(lambda *a: localisation_score(*a), [(6, 5, 0.06), (6, 1, 0.06), (10, 0, 0.1), (4, 4, 0.02), (12, 6, 0.08)]))
+def localisation_score(n, k, p):
+    return float(-10 * np.log10(stats.binom.sf(k - 1, n, p)))
 
 
-def _cover_ok(fn):
-    for n, (m,) in enumerate(_maps(), 1):
-        got = list(fn({k: set(v) for k, v in m.items()})); want = parsimonious_set(m); chosen = set(got)
-        missing = [k for k, v in m.items() if not (v & chosen)]
-        if missing: return 0.0, f"Case {n} ({len(m):,} peptides): {len(missing):,} peptides are in none of your {len(chosen):,} proteins, for example {missing[0]}."
-        if len(chosen) > len(want): return 0.0, f"Case {n} ({len(m):,} peptides): your {len(chosen):,} proteins explain every peptide, but {len(want):,} are enough."
-    return 1.0, "Every peptide is explained in all 4 cases, with no more proteins than the greedy answer."
+def _purity_cases():
+    mz, inten, pre = load_purity_scans(); return [(mz, inten, m, z, 1.0, 10) for m, z in pre] + [(np.array([499.0, 500.0, 500.5, 501.0, 500.7]), np.array([10.0, 100, 50, 25, 80]), 500.0, 2, 1.2, 10)]
 
 
-@P.task(6, "Parsimony: return a list of proteins, as short as you can make it, such that every peptide is contained in at least one of them. Graded by two properties: every peptide is explained, and your list is no longer than the greedy answer.",
-        "Greedy set cover: repeatedly take the protein that contains the most peptides not yet explained, until none are left. Keep counts up to date rather than recounting everything each round: the real case has 11,000 peptides.",
-        _cover_ok)
-def parsimonious_set(peptides):
-    has = defaultdict(set)
-    for pep, proteins in peptides.items():
-        for p in proteins: has[p].add(pep)
-    left = {p: set(v) for p, v in has.items()}; chosen = []
-    while True:
-        best = max(sorted(left), key=lambda p: len(left[p]), default=None)
-        if best is None or not left[best]: return chosen
-        chosen.append(best); explained = left.pop(best)
-        for pep in explained:
-            for p in peptides[pep]:
-                if p in left: left[p].discard(pep)
+@P.task(5, "An instrument isolates everything within `half_width` m/z of a precursor at `target_mz` with charge `charge` and fragments it together. Given the MS1 scan before (arrays `mz`, `intensity`), "
+           "return the precursor purity: the intensity that belongs to the target (its peak and its isotope peaks at target + k·1.00335/charge for k = −1, 0, 1, 2, …, each within `ppm`, as far as they fall inside the window) "
+           "divided by all intensity inside the window. Return 0 if the window is empty.",
+        "First mask the window |mz − target| ≤ half_width. Then, among those peaks, mark the ones within ppm of any isotope position. Everything else in the window is another molecule that will be fragmented along with yours.",
+        cases(lambda *a: precursor_purity(*a), _purity_cases, label=lambda a: f"precursor {a[2]:.3f}, charge {a[3]}"))
+def precursor_purity(mz, intensity, target_mz, charge, half_width=1.0, ppm=10):
+    window = np.abs(mz - target_mz) <= half_width
+    if not window.any() or intensity[window].sum() == 0: return 0.0
+    k = np.arange(-int(half_width * charge) - 1, int(half_width * charge) + 2); iso = target_mz + k * 1.00335 / charge
+    own = window & (np.abs(mz[:, None] - iso[None]) / iso[None] * 1e6 <= ppm).any(1)
+    return float(intensity[own].sum() / intensity[window].sum())
 
 
-def _fdr_cases():
-    t = load_peptides(); r = np.random.default_rng(0); razor = np.array([f"P{i}" for i in r.integers(0, 30, 200)]); dec = np.char.startswith(razor, "P2")
-    return [(razor, dec, 1), (razor, dec, 5), (t.razor.to_numpy(), t.decoy.to_numpy(), 1), (t.razor.to_numpy(), t.decoy.to_numpy(), 2), (t.razor.to_numpy(), t.decoy.to_numpy(), 3)]
+@P.task(3, "Two samples are labelled with isobaric tags and their true ratio for a peptide is `true_ratio`. The isolated ions are only `purity` pure; the rest are other peptides present equally in both samples. "
+           "Return the ratio that the reporter ions will show.", "Each reporter is a mixture: purity·(its own amount) + (1 − purity)·1. The observed ratio is pulled towards 1: ratio compression.",
+        cases(lambda *a: compressed_ratio(*a), [(4.0, 1.0), (4.0, 0.5), (10.0, 0.7), (0.25, 0.5), (1.0, 0.3), (8.0, 0.0)]))
+def compressed_ratio(true_ratio, purity):
+    return (purity * true_ratio + (1 - purity)) / (purity + (1 - purity))
 
 
-@P.task(4, "`razor[i]` is the protein that peptide i is assigned to and `is_decoy[i]` says whether that peptide is a decoy (all peptides of a decoy protein are decoys). Keep the proteins with at least `min_peptides` peptides. "
-           "Return (number of real proteins kept, number of decoy proteins kept, decoys divided by real).",
-        "Count peptides per protein (np.unique with return_counts, or a pandas groupby), then count decoy and real proteins among those that pass.",
-        cases(lambda *a: protein_error_rate(*a), _fdr_cases, label=lambda a: f"{len(a[0]):,} peptides, at least {a[2]} per protein"))
-def protein_error_rate(razor, is_decoy, min_peptides=1):
-    t = pd.DataFrame(dict(razor=razor, decoy=is_decoy)).groupby("razor").agg(n=("decoy", "size"), decoy=("decoy", "first")); t = t[t.n >= min_peptides]
-    real, decoys = int((~t.decoy).sum()), int(t.decoy.sum()); return real, decoys, decoys / real
+def _iso_cases():
+    r = np.random.default_rng(0); out = []
+    for n in (6, 10):
+        M = np.eye(n) * 0.92 + np.eye(n, k=1) * 0.05 + np.eye(n, k=-1) * 0.03; true = r.uniform(10, 1000, n); out.append((M @ true, M))
+    return out + [(np.array([95.0, 5.0]), np.array([[0.95, 0.0], [0.05, 1.0]]))]
 
 
-def _ratio_cases():
-    t = load_peptides(); out = [(np.array([[10.0, 10.2, np.nan], [8.0, 8.0, 8.0]]), np.array([[11.0, 11.4, 11.2], [np.nan, np.nan, 9.5]])), (np.array([[np.nan, np.nan, np.nan]]), np.array([[5.0, 5.0, 5.0]]))]
-    for name in ("P02768ups|ALBU_HUMAN_UPS", "sp|P00924|ENO1_YEAST"):
-        rows = t[t.razor == name]
-        if len(rows): out.append((rows[["A1", "A2", "A3"]].to_numpy(), rows[["B1", "B2", "B3"]].to_numpy()))
-    return out
-
-
-@P.task(4, "One protein, two conditions. `log_a` and `log_b` are peptides × runs arrays of log2 intensities, NaN where a peptide was not measured. For every peptide measured at least once in each condition, take (mean of its runs in B) − (mean of its runs in A). "
-           "Return the median of these differences, or NaN if no peptide qualifies.",
-        "np.nanmean along the runs (silence the warning for all-NaN rows), then np.nanmedian of the differences.",
-        cases(lambda *a: protein_log_ratio(*a), _ratio_cases, same=lambda a, b: (np.isnan(a) and np.isnan(b)) or bool(np.isclose(a, b, atol=1e-9)), label=lambda a: f"{len(a[0])} peptides"))
-def protein_log_ratio(log_a, log_b):
-    ok = ~np.isnan(log_a).all(1) & ~np.isnan(log_b).all(1)
-    if not ok.any(): return float("nan")
-    return float(np.median(np.nanmean(log_b[ok], axis=1) - np.nanmean(log_a[ok], axis=1)))
+@P.task(3, "Isobaric tags are not isotopically pure: channel j puts a fraction M[i, j] of its signal into channel i (the columns of `M` sum to at most 1). Given the observed reporter intensities, return the corrected ones: "
+           "the solution of M · true = observed, with negative values set to zero.", "np.linalg.solve(M, observed), then np.clip. The matrix comes from the certificate of the reagent batch.",
+        cases(lambda *a: correct_isotopes(*a), _iso_cases, label=lambda a: f"{len(a[0])} channels"))
+def correct_isotopes(observed, M):
+    return np.clip(np.linalg.solve(M, observed), 0, None)

@@ -1,353 +1,400 @@
 {
-"accepted": [
+"L": [
+"array",
+[
+20729,
+299
+],
+6197971,
+0.2424011302,
+0.5364909087
+],
+"assigned_at": [
+"array",
+[
+20729
+],
+20729,
+40.25317188,
+34.19611167
+],
+"block_r": [
+"array",
+[
+6
+],
+6,
+0.951680117,
+0.01752380906
+],
+"by_guide": [
 "table",
 [
-87,
-7
-],
-314443.523,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"covered": [
-"array",
-[
-607
-],
-607,
-0.3855024712,
-0.4867137926
-],
-"cutoff": [
-"number",
-2.0
-],
-"d_scores": [
-"array",
-[
+11,
 5
 ],
-5,
-2.2,
-0.9797958971
+2501.082491,
+[
+"guide",
+"target",
+"cells",
+"median_score",
+"responding"
+]
 ],
-"dfree": [
+"calibration": [
+"table",
+[
+2,
+5
+],
+4356.163996,
+[
+"tests",
+"below 0.05",
+"below 0.01",
+"below 0.001",
+"smallest p"
+]
+],
+"cells_per_target": [
 "array",
 [
-1222
+26
 ],
-1222,
-3.822422259,
-0.4942100362
+26,
+645.5,
+373.6038883
 ],
-"hits": [
+"changed": [
 "array",
 [
-1222
+26
 ],
-1222,
-0.01145662848,
-0.1064207411
+26,
+19.34615385,
+34.70418098
 ],
-"keep_pep": [
+"control": [
 "array",
 [
-11357
+20729
 ],
-11357,
-0.4937923747,
-0.4999614639
+20729,
+0.09368517536,
+0.2913902251
 ],
-"lfc": [
+"controls": [
 "array",
 [
-1222
+9
 ],
-1222,
-0.2132026622,
-0.3397862057
+9,
+41.66666667,
+46.92784059
 ],
-"lost_ups": [
+"cut": [
 "number",
-15.0
+0.5
 ],
-"n_a": [
-"array",
-[
-1222
-],
-1222,
-2.912438625,
-0.28265594
-],
-"n_b": [
-"array",
-[
-1222
-],
-1222,
-2.909983633,
-0.2862052067
-],
-"norm": [
+"effects": [
 "table",
 [
-5608,
-6
+299,
+26
 ],
-50047.06623,
+164.0942771,
 [
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
+"ATF2",
+"BRD4",
+"CAV1",
+"CD274",
+"CD86",
+"CMTM6",
+"CUL3",
+"ETV7",
+"IFNGR1",
+"IFNGR2",
+"IRF1",
+"IRF7"
 ]
 ],
-"pep": [
-"table",
-[
-11357,
-6
+"false_rate": [
+"number",
+0.04067971164
 ],
-684552.3412,
-[
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
-]
-],
-"pep_ups": [
+"guide": [
 "array",
 [
-11357
+20729
 ],
-11357,
-0.05106982478,
-0.2201401776
+20729,
+40.25317188,
+34.19611167
 ],
-"prot": [
-"table",
-[
-1222,
-6
-],
-9460.765906,
-[
-"6A_7",
-"6A_8",
-"6A_9",
-"6B_7",
-"6B_8",
-"6B_9"
-]
-],
-"prot_ups": [
+"guide_agreement": [
 "array",
 [
-1222
+26
 ],
-1222,
-0.02373158756,
-0.1522116924
+23,
+0.3554793233,
+0.331117261
 ],
-"psm": [
+"has_guide": [
+"array",
+[
+20729
+],
+20729,
+0.8096386705,
+0.3925861609
+],
+"n_present": [
+"array",
+[
+20729
+],
+20729,
+1.309759274,
+0.8420550275
+],
+"n_seen": [
+"array",
+[
+20729
+],
+20729,
+7.847990738,
+6.573702643
+],
+"null_rank": [
+"array",
+[
+2178
+],
+2178,
+0.4949305798,
+0.2860776334
+],
+"null_t": [
+"array",
+[
+2178
+],
+2178,
+0.4936780118,
+0.2896722009
+],
+"on_target": [
 "table",
 [
-93,
+9,
+5
+],
+5648.642414,
+[
+"target",
+"cells",
+"rna_relative_to_control",
+"detected_in_knockout",
+"detected_in_control"
+]
+],
+"p_rank": [
+"table",
+[
+299,
+26
+],
+3269.897423,
+[
+"ATF2",
+"BRD4",
+"CAV1",
+"CD274",
+"CD86",
+"CMTM6",
+"CUL3",
+"ETV7",
+"IFNGR1",
+"IFNGR2",
+"IRF1",
+"IRF7"
+]
+],
+"profile_r": [
+"table",
+[
+7,
 7
 ],
-339942.4874,
+26.00292658,
 [
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
+"BRD4",
+"SMAD4",
+"IRF1",
+"IFNGR2",
+"STAT1",
+"JAK2",
+"IFNGR1"
 ]
 ],
-"psm_run": [
-"table",
-[
-93,
-7
-],
-339942.4874,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"psm_target": [
-"table",
-[
-88,
-7
-],
-318485.8876,
-[
-"spectrum",
-"rt",
-"peptide",
-"kind",
-"score",
-"charge",
-"mz"
-]
-],
-"pval": [
+"quiet": [
 "array",
 [
-1222
+16
 ],
-1222,
-0.5478790398,
-0.2842358998
+16,
+0.3125,
+0.4635124054
 ],
-"qval": [
+"score": [
 "array",
 [
-1222
+20729
 ],
-1222,
-0.9778437049,
-0.131766939
+20729,
+0.3494026423,
+0.4811652936
 ],
-"rt1": [
+"tested": [
 "array",
 [
-564
+299
 ],
-564,
-33.21661382,
-4.957965257
+299,
+0.8093645485,
+0.3928022099
 ],
-"shrunk": [
-"array",
-[
-1222
-],
-1222,
-0.1176230218,
-0.262374099
-],
-"t_scores": [
-"array",
-[
-88
-],
-88,
-6.602272727,
-2.428709781
-],
-"text: 11,357 peptides × 6 runs (log2 intensiti": [
+"text: 1. Which guide is in which cell? The gui": [
 "numbers in text",
 [
-"11,357",
-"6",
-"580",
-"45%"
+"1.",
+"29"
 ]
 ],
-"text: 2. Digestion Trypsin cuts after lysine (": [
+"text: 2. Did the knockout reach the RNA? Cas9 ": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: 5,608 peptides pass the filter, giving 1": [
+"text: 20,729 cells , 299 genes, 110 guides : t": [
 "numbers in text",
 [
-"5,608",
-"1,222",
-"29",
-"15"
+"20,729",
+"299",
+"110",
+"26",
+"9",
+"186",
+"106",
+"3"
 ]
 ],
-"text: 564 MS1 and 1120 MS2 spectra over 25 to ": [
+"text: 3. Test the test first Before asking wha": [
 "numbers in text",
 [
-"564",
-"1120",
-"25",
-"42",
-"545",
-"109."
-]
-],
-"text: A value is missing mostly because the si": [
-"numbers in text",
-[
-"16"
-]
-],
-"text: Move the seed. The threshold and the num": [
-"numbers in text",
-[
+"3.",
 "5%",
-"1%",
-"1%"
+"0.05",
+"0.1%",
+"0.001"
 ]
 ],
-"text: Of 1120 MS2 spectra, 93 have a precursor": [
+"text: 4. What each knockout does": [
 "numbers in text",
 [
-"1120",
-"93",
-"10"
+"4."
 ]
 ],
-"text: Short peptides are not unique and long o": [
+"text: 5. A pathway from the data Each knockout": [
 "numbers in text",
 [
+"5."
+]
+],
+"text: 6. Not every cell with a guide is pertur": [
+"numbers in text",
+[
+"6.",
+"30",
 "0",
-"5",
-"3."
+"1."
 ]
 ],
-"tic": [
+"text: IFNGR2, JAK2, STAT1 and IFNGR1 each chan": [
+"numbers in text",
+[
+"88",
+"103",
+"242",
+"16",
+"26",
+"0.92",
+"0.13"
+]
+],
+"text: If any count at all meant presence, only": [
+"numbers in text",
+[
+"6%",
+"5.",
+"94%",
+"5",
+"81%",
+"0%",
+"19%",
+"5",
+"16,783",
+"1,942",
+"531"
+]
+],
+"text: Notebook 43 covered pooled CRISPR screen": [
+"numbers in text",
+[
+"43",
+"2021",
+"1",
+"26",
+"20,729",
+"110",
+"299"
+]
+],
+"text: One block stands out: IFNGR2, STAT1, JAK": [
+"numbers in text",
+[
+"0.93",
+"0.99",
+"0.45"
+]
+],
+"text: The cells with a guide against a pathway": [
+"numbers in text",
+[
+"0.5",
+"67%",
+"69%",
+"80%",
+"4%",
+"20%",
+"33%",
+"50%",
+"82%",
+"-0.85",
+"-1.23"
+]
+],
+"top_share": [
 "array",
 [
-564
+20729
 ],
-564,
-7610831.775,
-3103465.162
-],
-"tstat": [
-"array",
-[
-1222
-],
-1222,
-0.8366000809,
-1.322248525
-],
-"var": [
-"array",
-[
-1222
-],
-1222,
-0.162971462,
-0.579362968
+20729,
+0.8694522856,
+0.1618301359
 ]
 }

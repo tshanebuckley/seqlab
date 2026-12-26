@@ -1,169 +1,179 @@
 {
-"background_x": [
+"abundance": [
 "array",
 [
-1023,
-4,
-201
+1158,
+87
 ],
-822492,
-0.25,
-0.4330127019
+100746,
+0.01056652867,
+0.04226523428
 ],
-"bg_demo": [
-"array",
+"cascade": [
+"table",
 [
+3,
 4
 ],
-4,
-0.25,
-0.03114901804
+16.87381255,
+[
+"scheme",
+"auc",
+"spread",
+"parts"
+]
 ],
-"demo_fit": [
+"importance": [
+"table",
+[
+89,
+4
+],
+50.865587,
+[
+"feature",
+"impurity",
+"permutation",
+"held_out_auc"
+]
+],
+"label": [
 "array",
 [
-600,
-4,
-201
+1158
 ],
-482400,
-0.25,
-0.4330127019
+1158,
+0.6321243523,
+0.4822272862
 ],
-"demo_losses": [
-"array",
+"models": [
+"table",
 [
-150
+3,
+3
 ],
-150,
-0.4848021235,
-0.1218903392
-],
-"demo_y": [
-"array",
+1.773338425,
 [
-600
+"model",
+"auc",
+"spread"
+]
 ],
-600,
-0.5,
-0.5
-],
-"em_pwm": [
-"array",
-[
-4,
-19
-],
-76,
-0.25,
-0.2355673571
-],
-"learned": [
-"array",
-[
-4,
-19
-],
-76,
-0.32138852,
-0.3035099855
-],
-"odds_demo": [
-"array",
-[
-4,
-19
-],
-76,
-0.8911180617,
-1.369097056
-],
-"peak_x": [
-"array",
-[
-1023,
-4,
-201
-],
-822492,
-0.25,
-0.4330127019
-],
-"pwm_demo": [
-"array",
-[
-4,
-19
-],
-76,
-0.25,
-0.1738564119
-],
-"results": [
+"noise_rows": [
 "table",
 [
 2,
-5
+4
 ],
-5.514467594,
+1.140039783,
 [
-"background",
-"network",
-"pwm",
-"gc",
-"final_loss"
+"feature",
+"impurity",
+"permutation",
+"held_out_auc"
 ]
 ],
-"shuffled_x": [
+"overlap": [
+"number",
+6.0
+],
+"per_person": [
 "array",
 [
-1023,
-4,
-201
+92
 ],
-822492,
-0.25,
-0.4330127019
+92,
+12.58695652,
+6.718165145
 ],
-"text: 3. Training it Start the filter from sma": [
+"text: 3. Three ways to be wrong about the same": [
 "numbers in text",
 [
-"3."
+"3.",
+"1,158",
+"92",
+"5"
 ]
 ],
-"text: 4. The comparison, and the trap Now the ": [
+"text: 4. Feature importance, with a control A ": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. What to take from this A convolution ": [
+"text: 5. Would you get the same list again? Th": [
 "numbers in text",
 [
 "5."
 ]
 ],
-"text: Deep learning on DNA is usually introduc": [
+"text: 6. What to carry away Trees find thresho": [
 "numbers in text",
 [
-"22.",
-"201"
+"6."
 ]
 ],
-"text: The best window sits at position 146 wit": [
+"text: Expression data are mostly additive, whi": [
 "numbers in text",
 [
-"146",
-"6.6",
-"-9.3"
+"1,158",
+"92",
+"87"
 ]
 ],
-"text: The loss falls from 0.718 to 0.322, agai": [
+"text: The continuous noise column ranks 6 of 8": [
 "numbers in text",
 [
-"0.718",
-"0.322",
-"0.693"
+"6",
+"89",
+"60",
+"86",
+"68.",
+"1157",
+"40",
+"89"
+]
+],
+"text: The labels here are an exclusive-or of t": [
+"numbers in text",
+[
+"1",
+"1,",
+"0.65",
+"2",
+"0.86",
+"5",
+"1.00"
+]
+],
+"text: The top ten by impurity importance share": [
+"numbers in text",
+[
+"6.0",
+"10"
+]
+],
+"text: random folds : AUC 0.721 (spread 0.020 o": [
+"numbers in text",
+[
+"0.721",
+"0.020",
+"5",
+"0.572",
+"0.021",
+"5",
+"0.489",
+"0.051",
+"5",
+"0.72",
+"0.57",
+"0.15",
+"0.49",
+"0.572",
+"0.558",
+"0.515",
+"0.057",
+"0.23"
 ]
 ]
 }

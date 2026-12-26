@@ -117,7 +117,7 @@ def _(mo):
 
     Papers cite a study accession (PRJNA…, PRJEB…, SRP…, or GSE… at GEO). Reads live in three mirrored archives: SRA (USA), ENA (Europe) and DDBJ (Japan). ENA is the easiest to script, because one call lists the runs of a study with direct links to gzipped FASTQ files.
 
-    The study below is the yeast ribosome profiling and RNA-seq experiment behind the files of notebooks 15 and 20.
+    The study below is the yeast ribosome profiling and RNA-seq experiment behind the files of notebooks 16 and 21.
     """)
 
 
@@ -315,7 +315,7 @@ def _(C, gtex, plt):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The median of a mixed tissue sits between the sexes, which is why a median over donors hides structure (notebook 14 used XIST to check sample sex). GTEx wants a **versioned** Ensembl id: `ENSG00000229807.10` works for release 8, `ENSG00000229807` returns an empty list with status 200. An empty answer is not an error message, so test for it.
+    The median of a mixed tissue sits between the sexes, which is why a median over donors hides structure (notebook 15 used XIST to check sample sex). GTEx wants a **versioned** Ensembl id: `ENSG00000229807.10` works for release 8, `ENSG00000229807` returns an empty list with status 200. An empty answer is not an error message, so test for it.
 
     ## 7. Protein Data Bank: structures
 
@@ -406,7 +406,7 @@ def _(api, mo, pd):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    MTBLS79 is the study analysed in notebook 39. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). Both answered from an ordinary network in December 2026 (`pixi run test-live`).
+    MTBLS79 is the study analysed in notebook 40. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). Both answered from an ordinary network in December 2026 (`pixi run test-live`).
 
     **How these calls were tested.** Every service in this notebook, UCSC's `list/chromosomes` call included, answered as expected from an ordinary network in December 2026. `pixi run test-live` repeats that check, and `pixi run test-data` asks each address whether it still answers.
 
@@ -469,7 +469,7 @@ def _(mo, ui):
         ui.quiz("A paper from 2019 says a variant is 'of uncertain significance'. Your ClinVar query today says 'likely pathogenic'. Who is right?", ["The paper", "ClinVar, always", "Both, for their date: records change, so note the date and version of every query", "Neither"], 2, "Archives are revised. Save what you were sent, with the date."),
         mo.md("## Limits"), ui.limitations("04"),
         mo.accordion({"Exercises": mo.md(r"""
-    1. Turn on the live switch and change the study to `PRJNA229998` (the airway experiment of notebook 16). How many runs, and how many gigabytes?
+    1. Turn on the live switch and change the study to `PRJNA229998` (the airway experiment of notebook 17). How many runs, and how many gigabytes?
     2. Change the ClinVar term to `HBB[gene] AND clinsig_pathogenic[Properties]`. Does `querytranslation` now keep your filter? How does the count change?
     3. Ask UCSC for the track `cpgIslandExt` in the same window (live). HBB has no CpG island: what does that suggest about its promoter?
     4. Compute the distance between the two iron atoms of chains A and B in 4HHB.

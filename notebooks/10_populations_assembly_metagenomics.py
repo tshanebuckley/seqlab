@@ -203,7 +203,7 @@ def _(C, geno, ld_start, np, plt, pop, variants):
     for _k, _l, _c in [(_eur, "European samples", C["blue"]), (~_eur, "Yoruba samples", C["orange"])]:
         _m, _ps = _r2(_w[:, _k]); _i, _j = np.triu_indices(len(_m), 1); _d = np.abs(_ps[_i] - _ps[_j]) / 1e3; _b = np.array([0, 2, 5, 10, 20, 40, 80, 160]); _y = [_m[_i, _j][(_d >= a) & (_d < b)].mean() if ((_d >= a) & (_d < b)).any() else np.nan for a, b in zip(_b[:-1], _b[1:])]
         _ax[1].plot(np.sqrt(np.maximum(_b[:-1], 1) * _b[1:]), _y, "o-", color=_c, label=_l)
-    _ax[1].set(xscale="log", xlabel="Distance (kb)", ylabel="Mean r²", title="LD decays with distance", xticks=[1, 10, 100]); _ax[1].set_xticklabels(["1", "22", "100"]); _ax[1].legend(); _fig
+    _ax[1].set(xscale="log", xlabel="Distance (kb)", ylabel="Mean r²", title="LD decays with distance", xticks=[1, 10, 100]); _ax[1].set_xticklabels(["1", "23", "100"]); _ax[1].legend(); _fig
 
 
 @app.cell(hide_code=True)

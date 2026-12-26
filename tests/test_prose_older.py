@@ -54,19 +54,19 @@ def test_dataset_sizes_named_in_the_text():
     assert all(pd.read_csv(data.fetch(n), sep="\t").coverage.min() >= 10 for n in ("rrbs_test1", "rrbs_test2", "rrbs_ctrl1", "rrbs_ctrl2"))   # 12
     assert abs(len(pd.read_csv(data.fetch("slamseq"), sep="\t")) - 1000) < 100                                   # 15: about 1,000 genes
     guides = pd.read_csv(data.fetch("crispr_counts"), sep="\t"); assert abs(len(guides) - 70_000) < 2000 and guides.GENE.value_counts().median() == 4   # 16
-    from seqlab.projects.p28 import load_pbmc
+    from seqlab.projects.p29 import load_pbmc
     assert load_pbmc()[0].shape[0] == 2638                                                                       # 09 and A08 ("2,700 immune cells")
 
 
 def test_simulation_settings_named_in_the_text():
     assert "np.repeat([0.45, 0.22, 0.08]" in source("06")                             # 03: true fractions 0.45, 0.22 and 0.08
-    assert "events=2000, frac=0.1" in source("17")                                    # 08: 2,000 events, 10% change
-    truth = notebook("22")["db_truth"]; assert len(truth) == 1000 and set(np.unique(truth)) == {-2.0, 0.0, 2.0} and abs((truth != 0).mean() - 0.10) < 0.02   # 10: 1,000 peaks, 10% change four-fold
+    assert "events=2000, frac=0.1" in source("18")                                    # 08: 2,000 events, 10% change
+    truth = notebook("23")["db_truth"]; assert len(truth) == 1000 and set(np.unique(truth)) == {-2.0, 0.0, 2.0} and abs((truth != 0).mean() - 0.10) < 0.02   # 10: 1,000 peaks, 10% change four-fold
 
 
 def test_results_named_in_the_text():
-    counts = notebook("15")["strand_counts"]; leak = (counts.loc["GENE1 (+)", "true"] - counts.loc["GENE1 (+)", "counted"]) / counts.loc["GENE1 (+)", "true"]
+    counts = notebook("16")["strand_counts"]; leak = (counts.loc["GENE1 (+)", "true"] - counts.loc["GENE1 (+)", "counted"]) / counts.loc["GENE1 (+)", "true"]
     assert 0.01 < leak < 0.03                                                         # 06: with the opposite setting a gene keeps about 2% of its reads
-    sites = notebook("19")["clip_sites"]; u = (sites == 3).mean(0); mid = sites.shape[1] // 2
+    sites = notebook("20")["clip_sites"]; u = (sites == 3).mean(0); mid = sites.shape[1] // 2
     assert round(u[mid], 2) == 0.39 and round(u.mean(), 2) == 0.25 and round(u[mid] / np.r_[u[:mid - 20], u[mid + 20:]].mean(), 1) == 1.6   # 14
     a, b = notebook("A05")["globin_a"], notebook("A05")["globin_b"]; assert round(sum(x == y for x, y in zip(a, b)) / len(a), 2) == 0.44   # A05

@@ -64,7 +64,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(estimates, mo, n_people, n_variants):
-    mo.md(f"**{n_people} people, {n_variants:,} variants** (every eighth variant of chromosome 18), **{len(estimates)} genes** with at least 50 variants within 1 Mb. Known covariates (ancestry components, sex) and the hidden factors of notebook 44 have been regressed out of genotypes and expression.")
+    mo.md(f"**{n_people} people, {n_variants:,} variants** (every eighth variant of chromosome 18), **{len(estimates)} genes** with at least 50 variants within 1 Mb. Known covariates (ancestry components, sex) and the hidden factors of notebook 45 have been regressed out of genotypes and expression.")
 
 
 @app.cell(hide_code=True)

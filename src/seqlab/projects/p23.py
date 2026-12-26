@@ -1,48 +1,53 @@
-"""P23: ATAC-seq quality measures."""
+"""P23: peaks and motifs."""
 import numpy as np
+from scipy import stats
 
 from .core import cases, project
 
-P = project("P23", "ATAC-seq quality",
-            "Four numbers that say whether an ATAC-seq library worked: where the transposase cut, the nucleosome ladder, the signal at promoters, and the share of fragments in peaks.", "23_atac_nucleosomes")
+P = project("P23", "Peaks and motifs",
+            "The two calculations inside a peak caller, and the two inside a motif scanner.", "23_chipseq_motifs")
 
 
-@P.task(2, "Tn5 inserts as a dimer and leaves a 9-base gap, so the centre of the event is offset from the read ends. Given a fragment as 0-based half-open (start, end), "
-           "return the corrected fragment: start moved 4 bases right and end 5 bases left.", "(start + 4, end − 5).", cases(lambda *a: shift_tn5(*a), [(100, 300), (0, 60), (5000, 5147)], same=lambda x, y: tuple(x) == tuple(y)))
-def shift_tn5(start, end):
-    return start + 4, end - 5
+@P.task(2, "A window holds `k` ChIP reads where `lam` are expected by chance. Return the Poisson probability of `k` or more.", "scipy.stats.poisson.sf(k − 1, lam): sf is the probability of strictly more.",
+        cases(lambda *a: enrichment_p(*a), [(10, 2.0), (0, 3.0), (3, 3.0), (60, 12.5), (1, 0.01)], same=lambda x, y: abs(np.log(x) - np.log(y)) < 1e-6))
+def enrichment_p(k, lam):
+    return float(stats.poisson.sf(k - 1, lam))
 
 
-def _lengths():
-    r = np.random.default_rng(0); return [(np.r_[r.integers(30, 100, 500), r.integers(180, 248, 300), r.integers(315, 474, 100), r.integers(100, 180, 50)],), (np.array([99, 100, 180, 247, 248, 315, 473, 474]),), (r.integers(30, 600, 1000),)]
+@P.task(3, "Return the expected number of reads in a window of `window` bases under the local background of MACS: the largest of three rates, each scaled to the window. "
+           "The rates are the genome-wide average (`genome_rate`, reads per base), the control reads in the surrounding 1 kb (`control_1k`) and in the surrounding 10 kb (`control_10k`).",
+        "max(genome_rate · window, control_1k · window / 1000, control_10k · window / 10000). Taking the largest guards against local biases such as amplified regions.",
+        cases(lambda *a: local_lambda(*a), [(200, 0.01, 5, 30), (200, 0.01, 40, 100), (200, 0.01, 2, 400), (300, 0.002, 0, 0), (150, 0.05, 30, 310)]))
+def local_lambda(window, genome_rate, control_1k, control_10k):
+    return max(genome_rate * window, control_1k * window / 1000, control_10k * window / 10000)
 
 
-@P.task(3, "Given fragment lengths, return three fractions of all fragments: nucleosome-free (shorter than 100), mono-nucleosome (180 to 247) and di-nucleosome (315 to 473), both ends included.",
-        "Three boolean masks and their means.", cases(lambda l: fragment_classes(l), _lengths, label=lambda a: f"{len(a[0])} fragments"))
-def fragment_classes(lengths):
-    l = np.asarray(lengths); return float((l < 100).mean()), float(((l >= 180) & (l <= 247)).mean()), float(((l >= 315) & (l <= 473)).mean())
+def _count_matrices():
+    r = np.random.default_rng(0); return [(r.multinomial(20, [0.7, 0.1, 0.1, 0.1], 8).T.astype(float), 1.0, 0.25), (np.array([[10, 0], [0, 10], [0, 0], [0, 0.0]]), 0.5, 0.25), (r.multinomial(50, [0.25] * 4, 6).T.astype(float), 1.0, 0.25)]
 
 
-def _profiles():
-    r = np.random.default_rng(0); x = np.arange(-1000, 1001); return [(5 + 40 * np.exp(-(x / 120) ** 2) + r.normal(0, 0.5, len(x)), 100), (np.full(2001, 3.0), 100), (2 + 6 * np.exp(-(x / 300) ** 2), 200)]
+@P.task(3, "`counts` is 4 × L (rows A, C, G, T): how often each base occurs at each motif position. Return the log-odds matrix: log2 of (count + pseudocount) / (column total + 4·pseudocount), divided by `background`.",
+        "The pseudocount keeps a base never seen from scoring minus infinity.", cases(lambda *a: log_odds_matrix(*a), _count_matrices, label=lambda a: f"motif of length {a[0].shape[1]}"))
+def log_odds_matrix(counts, pseudocount=1.0, background=0.25):
+    return np.log2((counts + pseudocount) / (counts.sum(0) + 4 * pseudocount) / background)
 
 
-@P.task(3, "`profile` is the summed cut-site coverage at each base from −1000 to +1000 around all transcription start sites (2,001 values). "
-           "Return the TSS enrichment: the mean of the 11 central values divided by the mean of the first and last `flank` values.",
-        "The centre is index len(profile) // 2. The flanks estimate the background.", cases(lambda *a: tss_enrichment(*a), _profiles, label=lambda a: f"flank {a[1]}"))
-def tss_enrichment(profile, flank=100):
-    mid = len(profile) // 2; return float(profile[mid - 5:mid + 6].mean() / np.r_[profile[:flank], profile[-flank:]].mean())
+def _scan_cases():
+    r = np.random.default_rng(1); pwm = log_odds_matrix(np.array([[9, 0, 0, 1, 0, 9], [0, 9, 0, 0, 1, 0], [0, 0, 9, 8, 0, 0], [0, 0, 0, 0, 8, 0.0]])); out = []
+    for site in ("ACGGTA", "TACCGT"):
+        s = "".join(r.choice(list("ACGT"), 60)); k = int(r.integers(5, 50)); out.append((s[:k] + site + s[k + 6:], pwm))
+    return out + [("ACGGT", pwm), ("".join(r.choice(list("ACGT"), 200)), pwm)]
 
 
-def _frip_cases():
-    r = np.random.default_rng(0); s = r.integers(0, 100_000, 2000); e = s + r.integers(40, 400, 2000); p = np.sort(r.integers(0, 100_000, 40)); peaks = [(int(a), int(a) + 300) for a in p]
-    return [(s, e, peaks), (np.array([0, 100, 299, 300]), np.array([100, 101, 301, 400]), [(100, 300)]), (s, e, [])]
-
-
-@P.task(4, "Return the fraction of fragments that overlap at least one peak. Fragments are arrays of 0-based half-open starts and ends on one chromosome; `peaks` is a list of half-open (start, end) intervals.",
-        "Two half-open intervals overlap if each starts before the other ends. Fragments that only touch a peak (end equal to the peak's start) do not overlap.",
-        cases(lambda *a: fraction_in_peaks(*a), _frip_cases, label=lambda a: f"{len(a[0])} fragments, {len(a[2])} peaks"))
-def fraction_in_peaks(starts, ends, peaks):
-    hit = np.zeros(len(starts), bool)
-    for a, b in peaks: hit |= (starts < b) & (ends > a)
-    return float(hit.mean())
+@P.task(5, "Scan a DNA sequence with a log-odds matrix (4 × L, rows A, C, G, T) on both strands. Return (position, strand, score) of the best hit: position is the 0-based start on the forward strand, "
+           "strand is '+' or '-', and a '-' hit means the reverse complement of the window matches. Prefer the leftmost, then '+', among equal scores. Return None if the sequence is shorter than the motif.",
+        "For each window, score it and its reverse complement by adding the matrix entries of its letters.",
+        cases(lambda *a: best_motif_hit(*a), _scan_cases, same=lambda x, y: (x is None and y is None) or (x is not None and y is not None and x[0] == y[0] and x[1] == y[1] and abs(x[2] - y[2]) < 1e-9), label=lambda a: f"sequence of {len(a[0])} bases"))
+def best_motif_hit(sequence, pwm):
+    L = pwm.shape[1]; row = dict(A=0, C=1, G=2, T=3); comp = str.maketrans("ACGT", "TGCA"); best = None
+    for i in range(len(sequence) - L + 1):
+        w = sequence[i:i + L]
+        for strand, s in (("+", w), ("-", w[::-1].translate(comp))):
+            score = float(sum(pwm[row[c], j] for j, c in enumerate(s)))
+            if best is None or score > best[2] + 1e-12: best = (i, strand, score)
+    return best

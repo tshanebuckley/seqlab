@@ -1,140 +1,217 @@
 {
-"classes": [
+"frame_all": [
+"array",
+[
+2
+],
+2,
+80.0,
+31.0
+],
+"frame_p": [
+"array",
+[
+2
+],
+2,
+0.2074256207,
+0.1960188396
+],
+"frame_unique": [
+"array",
+[
+2
+],
+2,
+40.0,
+19.0
+],
+"n_ribo": [
+"number",
+400000.0
+],
+"n_rna": [
+"number",
+200000.0
+],
+"naive_ntr": [
+"number",
+0.2833333333
+],
+"ntr_hat": [
+"number",
+0.4304351764
+],
+"ribo": [
 "table",
 [
-5,
-4
+11444,
+7
 ],
-2131.0,
+64390138.0,
 [
-"K562 direct RNA",
-"MCF7 direct RNA",
-"K562 direct cDNA",
-"MCF7 direct cDNA"
+"gene",
+"pos",
+"len",
+"cds0",
+"cds1",
+"rel",
+"P"
 ]
 ],
-"known_ends": [
-"array",
-[
-263
-],
-263,
-15840662.74,
-1729172.829
-],
-"known_starts": [
-"array",
-[
-256
-],
-256,
-15826233.66,
-1773674.584
-],
-"lib_table": [
+"rnaq": [
 "table",
 [
-4,
+166685,
 6
 ],
-44404.0,
+865650155.0,
 [
-"library",
-"reads",
-"median length",
-"N50",
-"longest",
-"reads with introns"
+"gene",
+"pos",
+"len",
+"cds0",
+"cds1",
+"rel"
 ]
 ],
-"novel_len": [
+"rt_bins": [
 "array",
 [
-525
+250
 ],
-525,
-27277.97714,
-48903.9691
+250,
+6490.0,
+7216.82063
 ],
-"novel_support": [
+"rt_counts": [
 "array",
 [
-525
+250
 ],
-525,
-1.733333333,
-3.33028432
+250,
+19.72,
+19.48808867
 ],
-"text: 1. Read lengths and the N56 Read lengths": [
-"numbers in text",
+"rt_index": [
+"number",
+0.1199034982
+],
+"rt_rate": [
+"number",
+0.135578331
+],
+"rt_truth": [
+"number",
+0.1204762277
+],
+"slam_grid": [
+"array",
 [
-"1."
+401
+],
+401,
+0.5,
+0.2893959226
+],
+"slam_k": [
+"array",
+[
+300
+],
+300,
+0.5,
+0.9363047937
+],
+"slam_post": [
+"array",
+[
+401
+],
+401,
+0.002493765586,
+0.006028154231
+],
+"slam_tab": [
+"table",
+[
+1045,
+79
+],
+201621953.0,
+[
+"Gene",
+"Symbol",
+"Mock.no4sU.A Readcount",
+"Mock.1h.A Readcount",
+"Mock.2h.A Readcount",
+"Mock.2h.B Readcount",
+"Mock.3h.A Readcount",
+"Mock.4h.A Readcount",
+"SARS.no4sU.A Readcount",
+"SARS.1h.A Readcount",
+"SARS.2h.A Readcount",
+"SARS.2h.B Readcount"
 ]
 ],
-"text: 2. From an alignment to an intron chain ": [
-"numbers in text",
+"stops": [
+"table",
 [
-"2."
+372,
+11
+],
+1100426.0,
+[
+"gene",
+"stop context",
+"extension nt",
+"CDS reads",
+"CDS nt",
+"ext reads",
+"in frame",
+"distinct positions",
+"beyond reads",
+"beyond nt",
+"where"
 ]
 ],
-"text: 3. Known, fragment, or new? Compare each": [
-"numbers in text",
+"te": [
+"table",
 [
-"3."
+169,
+4
+],
+90776.74101,
+[
+"ribo",
+"rna",
+"log2TE",
+"se"
 ]
 ],
-"text: Direct RNA agrees with the annotation al": [
+"text: At 2% read-through even a gene with thou": [
 "numbers in text",
 [
-"5.",
-"17."
+"2%"
 ]
 ],
-"text: Notebook 17 had to infer isoforms from s": [
+"text: The three-nucleotide rhythm Ribosomes st": [
 "numbers in text",
 [
-"17",
-"17.5",
-"22.",
-"3",
-"50",
-"150"
-]
-],
-"text: Read the middle and right panels before ": [
-"numbers in text",
-[
-"70",
-"22",
-"3",
-"4.",
 "5"
 ]
 ],
-"text: The 3′ end is reached more often than th": [
+"text: This is a trap, and the data set it for ": [
 "numbers in text",
 [
-"3",
-"5",
-"5",
-"5"
+"1%"
 ]
 ],
-"text: The read is 3,265 bases long with 12 int": [
+"text: What TE is not. It is ribosome occupancy": [
 "numbers in text",
 [
-"3,265",
-"12",
-"0"
+"1.",
+"20"
 ]
-],
-"toy_lengths": [
-"array",
-[
-5
-],
-5,
-4.0,
-2.28035085
 ]
 }

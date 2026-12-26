@@ -1,199 +1,113 @@
-"""P28: clean a single-cell dataset. Find doublets and remove ambient RNA in 2,638 real blood cells."""
+"""P28: chromatin states: a hidden Markov model over combinations of histone marks along the genome."""
 import numpy as np
+import pandas as pd
 
 from .. import data
-from .core import cases, close, project, threshold
+from .core import cases, project
 
-P = project("P28", "Clean a single-cell dataset",
-            "Before clustering, two artefacts have to go: droplets that caught two cells, and the thin soup of free RNA that every droplet contains. "
-            "You will write a doublet detector and an ambient-RNA correction, and the grader will test them on real blood cells into which doublets and soup "
-            "of known size have been mixed.", "28_single_cell_cleanup")
+P = project("P28", "Segmenting the genome into chromatin states",
+            "Nine chromatin marks, present or absent in every 200 bp bin of chromosome 11, in two cell lines. Write the pieces of a hidden Markov model with on/off emissions: the probability of a bin's marks in each state, "
+            "the forward pass, the most likely path, and the overlap enrichment used to name the states.", "28_chromatin_states")
 
-
-def load_pbmc():
-    """Counts (cells x genes), gene names and the published cell-type label of each cell."""
-    import warnings
-    import anndata as ad
-    warnings.simplefilter("ignore", FutureWarning)
-    a = ad.read_h5ad(data.fetch("pbmc3k"))
-    return np.rint(np.expm1(a.raw.X.toarray())), np.array(a.raw.var_names), a.obs["louvain"].astype(str).to_numpy()
+BIN = 200
 
 
-def embed(counts, components=20, genes=1000):
-    """Normalise, log, keep the most variable genes, scale, and project on the first principal components."""
-    L = np.log1p(counts / counts.sum(1, keepdims=True) * 1e4)
-    Z = L[:, np.argsort(-L.var(0))[:genes]]; Z = (Z - Z.mean(0)) / (Z.std(0) + 1e-9)
-    return Z @ np.linalg.svd(Z, full_matrices=False)[2][:components].T
+def load_marks(segment=1000):
+    """Binarised ChIP-seq signal on chromosome 11 (ENCODE, as distributed with ChromHMM). Returns a dictionary: `marks` (names; the input control track is dropped), `cells`,
+    `X` (cells × bins × marks, 0 or 1), and `segments`: the same data cut into pieces of `segment` bins and stacked (pieces × segment × marks), which lets the model be trained on many pieces at once."""
+    tables = {c: pd.read_csv(data.fetch(f"chromhmm_{c.lower()}"), sep="\t", skiprows=1) for c in ("GM12878", "K562")}; marks = [m for m in tables["GM12878"].columns if m != "WCE"]
+    X = np.stack([tables[c][marks].to_numpy(np.uint8) for c in tables]); n = X.shape[1] // segment * segment
+    return dict(marks=np.array(marks), cells=np.array(list(tables)), X=X, segments=X[:, :n].reshape(-1, segment, len(marks)))
 
 
-@P.task(2, "Two cells in one droplet can only be recognised if they are of different types. Given the proportions of the cell types (summing to 1), "
-           "return the fraction of random doublets that are heterotypic.",
-        "A doublet is homotypic when both cells are of type i, which happens with probability p_i squared.",
-        cases(lambda p: heterotypic_fraction(p), [([0.5, 0.5],), ([1.0],), ([0.43, 0.18, 0.13, 0.12, 0.06, 0.06, 0.02],), ([0.25] * 4,)]))
-def heterotypic_fraction(proportions):
-    return 1 - float(np.sum(np.square(proportions)))
+def load_annotation(n_bins):
+    """Where the bins of chromosome 11 lie relative to genes. Returns a table of boolean columns, one row per 200 bp bin: `tss` (contains a transcription start site), `near_tss` (within 2 kb of one), `cpg_island`, `gene_body`."""
+    def covered(name, pad=0):
+        b = pd.read_csv(data.fetch(name), sep="\t", header=None, usecols=[0, 1, 2], names=["chr", "start", "end"]); b = b[b.chr == "chr11"]; out = np.zeros(n_bins + 1, int)
+        np.add.at(out, np.clip((b.start - pad) // BIN, 0, n_bins), 1); np.add.at(out, np.clip((b.end - 1 + pad) // BIN + 1, 0, n_bins), -1); return np.cumsum(out)[:n_bins] > 0
+    return pd.DataFrame(dict(tss=covered("hg18_tss"), near_tss=covered("hg18_tss", 2000), cpg_island=covered("hg18_cpg"), gene_body=covered("hg18_genes")))
 
 
-def _sim_ok(fn):
-    r = np.random.default_rng(0); C = r.poisson(2, (50, 30)).astype(float)
-    D, pairs = fn(C, 200, np.random.default_rng(1)); D, pairs = np.asarray(D), np.asarray(pairs)
-    if D.shape != (200, 30) or pairs.shape != (200, 2): return 0.0, f"Expected 200 x 30 counts and 200 x 2 indices, got {D.shape} and {pairs.shape}."
-    if not np.array_equal(D, C[pairs[:, 0]] + C[pairs[:, 1]]): return 0.0, "A doublet must be the sum of the two cells named in `pairs`."
-    if len(np.unique(pairs)) < 40: return 0.5, "The pairs use only a few of the cells. Draw both partners at random from all cells."
-    return 1.0, "200 doublets, each the sum of its two parents."
+def fit(segments, n_states, iterations=40, seed=0):
+    """Baum-Welch for a hidden Markov model with independent on/off emissions, run on all segments at once. Returns a dictionary: `emission` (states × marks, probability that the mark is present),
+    `transition` (states × states), `start`, and `loglik` (per iteration). States are ordered by how often they occur, most frequent first."""
+    X = np.asarray(segments, np.float64); S, L, M = X.shape; r = np.random.default_rng(seed); freq = X.reshape(-1, M).mean(0)
+    emission = np.clip(freq * np.exp(r.normal(0, 1.5, (n_states, M))), 1e-3, 0.95); transition = np.full((n_states, n_states), 0.2 / (n_states - 1)); np.fill_diagonal(transition, 0.8); start = np.full(n_states, 1 / n_states); history = []
+    for _ in range(iterations):
+        B = np.exp(log_emission(X.reshape(-1, M), emission)).reshape(S, L, n_states); alpha = np.empty((S, L, n_states)); scale = np.empty((S, L))
+        a = start * B[:, 0]; scale[:, 0] = a.sum(1); alpha[:, 0] = a / scale[:, :1]
+        for t in range(1, L): a = (alpha[:, t - 1] @ transition) * B[:, t]; scale[:, t] = a.sum(1); alpha[:, t] = a / scale[:, t:t + 1]
+        beta = np.ones((S, n_states)); gamma = np.empty((S, L, n_states)); gamma[:, -1] = alpha[:, -1]; counts = np.zeros((n_states, n_states))
+        for t in range(L - 2, -1, -1):
+            w = B[:, t + 1] * beta / scale[:, t + 1:t + 2]; counts += transition * (alpha[:, t].T @ w); beta = w @ transition.T; gamma[:, t] = alpha[:, t] * beta
+        history.append(float(np.log(scale).sum())); g = gamma.reshape(-1, n_states); weight = g.sum(0)
+        emission = np.clip((g.T @ X.reshape(-1, M)) / weight[:, None], 1e-4, 1 - 1e-4); transition = counts / counts.sum(1, keepdims=True); start = gamma[:, 0].mean(0)
+    order = np.argsort(-weight)
+    return dict(emission=emission[order], transition=transition[np.ix_(order, order)], start=start[order], loglik=np.array(history))
 
 
-@P.task(2, "Make `n` artificial doublets by adding the counts of two randomly chosen cells. Return (doublet counts: n x genes, pairs: n x 2 array of the cell indices used). Use the generator `rng`.",
-        "rng.integers(0, number_of_cells, (n, 2)) draws the pairs. Fancy indexing does the rest.", _sim_ok)
-def simulate_doublets(counts, n, rng):
-    pairs = rng.integers(0, len(counts), (n, 2))
-    return counts[pairs[:, 0]] + counts[pairs[:, 1]], pairs
+def decode(X, model, segment=1000):
+    """The most likely state of every bin (Viterbi) for a bins × marks array. The chromosome is cut into pieces of `segment` bins that are decoded side by side."""
+    X = np.asarray(X); n = len(X); pad = (-n) % segment; logB = log_emission(np.r_[X, np.zeros((pad, X.shape[1]), X.dtype)], model["emission"]).reshape(-1, segment, len(model["start"])); logT = np.log(model["transition"])
+    v = np.log(model["start"]) + logB[:, 0]; back = np.zeros(logB.shape, np.int16)
+    for t in range(1, segment): score = v[:, :, None] + logT[None]; back[:, t] = score.argmax(1); v = logB[:, t] + score.max(1)
+    path = np.empty(logB.shape[:2], int); path[:, -1] = v.argmax(1); rows = np.arange(len(path))
+    for t in range(segment - 1, 0, -1): path[:, t - 1] = back[rows, t, path[:, t]]
+    return path.reshape(-1)[:n]
 
 
-def _knn_cases():
-    out = []
-    for seed, n, k in ((0, 60, 5), (1, 200, 15), (2, 40, 39)):
-        r = np.random.default_rng(seed); out.append((r.normal(size=(n, 4)), r.random(n) < 0.4, k))
-    return out
+def fitted(n_states, seed=0, every=4, iterations=30):
+    """A model fitted on every `every`-th piece of both cell lines, kept next to the downloads so that it is computed once."""
+    cache = data.DATA_DIR / "chromatin" / f"model_{n_states}_{seed}_{every}_{iterations}.npz"
+    if not cache.exists(): np.savez(cache, **fit(load_marks()["segments"][::every], n_states, iterations, seed))
+    return dict(np.load(cache))
 
 
-@P.task(4, "For every row of `embedding`, return the fraction of its `k` nearest neighbours (Euclidean distance, not counting itself) that are simulated doublets. `is_simulated` is a boolean array.",
-        "Squared distances from |a|² + |b|² − 2a·b. np.argpartition finds the k + 1 smallest per row without a full sort; the row itself is one of them.",
-        cases(lambda *a: knn_score(*a), _knn_cases, label=lambda a: f"{len(a[0])} points, k = {a[2]}"))
-def knn_score(embedding, is_simulated, k):
-    sq = (embedding ** 2).sum(1); out = np.empty(len(embedding))
-    for start in range(0, len(embedding), 500):                                     # in blocks, to keep memory small
-        block = slice(start, start + 500)
-        d = sq[block, None] + sq[None] - 2 * embedding[block] @ embedding.T
-        d[np.arange(d.shape[0]), np.arange(start, start + d.shape[0])] = -1          # the row itself comes first
-        nearest = np.argpartition(d, k, axis=1)[:, :k + 1]
-        out[block] = (is_simulated[nearest].sum(1) - is_simulated[block]) / k
-    return out
+def _toy(seed, n=60, m=4, k=3):
+    r = np.random.default_rng(seed); E = r.uniform(0.05, 0.9, (k, m)); T = r.dirichlet(np.ones(k) * 0.5, k) * 0.3 + 0.7 * np.eye(k); z = [0]
+    for _ in range(n - 1): z.append(r.choice(k, p=T[z[-1]]))
+    return (r.random((n, m)) < E[z]).astype(np.uint8), E, T, np.full(k, 1 / k)
 
 
-def auc(scores, truth):
-    from scipy.stats import rankdata
-    r = rankdata(scores); n1 = truth.sum(); return float((r[truth].sum() - n1 * (n1 + 1) / 2) / (n1 * (len(truth) - n1)))
+@P.task(3, "`X` is bins × marks (0 or 1) and `emission` is states × marks: the probability that each mark is present in each state, marks being independent given the state. "
+           "Return the bins × states array of log-probabilities of each bin's marks under each state: Σ over marks of x·log(p) + (1 − x)·log(1 − p).",
+        "X @ np.log(emission).T + (1 − X) @ np.log(1 − emission).T.", cases(lambda X, E: log_emission(X, E), lambda: [_toy(0)[:2], _toy(1, 10, 9, 5)[:2], (np.array([[1, 0], [0, 0]]), np.array([[0.9, 0.1], [0.5, 0.5]]))], label=lambda a: f"{a[0].shape[0]} bins, {a[1].shape[0]} states"))
+def log_emission(X, emission):
+    X = np.asarray(X, float); return X @ np.log(emission).T + (1 - X) @ np.log(1 - emission).T
 
 
-def planted(seed=0, n=150):
-    """Real cells with n artificial doublets appended. Returns (counts, True for the planted rows, True where the two parents differ in type)."""
-    counts, genes, label = load_pbmc(); r = np.random.default_rng(seed); i, j = r.integers(0, len(counts), (2, n))
-    return np.vstack([counts, counts[i] + counts[j]]), np.r_[np.zeros(len(counts), bool), np.ones(n, bool)], label[i] != label[j]
+def _hmm_case(seed, n=60): X, E, T, s = _toy(seed, n); return log_emission(X, E), np.log(T), np.log(s)
 
 
-def _detector(fn):
-    C, truth, hetero = planted(); s = np.asarray(fn(C.copy()), float)
-    if s.shape != (len(C),): return 0.0, f"Expected one score per cell ({len(C)}), got shape {s.shape}."
-    a = auc(s, truth); return (1.0 if a >= 0.93 else 0.5 if a >= 0.85 else 0.0), f"AUC {a:.3f} for 150 planted doublets among {len(C) - 150} real cells (full marks from 0.93, half from 0.85)."
+@P.task(5, "The forward pass in log space. `logB` is bins × states (log emission probabilities), `logT` the log transition matrix (from row to column) and `logstart` the log starting probabilities. "
+           "Return the log-likelihood of the whole sequence: with a₀ = logstart + logB[0] and a_t[j] = logB[t, j] + logsumexp_i(a_{t−1}[i] + logT[i, j]), the answer is logsumexp(a_last).",
+        "scipy.special.logsumexp(a[:, None] + logT, axis=0) does one step.", cases(lambda B, T, s: forward_loglik(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
+def forward_loglik(logB, logT, logstart):
+    from scipy.special import logsumexp
+    a = logstart + logB[0]
+    for t in range(1, len(logB)): a = logB[t] + logsumexp(a[:, None] + logT, axis=0)
+    return float(logsumexp(a))
 
 
-@P.task(5, "Put it together: given a count matrix (cells x genes), return a doublet score for every cell, higher meaning more likely a doublet.",
-        "Simulate about as many doublets as there are cells, embed real and simulated cells together (seqlab.projects.p28.embed), and score with knn_score. Return only the scores of the real cells.",
-        _detector)
-def doublet_scores(counts, k=30, seed=0):
-    simulated, _ = simulate_doublets(counts, len(counts), np.random.default_rng(seed))
-    is_sim = np.r_[np.zeros(len(counts), bool), np.ones(len(simulated), bool)]
-    return knn_score(embed(np.vstack([counts, simulated])), is_sim, k)[:len(counts)]
+@P.task(5, "The Viterbi path. With the same inputs, return the single most likely sequence of states (one integer per bin). Keep, for every bin and state, the best score of any path ending there and the previous state that achieved it; then trace back from the best final state. On ties take the lowest state index.",
+        "score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0). Trace back with path[t−1] = back[t][path[t]].", cases(lambda B, T, s: viterbi(B, T, s), lambda: [_hmm_case(0), _hmm_case(1, 300), _hmm_case(2, 1)], label=lambda a: f"{len(a[0])} bins"))
+def viterbi(logB, logT, logstart):
+    n, k = logB.shape; v = logstart + logB[0]; back = np.zeros((n, k), int)
+    for t in range(1, n): score = v[:, None] + logT; back[t] = score.argmax(0); v = logB[t] + score.max(0)
+    path = np.empty(n, int); path[-1] = int(v.argmax())
+    for t in range(n - 1, 0, -1): path[t - 1] = back[t][path[t]]
+    return path
 
 
-def contaminate(counts, fraction, seed=0):
-    """Add soup to real cells: Poisson counts drawn from the average profile, so that `fraction` of each cell's final total is ambient."""
-    r = np.random.default_rng(seed); soup = counts.sum(0) / counts.sum()
-    return counts + r.poisson(np.outer(counts.sum(1) * fraction / (1 - fraction), soup)), soup
+@P.task(3, "Naming states by what they overlap. `states` gives the state of every bin (0 … n_states − 1) and `feature` is a boolean array (for example: the bin contains a transcription start site). "
+           "Return, per state, the fold enrichment: the share of that state's bins that carry the feature, divided by the share of all bins that do. A state with no bins gets 0.",
+        "For each state s: feature[states == s].mean() / feature.mean().", cases(lambda s, f, k: enrichment(s, f, k), lambda: [(lambda r: (r.integers(0, 4, 500), r.random(500) < 0.1, 4))(np.random.default_rng(0)), (np.array([0, 0, 1, 1, 1, 2]), np.array([True, False, True, True, False, False]), 4)], label=lambda a: f"{len(a[0])} bins, {a[2]} states"))
+def enrichment(states, feature, n_states):
+    states, feature = np.asarray(states), np.asarray(feature, bool); base = feature.mean()
+    return np.array([feature[states == s].mean() / base if (states == s).any() else 0.0 for s in range(n_states)])
 
 
-def _amb_cases():
-    counts, genes, label = load_pbmc(); idx = np.flatnonzero(np.isin(genes, ["LYZ", "S100A8", "S100A9"])); cells = np.isin(label, ["CD4 T cells", "CD8 T cells", "B cells", "NK cells"])
-    return [(contaminate(counts, f, 1)[0], counts.sum(0) / counts.sum(), idx, cells) for f in (0.0, 0.1, 0.25)]
-
-
-@P.task(3, "Estimate the ambient fraction. `marker_genes` (indices) are genes that the cells in `clean_cells` (boolean) do not make themselves, so every count of them there is soup. "
-           "Return (their counts in those cells) / (all counts of those cells × the share of those genes in `soup`).",
-        "If a fraction rho of a cell's N molecules is soup, it holds rho × N × soup[g] molecules of gene g on average. Solve for rho.",
-        cases(lambda *a: ambient_fraction(*a), _amb_cases, label=lambda a: "real cells with added soup"))
-def ambient_fraction(counts, soup, marker_genes, clean_cells):
-    sub = counts[clean_cells]
-    return float(sub[:, marker_genes].sum() / (sub.sum() * soup[marker_genes].sum()))
-
-
-def _removal(fn):
-    counts, genes, label = load_pbmc(); dirty, soup = contaminate(counts, 0.15, 2)
-    fixed = np.asarray(fn(dirty.copy(), soup, 0.15), float)
-    if fixed.shape != dirty.shape or (fixed < 0).any(): return 0.0, "Return a matrix of the same shape with no negative values."
-    lyz = np.flatnonzero(genes == "LYZ")[0]; t = np.isin(label, ["CD4 T cells", "CD8 T cells"])
-    leak = lambda M: float(M[t, lyz].sum() / M[t].sum() * 1e4)
-    before, after, truth = leak(dirty), leak(fixed), leak(counts)
-    removed = (before - after) / (before - truth)
-    kept = float(fixed.sum() / dirty.sum())
-    ok = 0.7 <= removed <= 1.3 and 0.8 <= kept <= 0.92
-    return (1.0 if ok else 0.0), f"LYZ in T cells per 10,000 counts: {before:.1f} with soup, {after:.1f} after your correction, {truth:.1f} originally. {kept:.0%} of all counts kept (about 85 to 90% expected)."
-
-
-@P.task(4, "Remove the soup: subtract from each cell the counts expected from ambient RNA, `rho` × (the cell's total) × soup, and do not go below zero. Return the corrected matrix (it need not be whole numbers).",
-        "np.outer(totals * rho, soup) is the expected soup in every cell and gene. np.maximum(…, 0) keeps the result valid.", _removal)
-def remove_ambient(counts, soup, rho):
-    return np.maximum(counts - np.outer(counts.sum(1) * rho, soup), 0)
-
-
-# ------------------------------------------------------------------ which droplets hold a cell?
-def simulate_droplets(seed=0, n_empty=6000, n_small=300):
-    """Real cells mixed with simulated empty droplets (soup only) and simulated small cells (real cells thinned to 100-300 molecules).
-    Returns (counts, kind, soup profile, cell type), with kind 'cell', 'small cell' or 'empty'."""
-    counts, genes, label = load_pbmc(); r = np.random.default_rng(seed); soup = counts.sum(0) / counts.sum()
-    totals = np.clip(r.lognormal(np.log(40), 0.7, n_empty), 5, 400).astype(int)
-    empty = np.array([r.multinomial(n, soup) for n in totals])
-    pick = r.choice(len(counts), n_small, replace=False); keep = r.uniform(100, 300, n_small) / counts[pick].sum(1)
-    small = r.binomial(counts[pick].astype(int), np.clip(keep, 0, 1)[:, None]) + np.array([r.multinomial(15, soup) for _ in range(n_small)])
-    kind = np.r_[np.full(len(counts), "cell"), np.full(n_small, "small cell"), np.full(n_empty, "empty")]
-    return np.vstack([counts, small, empty]).astype(float), kind, soup, np.r_[label, label[pick], np.full(n_empty, "")]
-
-
-def split_threshold(totals):
-    """The total that best splits the droplets into two groups on a log scale (Otsu's method): the cut that makes the two groups' means differ most, weighted by their sizes."""
-    y = np.sort(np.log10(np.asarray(totals, float)[np.asarray(totals) > 0])); n = len(y); c = np.cumsum(y); k = np.arange(1, n)
-    left, right = c[:-1] / k, (c[-1] - c[:-1]) / (n - k); best = int(np.argmax(k * (n - k) * (left - right) ** 2))
-    return float(10 ** ((y[best] + y[best + 1]) / 2))
-
-
-def _calls(fn):
-    counts, kind, soup, _ = simulate_droplets(3); got = np.asarray(fn(counts.sum(1))).astype(bool)
-    if got.shape != kind.shape: return 0.0, f"Expected one True or False per droplet ({len(kind)}), got shape {got.shape}."
-    found, false = got[kind == "cell"].mean(), got[kind == "empty"].mean()
-    return (1.0 if found >= 0.97 and false <= 0.01 else 0.5 if found >= 0.9 and false <= 0.05 else 0.0), (f"Real cells mixed with simulated empty droplets: you call {found:.1%} of the {int((kind == 'cell').sum())} ordinary cells and {false:.1%} of the "
-                                                                                              f"{int((kind == 'empty').sum())} empty droplets (full marks: at least 97% and at most 1%). You also call {got[kind == 'small cell'].mean():.0%} of the small cells, which no threshold on totals can separate from empty droplets.")
-
-
-@P.task(3, "Given the total number of molecules in every droplet of a run, return a boolean array: True for droplets that hold a cell. Most droplets are empty and contain only ambient RNA.",
-        "On a log scale the totals have two humps: empty droplets and cells. Put the threshold where it separates the two groups best (seqlab.projects.p28.split_threshold does this), or at the knee of the barcode-rank plot.", _calls)
-def call_cells(totals):
-    return np.asarray(totals) > split_threshold(totals)
-
-
-def ambient_test(counts, soup, n_genes=300, draws=400, seed=0):
-    """For each droplet: is its profile unlike the soup? A likelihood-ratio statistic G on the 300 commonest soup genes plus 'all others'.
-    Its distribution for droplets of pure soup depends on their size, so it is simulated at a grid of sizes, summarised by a gamma distribution
-    with the same mean and variance, and interpolated. Returns p-values (the idea of EmptyDrops)."""
-    from scipy import stats
-    r = np.random.default_rng(seed); top = np.argsort(-soup)[:n_genes]; p = np.r_[soup[top], 1 - soup[top].sum()]; O = np.c_[counts[:, top], counts.sum(1) - counts[:, top].sum(1)]; n = O.sum(1)
-    def g(obs, size): e = np.asarray(size, float)[..., None] * p; return 2 * np.where(obs > 0, obs * np.log(np.maximum(obs, 1e-12) / e), 0).sum(-1)
-    grid = np.unique(np.round(np.logspace(np.log10(max(n.min(), 2)), np.log10(max(n.max(), 3)), 16)).astype(int)); null = np.array([[x.mean(), x.std()] for x in (g(r.multinomial(k, p, draws), k) for k in grid)])
-    mean = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 0]); sd = np.interp(np.log(np.maximum(n, 1)), np.log(grid), null[:, 1])
-    return stats.gamma.sf(g(O, n), (mean / sd) ** 2, scale=sd ** 2 / mean)
-
-
-def load_raw_droplets(min_total=5):
-    """A real raw 10x matrix (PBMC 1k, v3 chemistry): every barcode the instrument saw, not only the ones called cells.
-    Returns a dictionary: `all_totals` (counts of every barcode with at least one count), `counts` (sparse, barcodes × genes, for the barcodes with at least `min_total` counts),
-    `total` and `called` for those barcodes (called = in Cell Ranger's filtered matrix), `genes`, and `n_barcodes` (all barcodes on the list, most never seen)."""
-    import h5py
-    from scipy import sparse
-
-    def read(path):
-        with h5py.File(path, "r") as h:
-            g = h["matrix"]; data_, idx, ptr = g["data"][:], g["indices"][:], g["indptr"][:]; shape = tuple(g["shape"][:])
-            if not ((ptr[1:] >= ptr[:-1]).all() and (len(idx) == 0 or (idx.min() >= 0 and idx.max() < shape[0]))): raise ValueError(f"{path}: the matrix positions do not fit its shape")
-            return sparse.csc_matrix((data_, idx, ptr), shape=shape), np.array([b.decode() for b in g["barcodes"][:]]), np.array([b.decode() for b in g["features"]["name"][:]])
-    raw, barcodes, genes = read(data.fetch("tenx_pbmc1k_raw")); kept = read(data.fetch("tenx_pbmc1k_filtered"))[1]
-    totals = np.asarray(raw.sum(0)).ravel(); keep = totals >= min_total
-    return dict(all_totals=totals[totals > 0], counts=raw[:, keep].T.tocsr(), total=totals[keep], called=np.isin(barcodes[keep], kept), genes=genes, n_barcodes=len(barcodes))
+@P.task(2, "How fragmented is a segmentation? Return the mean length, in bins, of the runs of identical consecutive states.",
+        "The number of runs is 1 + the number of positions where the state changes; divide the number of bins by it.", cases(lambda s: mean_run(s), lambda: [(np.array([0, 0, 0, 1, 1, 2]),), (np.random.default_rng(0).integers(0, 3, 400),), (np.zeros(7, int),)], label=lambda a: f"{len(a[0])} bins"))
+def mean_run(states):
+    states = np.asarray(states); return float(len(states) / (1 + (states[1:] != states[:-1]).sum()))

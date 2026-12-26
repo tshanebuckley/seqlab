@@ -1,203 +1,209 @@
 {
-"HALF": [
+"Ms": [
+"array",
+[
+3696,
+1500
+],
+5544000,
+1.887707192,
+6.488189208
+],
+"Mu": [
+"array",
+[
+3696,
+1500
+],
+5544000,
+0.3013349002,
+2.449583973
+],
+"V_cells": [
+"array",
+[
+3696,
+1500
+],
+5544000,
+0.05870705867,
+0.3123053496
+],
+"arrow": [
+"array",
+[
+3696,
+2
+],
+7392,
+0.1056039102,
+0.1716374113
+],
+"clusters": [
+"array",
+[
+2638
+],
+2638,
+1.943896892,
+1.54361616
+],
+"excess": [
+"array",
+[
+13714
+],
+13714,
+1.932091451,
+3.701050748
+],
+"gene_mean": [
+"array",
+[
+13714
+],
+13714,
+0.1613679518,
+1.246644258
+],
+"gene_var": [
+"array",
+[
+13714
+],
+13714,
+0.9081821789,
+18.43920093
+],
+"lognorm": [
+"array",
+[
+2638,
+13714
+],
+36177532,
+0.1253725693,
+0.5276096428
+],
+"moran_null": [
+"array",
+[
+500
+],
+500,
+0.01414658371,
+0.01762481126
+],
+"moran_obs": [
 "number",
-150.0
+0.4018974825
 ],
-"apex_counts": [
-"table",
-[
-4000,
-16
-],
-31994745.0,
-[
-"Mito matrix|labelled|1",
-"Mito matrix|labelled|2",
-"Mito matrix|control|1",
-"Mito matrix|control|2",
-"ER membrane|labelled|1",
-"ER membrane|labelled|2",
-"ER membrane|control|1",
-"ER membrane|control|2",
-"Nucleus|labelled|1",
-"Nucleus|labelled|2",
-"Nucleus|control|1",
-"Nucleus|control|2"
-]
-],
-"apex_res": [
-"table",
-[
-3714,
-4
-],
-26327.75298,
-[
-"mean",
-"log2FE",
-"p",
-"FDR"
-]
-],
-"apex_sim": [
-"table",
-[
-4000,
-16
-],
-31994745.0,
-[
-"Mito matrix|labelled|1",
-"Mito matrix|labelled|2",
-"Mito matrix|control|1",
-"Mito matrix|control|2",
-"ER membrane|labelled|1",
-"ER membrane|labelled|2",
-"ER membrane|control|1",
-"ER membrane|control|2",
-"Nucleus|labelled|1",
-"Nucleus|labelled|2",
-"Nucleus|control|1",
-"Nucleus|control|2"
-]
-],
-"bpp": [
+"p_cells": [
 "array",
 [
-42,
-42
+1000
 ],
-1764,
-0.007303004535,
-0.08060781112
+1000,
+0.1886073434,
+0.2816692413
 ],
-"clip_sites": [
+"p_pseudo": [
 "array",
 [
-23276,
-301
+1000
 ],
-7006076,
-1.543483827,
-1.086338617
+1000,
+0.505773318,
+0.2785069374
 ],
-"ensemble_g": [
-"number",
--30.77260856
-],
-"fold": [
-"table",
-[
-3795,
-4
-],
-14786.4657,
-[
-"Mito matrix",
-"ER membrane",
-"Nucleus",
-"Cytosol"
-]
-],
-"kmer_enr": [
-"table",
-[
-256,
-5
-],
-1909711.531,
-[
-"kmer",
-"observed",
-"expected",
-"log2 ratio",
-"z"
-]
-],
-"region_tab": [
-"table",
-[
-6,
-4
-],
-117204.7075,
-[
-"events",
-"kb",
-"per kb",
-"enrichment"
-]
-],
-"regions": [
-"table",
-[
-2170,
-4
-],
-89049366890.0,
-[
-"type",
-"start",
-"end",
-"strand"
-]
-],
-"rna_seq": [
-"text",
-"GGGAAACGCUUCGGCGAAACCCAAUGGCUACGAAAGUAGCCA"
-],
-"shape_react": [
+"panc_xy": [
 "array",
 [
-42
+3696,
+2
 ],
-42,
-0.4155071918,
-0.6272734812
+7392,
+4.521797835,
+5.519964952
 ],
-"text: 1. APEX-seq: a one-minute snapshot of a ": [
+"pc": [
+"array",
+[
+2638,
+15
+],
+39570,
+2.128187959,
+3.232265498
+],
+"r2_vel": [
+"array",
+[
+1500
+],
+1500,
+0.4878929737,
+0.6324178853
+],
+"slopes": [
+"array",
+[
+1500
+],
+1500,
+0.732546848,
+1.819257631
+],
+"spots": [
+"array",
+[
+40,
+40
+],
+1600,
+2.99,
+2.33423435
+],
+"text: A warning about these p-values. Clusters": [
 "numbers in text",
 [
-"1."
+"4.",
+"3",
+"3",
+"3",
+"3"
 ]
 ],
-"text: Real studies choose the cut-off the same": [
+"text: Now real data: developing mouse pancreas": [
 "numbers in text",
 [
-"2"
+"15.5"
 ]
 ],
-"text: The rate constant and time scale are ill": [
+"text: The UMAP layout is precomputed, only the": [
 "numbers in text",
 [
-"2.",
-"2019"
+"3."
 ]
 ],
-"xl": [
-"table",
-[
-25111,
-7
-],
-1835288088000.0,
-[
-"chrom",
-"start",
-"end",
-"name",
-"score",
-"strand",
-"region"
-]
-],
-"xl_rrna": [
+"umi": [
 "array",
 [
-25111
+2638,
+13714
 ],
-25111,
-0.07291625184,
-0.2599989847
+36177532,
+0.1728940493,
+1.733446469
+],
+"vel_nn": [
+"array",
+[
+3696,
+30
+],
+110880,
+1836.774937,
+1067.554289
 ]
 }

@@ -1,95 +1,115 @@
-"""P50: evaluating a diagnostic test and a risk model: thresholds, ROC curves, predictive values, calibration and net benefit."""
-import warnings
+"""P50: time-to-event analysis with gene expression: Kaplan-Meier, the log-rank test, Cox regression and honest evaluation."""
+import io
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 from .. import data
 from .core import cases, project
 
-P = project("P50", "Is this test any good?",
-            "Two blood biomarkers in 113 patients, and a diabetes risk model developed in 200 women and checked in 332 others. Turn a marker and a threshold into sensitivity and specificity, trace the ROC curve, "
-            "convert to predictive values at a given prevalence, check calibration, adjust a model to a new prevalence and compute its net benefit.", "50_diagnostic_tests")
-
-PIMA = ["npreg", "glu", "bp", "skin", "bmi", "ped", "age"]
+P = project("P50", "Survival analysis with omics predictors",
+            "198 women with breast cancer followed for up to 25 years, with clinical variables and 76 genes. Estimate survival under censoring, compare groups, write the likelihood behind Cox regression, "
+            "and measure how well a risk score orders patients.", "50_survival_analysis")
 
 
-def load_asah():
-    """Patients after aneurysmal subarachnoid haemorrhage (Turck et al. 2010). A table with `poor` (1 = poor outcome at six months), the blood markers `s100b` and `ndka`, the clinical grade `wfns` (1 to 5), `age` and `gender`."""
-    import rdata
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore"); a = rdata.read_rda(str(data.fetch("asah_biomarkers")))["aSAH"]
-    return pd.DataFrame(dict(poor=(a.outcome.astype(str) == "Poor").astype(int).to_numpy(), s100b=a.s100b.to_numpy(float), ndka=a.ndka.to_numpy(float), wfns=a.wfns.astype(str).astype(int).to_numpy(), age=a.age.to_numpy(float), gender=a.gender.astype(str).to_numpy()))
+def load_breast():
+    """The TRANSBIG validation series (Desmedt et al. 2007). Returns (clinical, genes): `clinical` has `years` (follow-up), `event` (1 = distant metastasis seen, 0 = censored), `age`, `size` (cm),
+    `grade3` (1 = poorly differentiated) and `er_positive`; `genes` is patients × 76 probe sets (log2 expression)."""
+    text = data.fetch("breast_survival").read_text(); head, body = text.split("@data"); names = [line.split()[1] for line in head.splitlines() if line.lower().startswith("@attribute")]
+    d = pd.read_csv(io.StringIO(body), header=None, names=names, quotechar="'")
+    clinical = pd.DataFrame(dict(years=d["t.tdm"] / 365.25, event=d["e.tdm"].astype(int), age=d.age.astype(float), size=d["size"].astype(float), grade3=(d.grade == "poorly differentiated").astype(int), er_positive=(d.er == "positive").astype(int)))
+    return clinical, d.iloc[:, 6:].rename(columns=lambda c: c.lstrip("X"))
 
 
-def load_pima():
-    """Diabetes in Pima women (Smith et al. 1988), as split in the MASS package. Returns (development, validation) tables with `diabetes` (0 or 1) and seven measurements: pregnancies, plasma glucose after a glucose load,
-    diastolic blood pressure, skin fold, body mass index, a family-history score and age."""
-    def read(name): d = pd.read_csv(data.fetch(name)); return d[PIMA].assign(diabetes=(d.type == "Yes").astype(int))
-    return read("pima_train"), read("pima_test")
+def cox_fit(X, time, event, ridge=0.0, iterations=100):
+    """Cox regression by Newton's method with step halving (Breslow's handling of ties) and an optional ridge penalty ridge/2·|β|². Returns (coefficients, standard errors); NaN where the fit does not converge."""
+    X = np.asarray(X, float); X = X[:, None] if X.ndim == 1 else X; time, event = np.asarray(time, float), np.asarray(event, float); order = np.argsort(-time, kind="stable"); X, t, e = X[order], time[order], event[order]
+    last = np.searchsorted(-t, -t, side="right") - 1; beta = np.zeros(X.shape[1])
+    def parts(b):
+        eta = X @ b
+        if np.abs(eta).max() > 500: return -np.inf, None, None
+        w = np.exp(eta); s0 = np.cumsum(w)[last]; s1 = np.cumsum(w[:, None] * X, 0)[last] / s0[:, None]; s2 = np.cumsum(w[:, None, None] * X[:, :, None] * X[:, None, :], 0)[last] / s0[:, None, None]
+        return (e * (eta - np.log(s0))).sum() - ridge / 2 * b @ b, (e[:, None] * (X - s1)).sum(0) - ridge * b, (e[:, None, None] * (s2 - s1[:, :, None] * s1[:, None, :])).sum(0) + ridge * np.eye(len(b))
+    value, gradient, hessian = parts(beta)
+    for _ in range(iterations):
+        try: step = np.linalg.solve(hessian, gradient)
+        except np.linalg.LinAlgError: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+        scale = 1.0
+        while scale > 1e-6:
+            new = parts(beta + scale * step)
+            if new[0] >= value - 1e-12: break
+            scale /= 2
+        if scale <= 1e-6: break
+        beta = beta + scale * step; moved = np.abs(scale * step).max(); value, gradient, hessian = new
+        if moved < 1e-8: break
+    if not np.isfinite(value) or np.abs(beta).max() > 50 or np.abs(gradient).max() > 1e-4: return np.full(len(beta), np.nan), np.full(len(beta), np.nan)
+    return beta, np.sqrt(np.diag(np.linalg.inv(hessian)))
 
 
-def logistic(X, y):
-    """Fit a logistic regression by maximum likelihood (Newton's method) with an intercept. Returns the coefficients, intercept first."""
-    X = np.c_[np.ones(len(X)), np.asarray(X, float)]; beta = np.zeros(X.shape[1])
-    for _ in range(50):
-        p = 1 / (1 + np.exp(-X @ beta)); step = np.linalg.solve(X.T @ (X * (p * (1 - p))[:, None]) + 1e-10 * np.eye(len(beta)), X.T @ (np.asarray(y) - p)); beta += step
-        if np.abs(step).max() < 1e-10: break
-    return beta
+def cross_validated_risk(X, time, event, ridge, folds=5, seed=0):
+    """A risk score for every patient from a model that never saw that patient: columns are standardised and the Cox model fitted on the other folds."""
+    X = np.asarray(X, float); fold = np.random.default_rng(seed).permutation(len(time)) % folds; risk = np.zeros(len(time))
+    for k in range(folds):
+        train = fold != k; mean, sd = X[train].mean(0), X[train].std(0) + 1e-12; beta, _ = cox_fit((X[train] - mean) / sd, time[train], event[train], ridge); risk[~train] = (X[~train] - mean) / sd @ beta
+    return risk
 
 
-def predict(beta, X):
-    """Predicted probabilities from `logistic` coefficients."""
-    return 1 / (1 + np.exp(-(beta[0] + np.asarray(X, float) @ beta[1:])))
+def _followup(seed, n=60, ties=False):
+    r = np.random.default_rng(seed); x = r.normal(0, 1, n); t = r.exponential(np.exp(-0.7 * x)); c = r.exponential(1.5, n); time = np.minimum(t, c); event = (t <= c).astype(int)
+    return (np.ceil(time * 4) / 4 if ties else time), event, x
 
 
-def _marker(seed, n=120, shift=1.0, digits=1): r = np.random.default_rng(seed); y = (r.random(n) < 0.35).astype(int); return np.round(r.normal(y * shift, 1), digits), y
+@P.task(4, "The Kaplan-Meier estimate. `time` is each patient's follow-up and `event` is 1 if the event was seen at that time, 0 if the patient was censored. Return (times, survival): the distinct times at which events happened, in increasing order, "
+           "and the estimated share still event-free just after each: the running product of (1 − d/n), with d the events at that time and n the patients still under observation just before it (follow-up ≥ that time).",
+        "times = np.unique(time[event == 1]); for each, d = ((time == t) & (event == 1)).sum() and n = (time >= t).sum(); np.cumprod(1 − d/n).",
+        cases(lambda t, e: kaplan_meier(t, e), lambda: [_followup(0)[:2], _followup(1, 200, True)[:2], (np.array([1.0, 2, 2, 3, 4]), np.array([1, 0, 1, 1, 0])), (lambda c: (c.years.to_numpy(), c.event.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[1]))} events"))
+def kaplan_meier(time, event):
+    time, event = np.asarray(time, float), np.asarray(event); times = np.unique(time[event == 1])
+    d = np.array([((time == t) & (event == 1)).sum() for t in times]); n = np.array([(time >= t).sum() for t in times])
+    return times, np.cumprod(1 - d / n)
 
 
-@P.task(2, "A test is called positive when `marker >= threshold`. `disease` is 0 or 1. Return (sensitivity, specificity): the share of diseased people who test positive, and the share of healthy people who test negative.",
-        "positive = marker >= threshold; two means over boolean masks.", cases(lambda m, d, t: sens_spec(m, d, t), lambda: [(*_marker(0), 0.5), (*_marker(1), -9.0), (*_marker(2), 9.0), (np.array([1.0, 2, 3, 4]), np.array([0, 0, 1, 1]), 3.0)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
-def sens_spec(marker, disease, threshold):
-    positive = np.asarray(marker) >= threshold; disease = np.asarray(disease).astype(bool)
-    return float(positive[disease].mean()), float((~positive[~disease]).mean())
+@P.task(4, "The log-rank test for two groups (`group` is 0 or 1). At every distinct event time, with n patients at risk (n₁ of them in group 1) and d events, group 1 is expected to have d·n₁/n events, with variance d·(n₁/n)·(1 − n₁/n)·(n − d)/(n − 1) (0 when n = 1). "
+           "Sum observed − expected and the variances over the event times; return (chi-square, p) with chi-square = (O − E)² / V and one degree of freedom.",
+        "Loop over np.unique(time[event == 1]); at_risk = time >= t. p = stats.chi2.sf(chi, 1).",
+        cases(lambda t, e, g: logrank(t, e, g), lambda: [(lambda t, e, x: (t, e, (x > 0).astype(int)))(*_followup(0)), (lambda t, e, x: (t, e, (x > 0.5).astype(int)))(*_followup(1, 200, True)), (lambda c: (c.years.to_numpy(), c.event.to_numpy(), c.er_positive.to_numpy()))(load_breast()[0])], label=lambda a: f"{len(a[0])} patients, {int(np.sum(a[2]))} in group 1"))
+def logrank(time, event, group):
+    time, event, group = np.asarray(time, float), np.asarray(event), np.asarray(group); diff = var = 0.0
+    for t in np.unique(time[event == 1]):
+        at_risk = time >= t; n = at_risk.sum(); n1 = (at_risk & (group == 1)).sum(); here = (time == t) & (event == 1); d = here.sum()
+        diff += (here & (group == 1)).sum() - d * n1 / n; var += d * (n1 / n) * (1 - n1 / n) * (n - d) / (n - 1) if n > 1 else 0.0
+    chi = diff ** 2 / var
+    return float(chi), float(stats.chi2.sf(chi, 1))
 
 
-@P.task(4, "The ROC curve. Use every distinct value of `marker` as a threshold, from the largest down. Return (fpr, tpr, auc): the false-positive rate (1 − specificity) and true-positive rate (sensitivity) at each threshold, "
-           "with the point (0, 0) in front, and the area under the curve by the trapezoid rule.",
-        "thresholds = np.unique(marker)[::-1]; build the two lists with your sens_spec, put 0 in front of each; np.trapezoid(tpr, fpr).",
-        cases(lambda m, d: roc(m, d), lambda: [_marker(0), _marker(1, 300, 0.3, 0), (np.array([1.0, 2, 3, 4]), np.array([0, 1, 0, 1])), (np.array([5.0, 5, 5, 5]), np.array([0, 1, 0, 1]))], label=lambda a: f"{len(a[0])} people, {len(np.unique(a[0]))} distinct values"))
-def roc(marker, disease):
-    pairs = [sens_spec(marker, disease, t) for t in np.unique(marker)[::-1]]; tpr = np.r_[0.0, [p[0] for p in pairs]]; fpr = np.r_[0.0, [1 - p[1] for p in pairs]]
-    return fpr, tpr, float(np.trapezoid(tpr, fpr))
+def _cox_cases():
+    out = []
+    for seed, ties in ((0, False), (1, True)): t, e, x = _followup(seed, 80, ties); X = np.c_[x, np.random.default_rng(seed).normal(0, 1, 80)]; out += [(np.array([0.5, -0.2]), X, t, e), (np.zeros(2), X, t, e)]
+    c, g = load_breast(); out.append((np.array([0.3, -0.7]), c[["size", "er_positive"]].to_numpy(float), c.years.to_numpy(), c.event.to_numpy())); return out
 
 
-@P.task(2, "Predictive values from Bayes' rule. Given sensitivity, specificity and the prevalence of the disease among those tested, return (PPV, NPV): the probability of disease after a positive test, and of no disease after a negative test.",
-        "PPV = sens·prev / (sens·prev + (1 − spec)(1 − prev)); NPV by the mirror-image formula.", cases(lambda s, c, p: predictive_values(s, c, p), [(0.9, 0.9, 0.5), (0.9, 0.9, 0.01), (0.63, 0.81, 0.36), (0.99, 0.5, 0.2)], label=lambda a: f"sens {a[0]}, spec {a[1]}, prevalence {a[2]}"))
-def predictive_values(sensitivity, specificity, prevalence):
-    tp, fp = sensitivity * prevalence, (1 - specificity) * (1 - prevalence); tn, fn = specificity * (1 - prevalence), (1 - sensitivity) * prevalence
-    return float(tp / (tp + fp)), float(tn / (tn + fn))
+@P.task(5, "The Cox partial log-likelihood (Breslow's form for tied times). With η = Xβ, return the sum over patients with an event of η_i − log(Σ exp(η_j)), the inner sum running over all patients still at risk at that patient's time (follow-up ≥ time_i).",
+        "For each i with event == 1: risk = time >= time[i]; add eta[i] − log(exp(eta[risk]).sum()). A double loop is fine at this size.",
+        cases(lambda b, X, t, e: partial_log_likelihood(b, X, t, e), _cox_cases, label=lambda a: f"{len(a[2])} patients, β = {np.round(a[0], 2).tolist()}"))
+def partial_log_likelihood(beta, X, time, event):
+    eta = np.asarray(X, float) @ np.asarray(beta, float); time = np.asarray(time, float)
+    return float(sum(eta[i] - np.log(np.exp(eta[time >= time[i]]).sum()) for i in np.flatnonzero(event)))
 
 
-def _risk(seed, n=400, slope=1.0): r = np.random.default_rng(seed); lp = r.normal(-1, 1.5, n); return 1 / (1 + np.exp(-lp)), (r.random(n) < 1 / (1 + np.exp(-slope * lp))).astype(int)
+@P.task(4, "Harrell's concordance index. Take every pair of patients in which the one with the shorter follow-up had the event (so the order of the two event times is known; skip pairs with equal times). "
+           "Return the share of those pairs in which the patient with the earlier event has the higher `risk`, counting ties in risk as half.",
+        "For each i with event == 1: later = time > time[i]; add (risk[i] > risk[later]).sum() + 0.5·(risk[i] == risk[later]).sum(); divide by the number of pairs.",
+        cases(lambda r, t, e: concordance(r, t, e), lambda: [(lambda t, e, x: (x, t, e))(*_followup(0)), (lambda t, e, x: (-x, t, e))(*_followup(1, 150, True)), (lambda t, e, x: (np.round(x), t, e))(*_followup(2)), (np.array([3.0, 2, 1]), np.array([1.0, 2, 3]), np.array([1, 1, 0]))], label=lambda a: f"{len(a[1])} patients"))
+def concordance(risk, time, event):
+    risk, time = np.asarray(risk, float), np.asarray(time, float); pairs = 0; good = 0.0
+    for i in np.flatnonzero(event):
+        later = time > time[i]; pairs += later.sum(); good += (risk[i] > risk[later]).sum() + 0.5 * (risk[i] == risk[later]).sum()
+    return float(good / pairs)
 
 
-@P.task(3, "A calibration table. Sort the people by predicted probability `p`, cut them into `bins` groups of (nearly) equal size with np.array_split, and return (mean predicted probability, observed share with the outcome) per group, as two arrays.",
-        "order = np.argsort(p, kind='stable'); for part in np.array_split(order, bins): p[part].mean(), y[part].mean().", cases(lambda p, y, b: calibration(p, y, b), lambda: [(*_risk(0), 10), (*_risk(1, 95, 0.4), 4), (np.array([0.1, 0.9, 0.2, 0.8]), np.array([0, 1, 1, 1]), 2)], label=lambda a: f"{len(a[0])} people, {a[2]} groups"))
-def calibration(p, y, bins=10):
-    p, y = np.asarray(p, float), np.asarray(y, float); parts = np.array_split(np.argsort(p, kind="stable"), bins)
-    return np.array([p[i].mean() for i in parts]), np.array([y[i].mean() for i in parts])
-
-
-@P.task(3, "Moving a model to a population with a different prevalence. If a model was developed where the prevalence was `old` and is used where it is `new`, and the test behaves the same in sick and healthy people, each predicted probability changes on the odds scale: "
-           "odds_new = odds × [new / (1 − new)] / [old / (1 − old)]. Return the adjusted probabilities.",
-        "odds = p / (1 − p); multiply; back with odds / (1 + odds).", cases(lambda p, a, b: shift_prevalence(p, a, b), lambda: [(_risk(0)[0], 0.33, 0.05), (np.array([0.5, 0.9, 0.1]), 0.5, 0.5), (np.array([0.5, 0.2]), 0.5, 0.1)], label=lambda a: f"prevalence {a[1]} → {a[2]}"))
-def shift_prevalence(p, old, new):
-    odds = np.asarray(p, float) / (1 - np.asarray(p, float)) * (new / (1 - new)) / (old / (1 - old))
-    return odds / (1 + odds)
-
-
-@P.task(3, "Net benefit. People with predicted probability `p >= threshold` are treated. A true positive counts +1; a false positive costs threshold / (1 − threshold) (the odds at which one is indifferent between treating and not). "
-           "Return (true positives − false positives × threshold/(1 − threshold)) / number of people.",
-        "treated = p >= threshold; count treated & (y == 1) and treated & (y == 0).", cases(lambda p, y, t: net_benefit(p, y, t), lambda: [(*_risk(0), 0.2), (*_risk(1), 0.5), (np.ones(6), np.array([1, 0, 0, 1, 0, 0]), 0.25), (np.zeros(4), np.array([1, 0, 1, 0]), 0.3)], label=lambda a: f"{len(a[0])} people, threshold {a[2]}"))
-def net_benefit(p, y, threshold):
-    treated = np.asarray(p) >= threshold; y = np.asarray(y)
-    return float(((treated & (y == 1)).sum() - (treated & (y == 0)).sum() * threshold / (1 - threshold)) / len(y))
+@P.task(3, "The cut-point search. `x` is a continuous marker and `cuts` a list of thresholds. For each threshold split the patients into x > threshold and the rest, run your log-rank test, and return the smallest p-value found.",
+        "min(logrank(time, event, (x > c).astype(int))[1] for c in cuts).",
+        cases(lambda x, t, e, c: smallest_p(x, t, e, c), lambda: [(lambda t, e, x: (x, t, e, np.quantile(x, [0.3, 0.5, 0.7])))(*_followup(0)), (lambda t, e, x: (np.random.default_rng(5).normal(0, 1, len(t)), t, e, np.linspace(-0.8, 0.8, 9)))(*_followup(1, 150))], label=lambda a: f"{len(a[3])} thresholds"))
+def smallest_p(x, time, event, cuts):
+    return float(min(logrank(time, event, (np.asarray(x) > c).astype(int))[1] for c in cuts))

@@ -34,7 +34,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Every other notebook starts with data. This one is about the choices that decide whether those data can answer the question: how many samples, how deep, which samples together, in what order. No analysis repairs a design that confounds the effect of interest or is too small to see it (notebook 14 showed the first; this notebook is mostly about the second).
+    Every other notebook starts with data. This one is about the choices that decide whether those data can answer the question: how many samples, how deep, which samples together, in what order. No analysis repairs a design that confounds the effect of interest or is too small to see it (notebook 15 showed the first; this notebook is mostly about the second).
 
     ## 1. Power
 
@@ -59,11 +59,11 @@ def _(mo, ui):
 
 @app.cell
 def _(mo):
-    from seqlab.projects import p03, p16
+    from seqlab.projects import p03, p17
 
     pw = mo.ui.dictionary({"effect": mo.ui.slider(0.2, 3, step=0.1, value=1.0, label="Effect δ / σ", show_value=True), "alpha": mo.ui.slider(-6, -1.3, step=0.1, value=-1.3, label="Significance level (log10)", show_value=True)})
     mo.hstack(list(pw.values()), justify="start", gap=2)
-    return p03, p16, pw
+    return p03, p17, pw
 
 
 @app.cell(hide_code=True)
@@ -93,11 +93,11 @@ def _(mo):
 
 
 @app.cell
-def _(data, mo, np, p16, pd):
+def _(data, mo, np, p17, pd):
     airway = pd.read_csv(data.fetch("airway_counts"), index_col=0); air_meta = pd.read_csv(data.fetch("airway_meta")).set_index("id").loc[airway.columns]
-    air = airway[(airway > 0).all(1)].to_numpy(float); air_norm = air / p16.size_factors(air)
+    air = airway[(airway > 0).all(1)].to_numpy(float); air_norm = air / p17.size_factors(air)
     treated = (air_meta.dex == "treated").to_numpy()
-    air_disp = (p16.moment_dispersion(air_norm[:, treated]) + p16.moment_dispersion(air_norm[:, ~treated])) / 2
+    air_disp = (p17.moment_dispersion(air_norm[:, treated]) + p17.moment_dispersion(air_norm[:, ~treated])) / 2
     expressed = air_norm.mean(1) > 50
     alpha_real = float(np.median(air_disp[expressed]))
     mo.md(f"Median dispersion of the {expressed.sum():,} well-expressed genes: **{alpha_real:.3f}**, a coefficient of variation of {np.sqrt(alpha_real):.0%} between cell lines of different donors. (Inbred mice and cell-line replicates are usually lower; human tissue is usually higher.)")
@@ -152,7 +152,7 @@ def _(mo, ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Technical replicates are worth it when measurement noise dominates and biological units are scarce or expensive. They never replace biological replicates, and they must never be counted as samples (notebook 39 showed what happens when they are).
+    Technical replicates are worth it when measurement noise dominates and biological units are scarce or expensive. They never replace biological replicates, and they must never be counted as samples (notebook 40 showed what happens when they are).
 
     ## 4. Pairing and blocking: remove the variation you do not care about
 
@@ -181,7 +181,7 @@ def _(C, expressed, p_paired, p_unpaired, plt, sd_between, sd_within, ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    The same eight samples, and the paired analysis finds about a third more genes, because the donor-to-donor variation is no longer in the way. The gain is modest here because these donors' cell lines are fairly alike; with patients or outbred animals it is usually larger. (Both are plain t-tests on log values, to isolate the effect of pairing. Notebook 16 does the full analysis.) The price of pairing is degrees of freedom: 3 instead of 6 here. When units within a pair are not more alike than units in general, pairing loses power.
+    The same eight samples, and the paired analysis finds about a third more genes, because the donor-to-donor variation is no longer in the way. The gain is modest here because these donors' cell lines are fairly alike; with patients or outbred animals it is usually larger. (Both are plain t-tests on log values, to isolate the effect of pairing. Notebook 17 does the full analysis.) The price of pairing is degrees of freedom: 3 instead of 6 here. When units within a pair are not more alike than units in general, pairing loses power.
 
     The general rule: **block what you can, randomise what you cannot.** Put one sample of each condition in every block (donor, litter, day, plate, lane), and include the block in the model.
 
@@ -245,7 +245,7 @@ def _(mo):
 
     | Decision | Rule of thumb | Why |
     |---|---|---|
-    | Unit of replication | The thing treated independently (animal, donor, culture), not the measurement | Sections 3 and notebook 39 |
+    | Unit of replication | The thing treated independently (animal, donor, culture), not the measurement | Sections 3 and notebook 40 |
     | Number of units | From a power calculation with a realistic effect and the multiple-testing threshold; rarely below 5 or 6 per group | Sections 1 and 6 |
     | Depth | Enough reads for the genes you care about, then stop | Section 2 |
     | Pairing and blocks | One of each condition per donor, litter, day, lane | Section 4 |

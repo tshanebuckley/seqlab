@@ -1,400 +1,373 @@
 {
-"L": [
+"S_a": [
 "array",
 [
-20729,
-299
-],
-6197971,
-0.2424011302,
-0.5364909087
-],
-"assigned_at": [
-"array",
-[
-20729
-],
-20729,
-40.25317188,
-34.19611167
-],
-"block_r": [
-"array",
-[
-6
-],
-6,
-0.951680117,
-0.01752380906
-],
-"by_guide": [
-"table",
-[
-11,
+533,
+5,
 5
 ],
-2501.082491,
+13325,
+0.1298848994,
+0.3002991043
+],
+"S_b": [
+"array",
 [
-"guide",
-"target",
-"cells",
-"median_score",
-"responding"
+509,
+5,
+5
+],
+12725,
+0.1432854025,
+0.3127477775
+],
+"S_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.1322765303,
+0.296629406
+],
+"both_shown": [
+"array",
+[
+450,
+5,
+5
+],
+11250,
+0.04595555556,
+0.2093887353
+],
+"call_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.02589118199,
+0.1588106693
+],
+"call_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.0326129666,
+0.177621398
+],
+"call_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.01762183236,
+0.1315724264
+],
+"clear": [
+"table",
+[
+10,
+7
+],
+35.1637593,
+[
+"protein",
+"gene",
+"most_protein_on",
+"contrast",
+"rna_most_detected_in",
+"rna_detected_there",
+"passes_filter"
 ]
 ],
-"calibration": [
+"control": [
 "table",
 [
 2,
 5
 ],
-4356.163996,
+28711.20301,
 [
+"pairs",
 "tests",
-"below 0.05",
-"below 0.01",
-"below 0.001",
-"smallest p"
+"pass_filter",
+"significant",
+"share_of_tested"
 ]
 ],
-"cells_per_target": [
+"ia": [
 "array",
 [
-26
+450
 ],
-26,
-645.5,
-373.6038883
+450,
+274.8555556,
+154.4218293
 ],
-"changed": [
+"ib": [
 "array",
 [
-26
+450
 ],
-26,
-19.34615385,
-34.70418098
+450,
+255.7888889,
+145.547342
 ],
-"control": [
-"array",
-[
-20729
-],
-20729,
-0.09368517536,
-0.2913902251
-],
-"controls": [
-"array",
-[
-9
-],
-9,
-41.66666667,
-46.92784059
-],
-"cut": [
+"in_both": [
 "number",
-0.5
+281.0
 ],
-"effects": [
-"table",
-[
-299,
-26
-],
-164.0942771,
-[
-"ATF2",
-"BRD4",
-"CAV1",
-"CD274",
-"CD86",
-"CMTM6",
-"CUL3",
-"ETV7",
-"IFNGR1",
-"IFNGR2",
-"IRF1",
-"IRF7"
-]
-],
-"false_rate": [
+"n_complex": [
 "number",
-0.04067971164
+2009.0
 ],
-"guide": [
+"only_a": [
+"number",
+64.0
+],
+"only_b": [
+"number",
+134.0
+],
+"p_a": [
 "array",
 [
-20729
-],
-20729,
-40.25317188,
-34.19611167
-],
-"guide_agreement": [
-"array",
-[
-26
-],
-23,
-0.3554793233,
-0.331117261
-],
-"has_guide": [
-"array",
-[
-20729
-],
-20729,
-0.8096386705,
-0.3925861609
-],
-"n_present": [
-"array",
-[
-20729
-],
-20729,
-1.309759274,
-0.8420550275
-],
-"n_seen": [
-"array",
-[
-20729
-],
-20729,
-7.847990738,
-6.573702643
-],
-"null_rank": [
-"array",
-[
-2178
-],
-2178,
-0.4949305798,
-0.2860776334
-],
-"null_t": [
-"array",
-[
-2178
-],
-2178,
-0.4936780118,
-0.2896722009
-],
-"on_target": [
-"table",
-[
-9,
+533,
+5,
 5
 ],
-5648.642414,
-[
-"target",
-"cells",
-"rna_relative_to_control",
-"detected_in_knockout",
-"detected_in_control"
-]
+13325,
+0.6344834925,
+0.439031743
 ],
-"p_rank": [
+"p_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.6310389115,
+0.4350443341
+],
+"p_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.6292591623,
+0.4409176271
+],
+"pairs": [
 "table",
 [
-299,
-26
+533,
+4
 ],
-3269.897423,
+0.0,
 [
-"ATF2",
-"BRD4",
-"CAV1",
-"CD274",
-"CD86",
-"CMTM6",
-"CUL3",
-"ETV7",
-"IFNGR1",
-"IFNGR2",
-"IRF1",
-"IRF7"
+"interaction",
+"ligand",
+"receptor",
+"classification"
 ]
 ],
-"profile_r": [
+"pairs_all": [
 "table",
 [
-7,
+2506,
+4
+],
+0.0,
+[
+"interaction",
+"ligand",
+"receptor",
+"classification"
+]
+],
+"pairs_b": [
+"table",
+[
+509,
+4
+],
+0.0,
+[
+"interaction",
+"ligand",
+"receptor",
+"classification"
+]
+],
+"repeat": [
+"number",
+0.5866388309
+],
+"repeat_filter": [
+"number",
+0.6865869854
+],
+"score_r": [
+"number",
+0.9350742849
+],
+"shown_a": [
+"array",
+[
+533,
+5,
+5
+],
+13325,
+0.04142589118,
+0.199273146
+],
+"shown_b": [
+"array",
+[
+509,
+5,
+5
+],
+12725,
+0.05642436149,
+0.2307393615
+],
+"shown_random": [
+"array",
+[
+513,
+5,
+5
+],
+12825,
+0.03048732943,
+0.1719239721
+],
+"tag_table": [
+"table",
+[
+16,
 7
 ],
-26.00292658,
+38.69183426,
 [
-"BRD4",
-"SMAD4",
-"IRF1",
-"IFNGR2",
-"STAT1",
-"JAK2",
-"IFNGR1"
+"protein",
+"gene",
+"most_protein_on",
+"contrast",
+"rna_most_detected_in",
+"rna_detected_there",
+"passes_filter"
 ]
 ],
-"quiet": [
-"array",
-[
-16
-],
-16,
-0.3125,
-0.4635124054
-],
-"score": [
-"array",
-[
-20729
-],
-20729,
-0.3494026423,
-0.4811652936
-],
-"tested": [
-"array",
-[
-299
-],
-299,
-0.8093645485,
-0.3928022099
-],
-"text: 1. Which guide is in which cell? The gui": [
+"text: 1. The score and the test For a ligand L": [
 "numbers in text",
 [
 "1.",
-"28"
+"10%"
 ]
 ],
-"text: 2. Did the knockout reach the RNA? Cas9 ": [
+"text: 2. What does the test reject? The shuffl": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: 20,729 cells , 299 genes, 110 guides : t": [
+"text: 3. Does it repeat in another donor? The ": [
 "numbers in text",
 [
-"20,729",
-"299",
-"110",
-"26",
-"9",
-"186",
-"106",
-"3"
+"3."
 ]
 ],
-"text: 3. Test the test first Before asking wha": [
-"numbers in text",
-[
-"3.",
-"5%",
-"0.05",
-"0.1%",
-"0.001"
-]
-],
-"text: 4. What each knockout does": [
+"text: 4. RNA is not the receptor A receptor si": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. A pathway from the data Each knockout": [
+"text: 5. What is still missing Even with perfe": [
 "numbers in text",
 [
+"5.",
+"19",
+"32"
+]
+],
+"text: Cells signal to each other with ligands ": [
+"numbers in text",
+[
+"19",
+"31",
 "5."
 ]
 ],
-"text: 6. Not every cell with a guide is pertur": [
+"text: Of 13,325 tests (533 pairs × 5 senders ×": [
 "numbers in text",
 [
-"6.",
-"30",
-"0",
-"1."
-]
-],
-"text: IFNGR2, JAK2, STAT1 and IFNGR1 each chan": [
-"numbers in text",
-[
-"88",
-"103",
-"242",
-"16",
-"26",
-"0.92",
-"0.13"
-]
-],
-"text: If any count at all meant presence, only": [
-"numbers in text",
-[
-"6%",
-"5.",
-"94%",
+"13,325",
+"533",
 "5",
-"81%",
-"0%",
-"19%",
 "5",
-"16,783",
-"1,942",
-"531"
+"552",
+"345",
+"62%"
 ]
 ],
-"text: Notebook 42 covered pooled CRISPR screen": [
+"text: Over the 450 pairs measured in both runs": [
 "numbers in text",
 [
-"42",
-"2021",
-"1",
-"26",
-"20,729",
-"110",
-"299"
+"450",
+"281",
+"64",
+"134",
+"0.59",
+"0.94",
+"10%",
+"0.69",
+"0.05"
 ]
 ],
-"text: One block stands out: IFNGR2, STAT1, JAK": [
+"text: The table holds 2,506 ligand-receptor pa": [
 "numbers in text",
 [
-"0.93",
-"0.99",
-"0.45"
+"2,506",
+"1,590",
+"533",
+"6,589",
+"5",
+"509",
+"1,686",
+"2,352",
+"1,105",
+"937"
 ]
 ],
-"text: The cells with a guide against a pathway": [
-"numbers in text",
-[
-"0.5",
-"67%",
-"69%",
-"80%",
-"4%",
-"20%",
-"33%",
-"50%",
-"82%",
-"-0.85",
-"-1.23"
-]
-],
-"top_share": [
+"type_sizes": [
 "array",
 [
-20729
+5
 ],
-20729,
-0.8694522856,
-0.1618301359
+5,
+1317.8,
+640.2485143
 ]
 }

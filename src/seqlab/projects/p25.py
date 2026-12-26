@@ -1,68 +1,50 @@
-"""P25: Hi-C contact maps."""
+"""P25: DNA methylation from bisulfite reads."""
 import numpy as np
+from scipy import stats
 
 from .core import cases, project
 
-P = project("P25", "Hi-C contact maps",
-            "Balance a contact map, remove the decay with distance, and find compartments and domain boundaries. The checks use simulated maps, where the truth is known.", "25_hic")
+P = project("P25", "Methylation from bisulfite reads",
+            "Simulate what bisulfite does to DNA, read methylation back from a converted read, and model counts that vary more than a binomial allows.", "25_methylation")
 
 
-def simulate_map(seed=0, n=120):
-    """A symmetric contact map with distance decay, two compartments, domains and a bias per bin. Returns (observed counts, the unbiased map, compartment of each bin, bias)."""
-    r = np.random.default_rng(seed); comp = np.repeat(r.permutation(np.r_[np.ones(4), -np.ones(4)]), n // 8)[:n]; d = np.abs(np.subtract.outer(np.arange(n), np.arange(n)))
-    T = 200 / (1 + d) ** 0.9 * np.exp(0.5 * np.outer(comp, comp)); bias = r.uniform(0.4, 1.6, n); M = r.poisson(T * np.outer(bias, bias) * 5).astype(float); M = np.triu(M) + np.triu(M, 1).T
-    return M, T, comp, bias
+@P.task(2, "Bisulfite turns unmethylated C into T (after amplification) and leaves methylated C alone. Return the converted top strand of `sequence`, given the set of 0-based positions of methylated cytosines.",
+        "One pass over the letters.", cases(lambda *a: bisulfite_convert(*a), [("ACGTCCGA", {1}), ("CCCC", set()), ("CGCG", {0, 2}), ("ATAT", {0})], same=lambda x, y: x == y))
+def bisulfite_convert(sequence, methylated):
+    return "".join("T" if c == "C" and i not in methylated else c for i, c in enumerate(sequence))
 
 
-def _decay_cases(): return [(simulate_map(0, 40)[0],), (np.arange(16.0).reshape(4, 4) + np.arange(16.0).reshape(4, 4).T,)]
+@P.task(4, "A read from the converted top strand is aligned to `reference` without gaps (same length). For every CpG in the reference (a C followed by G), the read shows C if that cytosine was methylated and T if not. "
+           "Return (methylated, total): the number of CpGs read as C, and the number read as C or T.",
+        "Other letters at a CpG are sequencing errors or variants: do not count them. Cytosines outside CpGs tell you the conversion rate, not methylation.",
+        cases(lambda *a: cpg_calls(*a), [("ACGTCGCA", "ACGTTGTA"), ("CGCGCG", "TGTGTG"), ("CGACGTCG", "CGAAGTNG"), ("ACCA", "ATTA"), ("CCGG", "TCGG")], same=lambda x, y: tuple(x) == tuple(y)))
+def cpg_calls(reference, read):
+    sites = [i for i in range(len(reference) - 1) if reference[i:i + 2] == "CG"]
+    return sum(read[i] == "C" for i in sites), sum(read[i] in "CT" for i in sites)
 
 
-@P.task(2, "Return the mean contact count at each genomic distance: element d is the mean of the d-th diagonal of the square matrix `M`.", "np.diagonal(M, d).mean() for d from 0 to n − 1.",
-        cases(lambda M: distance_decay(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
-def distance_decay(M):
-    return np.array([np.diagonal(M, d).mean() for d in range(len(M))])
+@P.task(4, "Return the log probability of `k` methylated reads out of `n` under a beta-binomial with mean `mu` and overdispersion `rho` (between 0 and 1; 0 would be a plain binomial).",
+        "The beta distribution behind it has a = mu·(1 − rho)/rho and b = (1 − mu)·(1 − rho)/rho. scipy.stats.betabinom.logpmf(k, n, a, b).",
+        cases(lambda *a: beta_binomial_logpmf(*a), [(3, 10, 0.3, 0.1), (0, 20, 0.5, 0.3), (20, 20, 0.9, 0.05), (7, 15, 0.5, 0.01), (1, 2, 0.2, 0.6)]))
+def beta_binomial_logpmf(k, n, mu, rho):
+    return float(stats.betabinom.logpmf(k, n, mu * (1 - rho) / rho, (1 - mu) * (1 - rho) / rho))
 
 
-@P.task(2, "Return the observed-over-expected matrix: every entry divided by the mean of its diagonal.", "The expected value of entry (i, j) is distance_decay(M)[|i − j|].",
-        cases(lambda M: observed_over_expected(M), _decay_cases, label=lambda a: f"{len(a[0])} bins"))
-def observed_over_expected(M):
-    e = distance_decay(M); i = np.arange(len(M)); return M / e[np.abs(i[:, None] - i[None])]
+def _dm(fn):
+    r = np.random.default_rng(0); rho = 0.15; a = lambda mu: (mu * (1 - rho) / rho, (1 - mu) * (1 - rho) / rho); false = 0; found = 0; n = 400
+    for i in range(n):
+        mu1 = r.uniform(0.2, 0.8); mu2 = mu1 if i % 2 == 0 else np.clip(mu1 + r.choice([-0.4, 0.4]), 0.02, 0.98); cov = r.integers(15, 40, (2, 4))
+        k = np.array([r.binomial(cov[g], r.beta(*a(m), 4)) for g, m in enumerate((mu1, mu2))]); p = float(fn(k[0], cov[0], k[1], cov[1]))
+        false += (i % 2 == 0) and p < 0.05; found += (i % 2 == 1) and p < 0.05
+    fp, power = false / (n / 2), found / (n / 2)
+    return (1.0 if fp <= 0.09 and power >= 0.6 else 0.5 if fp <= 0.15 and power >= 0.4 else 0.0), (f"Simulated sites, 4 replicates a side, with real variation between replicates. Where nothing differs, {fp:.0%} of your p-values are below 0.05 "
+                                                                                           f"(5% expected; at most 9% for full marks). Where methylation differs by 0.4, {power:.0%} are (at least 60% needed). Pooling reads over replicates fails the first number.")
 
 
-def _ice(fn):
-    M, T, comp, bias = simulate_map(1); B = np.asarray(fn(M.copy(), 60), float)
-    if B.shape != M.shape or not np.allclose(B, B.T, rtol=1e-6, atol=1e-9): return 0.0, "Return a symmetric matrix of the same shape."
-    rows = B.sum(1); cv = rows.std() / rows.mean(); before = M.sum(1).std() / M.sum(1).mean(); near = np.abs(np.subtract.outer(np.arange(len(M)), np.arange(len(M)))) <= 10; r = np.corrcoef(np.log(B[near] + 1e-9), np.log(T[near]))[0, 1]; r0 = np.corrcoef(np.log(M[near] + 1e-9), np.log(T[near]))[0, 1]
-    return (1.0 if cv < 0.01 and r > 0.97 else 0.0), f"Simulated map with a bias per bin. Row sums vary by {before:.0%} before and {cv:.2%} after balancing (less than 1% needed). Correlation with the unbiased truth within 10 bins of the diagonal, on a log scale: {r0:.3f} before, {r:.3f} after (0.97 needed)."
-
-
-@P.task(5, "Balance a symmetric contact map by iterative correction (ICE): repeatedly divide every row and column by the row sums, scaled to mean 1, for `iterations` rounds. Return the balanced matrix.",
-        "In each round: s = M.sum(1); s = s / s.mean(); M = M / np.outer(s, s). The idea: each bin has one unknown bias, and a contact is seen with the product of two biases.", _ice)
-def ice_balance(M, iterations=50):
-    M = M.astype(float).copy()
-    for _ in range(iterations):
-        s = M.sum(1); s = s / s[s > 0].mean(); s[s == 0] = 1; M = M / np.outer(s, s)
-    return M
-
-
-def _compartments(fn):
-    score = []
-    for seed in (2, 3):
-        M, T, comp, bias = simulate_map(seed); v = np.asarray(fn(ice_balance(M)), float)
-        if v.shape != comp.shape: return 0.0, f"Expected one value per bin ({len(comp)}), got shape {v.shape}."
-        score.append(abs(np.corrcoef(v, comp)[0, 1]))
-    return (1.0 if min(score) > 0.9 else 0.5 if min(score) > 0.7 else 0.0), f"Two simulated maps: correlation of your vector with the true compartments {score[0]:.2f} and {score[1]:.2f}, sign ignored (full marks above 0.9)."
-
-
-@P.task(5, "Return the compartment signal of a balanced map: take observed over expected, compute the correlation matrix of its rows, and return the eigenvector of that matrix with the largest eigenvalue.",
-        "np.corrcoef on the O/E matrix, then np.linalg.eigh, whose last column belongs to the largest eigenvalue. The sign is arbitrary; real analyses orient it with GC content or gene density.", _compartments)
-def compartment_vector(M):
-    return np.linalg.eigh(np.corrcoef(observed_over_expected(M)))[1][:, -1]
-
-
-@P.task(4, "Return the insulation score of every bin i: the mean of the square block of contacts between the `w` bins ending at i and the `w` bins starting at i + 1, that is M[i−w+1 : i+1, i+1 : i+w+1]. "
-           "Where the block does not fit inside the matrix, return NaN.", "Low values mean few contacts cross the point: a domain boundary.",
-        cases(lambda *a: insulation_score(*a), lambda: [(simulate_map(0, 40)[0], 5), (simulate_map(4, 40)[0], 3), (np.ones((6, 6)), 2)],
-              same=lambda x, y: np.allclose(np.asarray(x, float), y, equal_nan=True), label=lambda a: f"{len(a[0])} bins, w = {a[1]}"))
-def insulation_score(M, w):
-    n = len(M); return np.array([M[i - w + 1:i + 1, i + 1:i + w + 1].mean() if i - w + 1 >= 0 and i + w < n else np.nan for i in range(n)])
+@P.task(5, "Test one CpG for a difference in methylation between two groups of replicates. `k1`, `n1` are arrays of methylated and total reads per replicate of group 1; `k2`, `n2` of group 2. Return a p-value. "
+           "The replicates differ from each other more than binomial sampling explains, so a test that pools all reads of a group is too confident.",
+        "The simplest valid test treats the replicate, not the read, as the unit: a t-test on the per-replicate methylation fractions k / n.", _dm)
+def differential_methylation_p(k1, n1, k2, n2):
+    a, b = np.asarray(k1) / np.asarray(n1), np.asarray(k2) / np.asarray(n2)
+    if a.std() + b.std() == 0: return 1.0 if a.mean() == b.mean() else 0.0
+    return float(stats.ttest_ind(a, b).pvalue)

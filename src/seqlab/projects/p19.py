@@ -1,52 +1,59 @@
-"""P19: proximity labelling, crosslinks and RNA structure."""
+"""P19: single-cell basics on real blood cells."""
 import numpy as np
-from scipy import stats
 
 from .core import cases, project
+from .p29 import embed, load_pbmc
 
-P = project("P19", "Enrichment, crosslinks and base pairs",
-            "Score RNAs for enrichment in a labelled fraction, locate protein-RNA crosslinks from read ends, test a region for binding, and fold an RNA by dynamic programming.", "19_apexseq_clip_structure")
+P = project("P19", "Single cells: normalise, aggregate, cluster",
+            "Normalise single-cell counts, add cells up into pseudobulk samples, measure spatial autocorrelation, and cluster 2,638 real blood cells well enough to agree with the published cell types.", "19_single_cell_spatial")
 
 
-def _count_pairs():
+def _small(seed=0, cells=30, genes=12):
+    return np.random.default_rng(seed).poisson(1.5, (cells, genes)).astype(float) + np.eye(cells, genes)
+
+
+@P.task(2, "`counts` is cells × genes. Scale every cell to a total of `target` and return log(1 + x).", "Divide each row by its sum, multiply by target, np.log1p.",
+        cases(lambda *a: log_normalise(*a), lambda: [(_small(0), 1e4), (_small(1, 8, 5), 1e6)], label=lambda a: f"{a[0].shape[0]} cells × {a[0].shape[1]} genes"))
+def log_normalise(counts, target=1e4):
+    return np.log1p(counts / counts.sum(1, keepdims=True) * target)
+
+
+def _pb_cases():
     r = np.random.default_rng(0); out = []
-    for n in (30, 8): out.append((r.poisson(50, n).astype(float), r.poisson(80, n).astype(float), 1.0))
-    return out + [(np.array([0.0, 10, 100]), np.array([0.0, 10, 50]), 0.5)]
+    for cells in (40, 15): out.append((_small(cells, cells, 6), r.choice(["d1", "d2", "d3"], cells), r.choice(["T", "B"], cells)))
+    return out
 
 
-@P.task(3, "Given counts per RNA in a labelled sample and in a control, return the log2 enrichment of each RNA: convert both to counts per million, add `pseudocount` to both, and take log2 of the ratio.",
-        "Without the scaling, a deeper library looks enriched everywhere. Without the pseudocount, zeros give infinities.", cases(lambda *a: log2_enrichment(*a), _count_pairs, label=lambda a: f"{len(a[0])} RNAs"))
-def log2_enrichment(labelled, control, pseudocount=1.0):
-    return np.log2((labelled / labelled.sum() * 1e6 + pseudocount) / (control / control.sum() * 1e6 + pseudocount))
+@P.task(3, "Add up raw counts over the cells of each (sample, cell type) pair. Return (sums, keys): `sums` has one row per pair that occurs and `keys` lists the (sample, cell type) pairs in sorted order, matching the rows.",
+        "Sum counts, never normalised values: the sums are what count-based tests such as DESeq2 expect. sorted(set(zip(sample, cell_type))) gives the keys.",
+        cases(lambda *a: pseudobulk(*a), _pb_cases, same=lambda x, y: [tuple(k) for k in x[1]] == [tuple(k) for k in y[1]] and np.allclose(np.asarray(x[0], float), y[0]), label=lambda a: f"{len(a[1])} cells"))
+def pseudobulk(counts, sample, cell_type):
+    keys = sorted(set(zip(sample, cell_type)))
+    return np.array([counts[(np.asarray(sample) == s) & (np.asarray(cell_type) == c)].sum(0) for s, c in keys]), keys
 
 
-@P.task(3, "In iCLIP the reverse transcriptase stops at the crosslinked base, so the crosslink lies one base before the start of the read. Reads are 0-based half-open (start, end) with a strand. "
-           "Return the crosslink position of each read: start − 1 on the '+' strand, and `end` on the '−' strand.",
-        "On the minus strand the read's first base is its rightmost one, at end − 1, and 'before' means one further right.",
-        cases(lambda *a: crosslink_positions(*a), [(np.array([100, 200, 300]), np.array([140, 230, 350]), np.array(["+", "-", "+"])), (np.array([5]), np.array([9]), np.array(["-"]))], same=lambda x, y: list(map(int, x)) == list(map(int, y))))
-def crosslink_positions(starts, ends, strands):
-    return np.where(np.asarray(strands) == "+", np.asarray(starts) - 1, np.asarray(ends))
+def _moran_cases():
+    r = np.random.default_rng(0); xy = r.random((60, 2)); d = np.linalg.norm(xy[:, None] - xy[None], axis=2); W = ((d < 0.2) & (d > 0)).astype(float)
+    return [(xy[:, 0], W), (r.normal(size=60), W), (np.sin(6 * xy[:, 0]) + xy[:, 1], W)]
 
 
-@P.task(3, "A transcript has `n` crosslinks, `k` of them inside a region that covers a fraction `share` of its length. Return the probability of `k` or more in the region if crosslinks fell uniformly.",
-        "Binomial: scipy.stats.binom.sf(k − 1, n, share).", cases(lambda *a: region_enrichment_p(*a), [(12, 40, 0.05), (0, 40, 0.05), (3, 3, 0.5), (30, 500, 0.02), (1, 10, 0.1)], same=lambda x, y: abs(np.log(x) - np.log(y)) < 1e-6))
-def region_enrichment_p(k, n, share):
-    return float(stats.binom.sf(k - 1, n, share))
+@P.task(4, "Return Moran's I of `values` at n spots with spatial weights `W` (n × n, zero on the diagonal): I = (n / ΣW) · Σᵢⱼ Wᵢⱼ zᵢ zⱼ / Σᵢ zᵢ², with z the values minus their mean.",
+        "z @ W @ z is the double sum.", cases(lambda *a: morans_i(*a), _moran_cases, label=lambda a: f"{len(a[0])} spots"))
+def morans_i(values, W):
+    z = values - values.mean(); return float(len(z) / W.sum() * (z @ W @ z) / (z @ z))
 
 
-def _rnas():
-    r = np.random.default_rng(0); return [("GGGAAAUCCC", 3), ("GCGCGCGC", 3), ("AAAAAA", 3), ("GGGGAAAACCCCUUUUGGGG", 3), ("".join(r.choice(list("ACGU"), 45)), 3), ("GUGUAAAUGUG", 3), ("GGAAACC", 0)]
+def _clusters(fn):
+    from sklearn.metrics import adjusted_rand_score
+    counts, genes, label = load_pbmc(); got = np.asarray(fn(counts.copy(), 8))
+    if got.shape != (len(counts),): return 0.0, f"Expected one cluster label per cell ({len(counts)}), got shape {got.shape}."
+    ari = adjusted_rand_score(label, got)
+    return (1.0 if ari >= 0.45 else 0.5 if ari >= 0.3 else 0.0), f"Adjusted Rand index against the published cell types: {ari:.2f}, with {len(set(got.tolist()))} clusters (full marks from 0.45, half from 0.3; 0 is chance, 1 is identical)."
 
 
-@P.task(6, "Return the largest number of base pairs an RNA can form (Nussinov). Allowed pairs are A-U, G-C and G-U. Pairs may nest but not cross, and the two bases of a pair must have at least `min_loop` bases between them.",
-        "N[i][j] is the best for the stretch i..j: either j is unpaired (N[i][j−1]) or j pairs with some k in i..j−min_loop−1 (N[i][k−1] + 1 + N[k+1][j−1]). Fill by increasing length.",
-        cases(lambda *a: max_base_pairs(*a), _rnas, same=lambda x, y: int(x) == int(y), label=lambda a: f"{a[0][:20]}{'…' if len(a[0]) > 20 else ''}, loop ≥ {a[1]}"))
-def max_base_pairs(sequence, min_loop=3):
-    n = len(sequence); ok = {("A", "U"), ("U", "A"), ("G", "C"), ("C", "G"), ("G", "U"), ("U", "G")}; N = np.zeros((n + 1, n + 1), int)
-    for span in range(min_loop + 1, n):
-        for i in range(n - span):
-            j = i + span; best = N[i, j - 1]
-            for k in range(i, j - min_loop):
-                if (sequence[k], sequence[j]) in ok: best = max(best, (N[i, k - 1] if k > i else 0) + 1 + N[k + 1, j - 1])
-            N[i, j] = best
-    return int(N[0, n - 1]) if n else 0
+@P.task(6, "Cluster the cells of a count matrix (cells × genes) into about `k` groups and return one label per cell. Any method is allowed. The grader compares with the published cell types of 2,638 blood cells.",
+        "Normalise, take logs, keep the most variable genes, reduce to about 20 principal components (seqlab.projects.p29.embed does these four steps), then cluster the components, "
+        "for example with sklearn.cluster.KMeans or with a nearest-neighbour graph and Leiden as in notebook 19.", _clusters)
+def cluster_cells(counts, k):
+    from sklearn.cluster import KMeans
+    return KMeans(k, n_init=10, random_state=0).fit_predict(embed(counts, 20, 1000))

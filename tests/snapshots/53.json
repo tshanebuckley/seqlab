@@ -1,275 +1,281 @@
 {
-"bcg": [
+"X": [
+"array",
+[
+1595,
+7
+],
+11165,
+4.151338653,
+11.78141975
+],
+"cohort": [
 "table",
 [
-13,
-11
+1595,
+17
 ],
-383446.5306,
+128913.6243,
 [
-"trial",
-"author",
-"year",
-"tpos",
-"tneg",
-"cpos",
-"cneg",
-"ablat",
-"alloc",
-"yi",
-"vi"
+"ID",
+"site",
+"age",
+"diagnosis",
+"subject",
+"antibiotics",
+"dysbiosis_binary",
+"dysbiosis",
+"dysbiosisnonIBD",
+"dysbiosisUC",
+"dysbiosisCD",
+"collection"
 ]
 ],
-"bcg_summary": [
+"control_effect": [
+"number",
+0.07014527222
+],
+"e_curve": [
+"array",
+[
+100
+],
+100,
+4.420703699,
+1.798838828
+],
+"effective_n": [
+"number",
+371.0114276
+],
+"estimates": [
 "table",
 [
-2,
-12
+5,
+3
 ],
-255.9473134,
+0.5135080855,
 [
-"set",
-"k",
-"fixed",
-"fixed_lo",
-"fixed_hi",
-"random",
-"random_lo",
-"random_hi",
-"Q",
-"p_Q",
-"tau2",
-"I2"
+"method",
+"estimate",
+"note"
 ]
 ],
-"centre_summary": [
+"forward_effect": [
+"number",
+0.135191018
+],
+"naive": [
+"number",
+0.1338671459
+],
+"observed_e": [
+"number",
+3.106447628
+],
+"outcome": [
+"array",
+[
+1595
+],
+1595,
+0.1705329154,
+0.376100306
+],
+"pairs": [
 "table",
 [
-1,
-12
+1465,
+17
 ],
-10.94184939,
+119878.9975,
 [
-"set",
-"k",
-"fixed",
-"fixed_lo",
-"fixed_hi",
-"random",
-"random_lo",
-"random_hi",
-"Q",
-"p_Q",
-"tau2",
-"I2"
+"ID",
+"site",
+"age",
+"diagnosis",
+"subject",
+"antibiotics",
+"dysbiosis_binary",
+"dysbiosis",
+"dysbiosisnonIBD",
+"dysbiosisUC",
+"dysbiosisCD",
+"collection"
 ]
 ],
-"centres": [
+"people": [
+"number",
+47.0
+],
+"risk_ratio": [
+"number",
+1.851181808
+],
+"rr_grid": [
+"array",
+[
+100
+],
+100,
+2.505,
+0.8718136307
+],
+"scores": [
+"array",
+[
+1595
+],
+1595,
+0.0990469472,
+0.06258660548
+],
+"sim": [
 "table",
 [
 4,
-5
+2
 ],
-1686.630562,
+0.6357189244,
 [
-"centre",
-"n",
-"exposed",
-"yi",
-"vi"
+"estimate",
+"value"
 ]
 ],
-"coefficients": [
+"sim_scores": [
 "array",
 [
+8000
+],
+8000,
+0.303499946,
+0.1873947696
+],
+"sim_t": [
+"array",
+[
+8000
+],
+8000,
+0.3035,
+0.4597692356
+],
+"sim_x": [
+"array",
+[
+8000,
 2
 ],
-2,
-0.1067440353,
-0.1067440353
+16000,
+0.7906512521,
+0.9913971118
 ],
-"egger_magnesium": [
+"sim_y": [
 "array",
 [
-2
+8000
 ],
-2,
-0.7934077327,
-0.7934077327
+8000,
+0.3623120458,
+0.287496584
 ],
-"egger_smoking": [
-"array",
-[
-2
-],
-2,
-0.4623484268,
-0.4395842271
-],
-"errors": [
-"array",
-[
-2
-],
-2,
-0.2259694585,
-0.21356962
-],
-"magnesium": [
-"table",
-[
-16,
-10
-],
-161904.8119,
-[
-"id",
-"study",
-"year",
-"ai",
-"n1i",
-"ci",
-"n2i",
-"yi",
-"vi",
-"size"
-]
-],
-"residual_i2": [
-"number",
-0.0
-],
-"slope_p": [
-"number",
-0.02503639864
-],
-"small": [
-"array",
-[
-16
-],
-16,
-0.875,
-0.3307189139
-],
-"smoking": [
-"table",
-[
-37,
-11
-],
-79117.09491,
-[
-"study",
-"author",
-"year",
-"country",
-"design",
-"cases",
-"or",
-"or.lb",
-"or.ub",
-"yi",
-"vi"
-]
-],
-"text: 4. Are the small studies telling the sam": [
+"text: 1. What confounding is, exactly A confou": [
 "numbers in text",
 [
-"4."
+"1."
 ]
 ],
-"text: 5. The magnesium trials, and the limits ": [
+"text: 2. Do the estimators work? Check on data": [
 "numbers in text",
 [
-"5.",
-"1980",
-"4",
-"58,050"
+"2.",
+"0.10"
 ]
 ],
-"text: 6. The same arithmetic on omics data Non": [
+"text: 3. The real question, four ways Now the ": [
+"numbers in text",
+[
+"3."
+]
+],
+"text: 4. A negative control: measuring what th": [
+"numbers in text",
+[
+"4.",
+"0.13",
+"0.04"
+]
+],
+"text: 5. How much unmeasured confounding would": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 6. What an observational analysis can an": [
 "numbers in text",
 [
 "6.",
-"52"
+"2"
 ]
 ],
-"text: 7. What to carry away Inverse-variance w": [
+"text: Over the 1,465 samples that have a previ": [
 "numbers in text",
 [
-"7.",
-"92"
+"1,465",
+"0.070",
+"0.070",
+"0.108",
+"0.037",
+"0.040"
 ]
 ],
-"text: Four centres had enough exposed samples ": [
+"text: The naive difference is 0.311 , three ti": [
 "numbers in text",
 [
-"0.050",
-"0.284",
-"0.132",
-"0.027",
-"0.238",
-"0.117",
-"46%",
-"5.6",
-"3",
-"0.13",
-"52"
+"0.311",
+"0.103",
+"0.121"
 ]
 ],
-"text: The passive smoking funnel is mildly asy": [
+"text: The naive risk ratio of 1.85 has an E-va": [
 "numbers in text",
 [
-"0.90",
-"0.023",
-"1.24",
-"5e-05"
+"1.85",
+"3.11",
+"3.1",
+"1.25",
+"1.81"
 ]
 ],
-"text: The previous notebook estimated one effe": [
+"text: The previous notebook asked whether a mo": [
 "numbers in text",
 [
-"52"
+"1,595",
+"130",
+"158"
 ]
 ],
-"text: The slope is -0.0278 per degree (standar": [
-"numbers in text",
+"treated": [
+"array",
 [
-"-0.0278",
-"0.0124",
-"0.025",
-"0.76",
-"0.84",
-"13",
-"0.26",
-"55",
-"92%",
-"0%",
-"0.025"
-]
+1595
 ],
-"text: The small trials alone give an odds rati": [
-"numbers in text",
-[
-"0.40",
-"60%",
-"1.06",
-"1.01",
-"0.50"
-]
+1595,
+0.09905956113,
+0.2987419697
 ],
-"verdicts": [
-"table",
+"weights": [
+"array",
 [
-4,
-3
+1595
 ],
-4.646298133,
-[
-"analysis",
-"estimate",
-"odds_ratio"
-]
+1595,
+2.000083648,
+3.632814292
+],
+"within": [
+"number",
+0.03951397723
 ]
 }
