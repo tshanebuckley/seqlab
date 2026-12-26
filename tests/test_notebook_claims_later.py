@@ -576,3 +576,119 @@ def test_notebook_38_claims_on_real_data():
     assert f.mean() > 1.8 * b.mean() and 0.1 < stats.spearmanr(f, b).statistic < 0.6
     tail = set(range(72, 77)); assert len(tail & set(nres[np.argsort(-f)[:5]])) >= 3 and len(tail & set(res[np.argsort(-b)[:5]])) >= 3
     assert set(nres[np.argsort(-f)[:6]]) - tail  # the ensemble also moves somewhere the crystal does not
+
+
+def test_notebook_51_claims_on_real_data():
+    """Learning and leakage: p > n makes an in-sample fit vacuous, selection outside the folds scores noise well above chance, and the tuning leak is far smaller."""
+    from seqlab.projects import p51
+    from sklearn.linear_model import LogisticRegression
+    x, y, xt, yt = p51.load_breast(("mrna", "mirna", "protein"))
+    assert x.shape == (150, 526) and len(y) == 150 and len(yt) == 70 and set(y) == {"Basal", "Her2", "LumA"}
+    assert p51.load_breast(("mrna", "mirna"))[2].shape[1] == 384  # no protein in the held-out samples
+
+    X = x.to_numpy(float); basal = (y == "Basal").astype(int)
+    shuffled = np.random.default_rng(0).permutation(basal)
+    for lab in (basal, shuffled):  # with 526 features and 150 samples both are separated perfectly
+        assert LogisticRegression(alpha=1e-6, max_iter=5000).fit(X, lab).score(X, lab) == 1.0
+
+    t = p51.tstat(X, basal); assert t.shape == (526,) and np.isfinite(t).all()
+    assert list(p51.top_k(X, basal, 3)) == list(np.argsort(-np.abs(t), kind="stable")[:3])
+    assert p51.auc(np.array([0, 0, 1, 1]), np.array([0.1, 0.4, 0.35, 0.8])) == 0.75
+    assert p51.auc(np.array([0, 1, 0, 1]), np.ones(4)) == 0.5                                   # all ties is chance
+    s = np.random.default_rng(1).normal(size=40); lab = np.r_[np.zeros(20), np.ones(20)]
+    assert abs(p51.auc(lab, s) + p51.auc(1 - lab, s) - 1) < 1e-12                                # swapping the classes reflects it
+
+    leak = p51.permutation_leak(); assert len(leak) == 20
+    assert 0.65 < leak.outside.mean() < 0.80 and 0.45 < leak.inside.mean() < 0.58
+    assert leak.outside.mean() - leak.inside.mean() > 0.15 and leak.outside.min() > 0.55
+    tuning = p51.tuning_leak(); gap = tuning.flat.mean() - tuning.nested.mean()
+    assert 0 < gap < 0.06 and (leak.outside.mean() - leak.inside.mean()) > 5 * gap
+
+    k = p51.k_sweep(); assert (k.real > 0.95).all() and (k.inside.between(0.45, 0.58)).all()
+    assert k.loc[k.outside.idxmax(), "k"] <= 20 and k.outside.iloc[-1] < k.outside.max() - 0.04  # the damage peaks on a small panel
+
+    c = p51.learning_curve("Her2")
+    assert c.auc.is_monotonic_increasing and c.spread.iloc[0] > 3 * c.spread.iloc[-1] and c.auc.iloc[-1] > 0.94
+    assert p51.balanced_accuracy(np.array(list("AAAAAB")), np.array(list("AAAAAA"))) == 0.5
+
+
+def test_notebook_52_claims_on_real_data():
+    """Regularised regression: ridge matches its closed form and shrinks by the singular values, the hand-written lasso matches sklearn, and sparsity is unstable on correlated features."""
+    from seqlab.projects import p52
+    from sklearn.linear_model import Lasso, Ridge
+    X, y = p52._demo(0, 60, 12); Z, centre, scale = p52.standardise(X)
+    assert np.allclose(Z.mean(0), 0, atol=1e-12) and np.allclose(Z.std(0), 1, atol=1e-12) and len(centre) == len(scale) == 12
+    flat = p52.standardise(np.array([[1.0, 5], [3, 5], [5, 5]]))
+    assert flat[2][1] == 1.0 and np.isfinite(flat[0]).all()                                  # a constant column does not divide by zero
+
+    b = p52.ridge_fit(Z, y - y.mean(), 3.0)
+    assert np.allclose(b, Ridge(alpha=3.0, fit_intercept=False).fit(Z, y - y.mean()).coef_, atol=1e-10)
+    wide = p52.standardise(np.random.default_rng(1).normal(size=(20, 40)))[0]
+    assert len(p52.ridge_fit(wide, np.random.default_rng(2).normal(size=20), 1.0)) == 40      # defined with more features than samples
+
+    f0, df0 = p52.shrinkage(Z, 0.0); f1, df1 = p52.shrinkage(Z, 1e6)
+    assert np.allclose(f0, 1) and abs(df0 - 12) < 1e-8 and df1 < 0.01 and (np.diff(f0) <= 1e-12).all()
+    assert p52.shrinkage(Z, 10.0)[1] < df0                                                   # a penalty always costs degrees of freedom
+
+    assert list(p52.soft_threshold(np.array([-3.0, -0.4, 0.0, 0.4, 3.0]), 0.5)) == [-2.5, 0.0, 0.0, 0.0, 2.5]
+    mine = p52.lasso_fit(Z, y - y.mean(), 0.1)
+    theirs = Lasso(alpha=0.1, fit_intercept=False, max_iter=100000, tol=1e-12).fit(Z, y - y.mean()).coef_
+    assert np.abs(mine - theirs).max() < 1e-8 and ((mine != 0) == (theirs != 0)).all()
+    assert (p52.lasso_fit(Z, y - y.mean(), 10.0) == 0).all()                                 # a large enough penalty zeroes everything
+    assert (p52.lasso_fit(Z, y - y.mean(), 0.3) != 0).sum() < (mine != 0).sum()
+
+    assert p52.r2(np.array([1.0, 2, 3]), np.array([3.0, 2, 1])) < 0                           # worse than the mean
+    assert abs(p52.r2(np.array([1.0, 2, 3]), np.array([1.0, 2, 3])) - 1) < 1e-12
+
+    mrna, prot, sub = p52.load_layers()
+    assert mrna.shape == (150, 200) and prot.shape == (150, 142) and set(sub) == {"Basal", "Her2", "LumA"}
+    twins, gene = p52.twin_demo(); assert len(twins) == 200 and twins.correlation.mean() > 0.99
+    one = ((twins.lasso_a != 0) ^ (twins.lasso_b != 0)).mean(); both_ridge = ((twins.ridge_a != 0) & (twins.ridge_b != 0)).mean()
+    assert one > 0.5 and both_ridge > 0.95 and ((twins.lasso_a != 0) & (twins.lasso_b != 0)).mean() < 0.2
+
+    freq, alpha, kept = p52.bootstrap_selection()
+    assert 20 < kept < 80 and (freq.frequency > 0.8).sum() < 12 and (freq.frequency > 0).sum() > 120
+    assert freq.frequency.between(0, 1).all() and freq.loc[freq.full_fit, "frequency"].mean() > freq.loc[~freq.full_fit, "frequency"].mean()
+
+    t = p52.protein_r2(); assert len(t) == 142
+    assert t.ridge.median() < 0.1 and (t.ridge < 0).mean() > 0.25 and t.ridge.median() > t.lasso.median()
+    assert t.sort_values("ridge", ascending=False).protein.iloc[0] == "ER-alpha" and t.ridge.max() > 0.6
+
+
+def test_notebook_53_claims_on_real_data():
+    """Trees: the split rule and depth behave as claimed, folds that respect people cut the AUC, and impurity importance is fooled by a noise column."""
+    from seqlab.projects import p53
+    assert p53.gini(np.array([0, 0, 1, 1])) == 0.5 and p53.gini(np.array([1, 1, 1])) == 0.0 and p53.gini(np.array([], dtype=int)) == 0.0
+    t, d = p53.best_split(np.array([1.0, 2, 3, 4]), np.array([0, 0, 1, 1])); assert t == 2.5 and abs(d - 0.5) < 1e-12
+    assert p53.best_split(np.array([1.0, 1, 1]), np.array([0, 1, 0])) == (None, 0.0)
+
+    X, y = p53._toy(0, 400, 2)  # an exclusive-or: one split cannot do it, two can
+    acc = [float(((p53.tree_predict(p53.tree_fit(X, y, max_depth=k), X) > 0.5).astype(int) == y).mean()) for k in (1, 2, 5)]
+    assert acc[0] < 0.7 and acc[1] > 0.8 and acc[2] >= acc[1] and acc[2] > 0.99
+    tree = p53.tree_fit(X, y, max_depth=2)
+    assert set(tree) == {"feature", "threshold", "left", "right"} and "value" in tree["left"]["left"]
+
+    g = np.repeat(np.arange(10), 4); folds = p53.group_folds(g, 5)
+    assert len(folds) == 5 and sum(len(f) for f in folds) == 40
+    assert all(len({g[i] for i in f} & {g[j] for k, other in enumerate(folds) if k != n for j in other}) == 0 for n, f in enumerate(folds))
+    assert max(len(f) for f in folds) - min(len(f) for f in folds) <= 4
+
+    X, y, subject, site, species = p53.load_microbiome()
+    assert X.shape == (1158, 87) and len(set(subject)) == 92 and 0.5 < y.mean() < 0.7 and len(set(site)) == 5
+    assert pd.Series(subject).value_counts().median() >= 8                      # repeated samples per person
+
+    c = p53.validation_cascade().set_index("scheme")
+    assert c.loc["random folds", "auc"] > 0.68
+    assert c.loc["random folds", "auc"] - c.loc["each person in one fold", "auc"] > 0.1
+    assert c.loc["one centre held out", "auc"] < 0.55                            # does not transfer between centres
+    m = p53.model_comparison().set_index("model")
+    assert m.loc["random forest", "auc"] > m.loc["penalised logistic", "auc"]    # thresholds beat a linear fit here
+    assert m.auc.max() - m.auc.min() < c.loc["random folds", "auc"] - c.loc["one centre held out", "auc"]
+
+    imp, overlap, always = p53.importance_comparison()
+    rank = lambda col, name: int(imp[col].rank(ascending=False)[imp.feature == name].iloc[0])
+    assert rank("impurity", "NOISE continuous") <= 10                            # cardinality, not information
+    assert rank("permutation", "NOISE continuous") > 3 * rank("impurity", "NOISE continuous")
+    assert rank("impurity", "NOISE binary") > 60                                 # one threshold cannot be mined
+    assert stats.spearmanr(imp.impurity, imp.permutation).statistic < 0.6 and (imp.permutation <= 0).sum() > 20
+    assert 4 <= overlap <= 8 and "Faecalibacterium prausnitzii" in always

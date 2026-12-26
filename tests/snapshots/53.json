@@ -1,0 +1,179 @@
+{
+"abundance": [
+"array",
+[
+1158,
+87
+],
+100746,
+0.01056652867,
+0.04226523428
+],
+"cascade": [
+"table",
+[
+3,
+4
+],
+16.87381255,
+[
+"scheme",
+"auc",
+"spread",
+"parts"
+]
+],
+"importance": [
+"table",
+[
+89,
+4
+],
+50.865587,
+[
+"feature",
+"impurity",
+"permutation",
+"held_out_auc"
+]
+],
+"label": [
+"array",
+[
+1158
+],
+1158,
+0.6321243523,
+0.4822272862
+],
+"models": [
+"table",
+[
+3,
+3
+],
+1.773338425,
+[
+"model",
+"auc",
+"spread"
+]
+],
+"noise_rows": [
+"table",
+[
+2,
+4
+],
+1.140039783,
+[
+"feature",
+"impurity",
+"permutation",
+"held_out_auc"
+]
+],
+"overlap": [
+"number",
+6.0
+],
+"per_person": [
+"array",
+[
+92
+],
+92,
+12.58695652,
+6.718165145
+],
+"text: 3. Three ways to be wrong about the same": [
+"numbers in text",
+[
+"3.",
+"1,158",
+"92",
+"5"
+]
+],
+"text: 4. Feature importance, with a control A ": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 5. Would you get the same list again? Th": [
+"numbers in text",
+[
+"5."
+]
+],
+"text: 6. What to carry away Trees find thresho": [
+"numbers in text",
+[
+"6."
+]
+],
+"text: Expression data are mostly additive, whi": [
+"numbers in text",
+[
+"1,158",
+"92",
+"87"
+]
+],
+"text: The continuous noise column ranks 6 of 8": [
+"numbers in text",
+[
+"6",
+"89",
+"60",
+"86",
+"68.",
+"1157",
+"40",
+"89"
+]
+],
+"text: The labels here are an exclusive-or of t": [
+"numbers in text",
+[
+"1",
+"1,",
+"0.65",
+"2",
+"0.86",
+"5",
+"1.00"
+]
+],
+"text: The top ten by impurity importance share": [
+"numbers in text",
+[
+"6.0",
+"10"
+]
+],
+"text: random folds : AUC 0.721 (spread 0.020 o": [
+"numbers in text",
+[
+"0.721",
+"0.020",
+"5",
+"0.572",
+"0.021",
+"5",
+"0.489",
+"0.051",
+"5",
+"0.72",
+"0.57",
+"0.15",
+"0.49",
+"0.572",
+"0.558",
+"0.515",
+"0.057",
+"0.23"
+]
+]
+}
