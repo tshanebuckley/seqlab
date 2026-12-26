@@ -1,368 +1,275 @@
 {
-"bits": [
-"array",
-[
-1128,
-2048
-],
-2310144,
-0.01049501676,
-0.1019061891
-],
-"by_similarity": [
+"bcg": [
 "table",
 [
-6,
-3
+13,
+11
 ],
-635636.859,
+383446.5306,
 [
-"similarity",
-"pairs",
-"median_difference"
+"trial",
+"author",
+"year",
+"tpos",
+"tneg",
+"cpos",
+"cneg",
+"ablat",
+"alloc",
+"yi",
+"vi"
 ]
 ],
-"cliff_table": [
+"bcg_summary": [
 "table",
 [
-5,
+2,
+12
+],
+255.9473134,
+[
+"set",
+"k",
+"fixed",
+"fixed_lo",
+"fixed_hi",
+"random",
+"random_lo",
+"random_hi",
+"Q",
+"p_Q",
+"tau2",
+"I2"
+]
+],
+"centre_summary": [
+"table",
+[
+1,
+12
+],
+10.94184939,
+[
+"set",
+"k",
+"fixed",
+"fixed_lo",
+"fixed_hi",
+"random",
+"random_lo",
+"random_hi",
+"Q",
+"p_Q",
+"tau2",
+"I2"
+]
+],
+"centres": [
+"table",
+[
+4,
 5
 ],
-63.55,
+1686.630562,
 [
-"first",
-"log_s_first",
-"second",
-"log_s_second",
-"similarity"
+"centre",
+"n",
+"exposed",
+"yi",
+"vi"
 ]
 ],
 "coefficients": [
 "array",
 [
-5
+2
 ],
-5,
-0.2863468347,
-0.3552141847
+2,
+0.1067440353,
+0.1067440353
 ],
-"domain": [
+"egger_magnesium": [
+"array",
+[
+2
+],
+2,
+0.7934077327,
+0.7934077327
+],
+"egger_smoking": [
+"array",
+[
+2
+],
+2,
+0.4623484268,
+0.4395842271
+],
+"errors": [
+"array",
+[
+2
+],
+2,
+0.2259694585,
+0.21356962
+],
+"magnesium": [
 "table",
 [
-8,
-5
+16,
+10
 ],
-469.8252617,
+161904.8119,
 [
-"split",
-"nearest training similarity",
-"molecules",
-"forest, fingerprints",
-"forest, 7 descriptors"
+"id",
+"study",
+"year",
+"ai",
+"n1i",
+"ci",
+"n2i",
+"yi",
+"vi",
+"size"
 ]
 ],
-"edges": [
-"array",
-[
-7
-],
-7,
-0.4428714286,
-0.3458435431
-],
-"esol": [
-"table",
-[
-1128,
-3
-],
-3518.195,
-[
-"name",
-"smiles",
-"logS"
-]
-],
-"features": [
-"table",
-[
-1128,
-7
-],
-278319.6866,
-[
-"logp",
-"mw",
-"rotatable",
-"aromatic_share",
-"donors",
-"acceptors",
-"tpsa"
-]
-],
-"fitted": [
-"array",
-[
-1128
-],
-1128,
-3.096922294,
-1.836391795
-],
-"log_s": [
-"array",
-[
-1128
-],
-1128,
-3.118967199,
-2.09551173
-],
-"n_cliffs": [
-"number",
-62.0
-],
-"n_similar": [
-"number",
-224.0
-],
-"neighbours": [
-"table",
-[
-6,
-4
-],
-11.5432068,
-[
-"name",
-"smiles",
-"similarity",
-"logS"
-]
-],
-"pair_difference": [
-"array",
-[
-635628
-],
-635628,
-2.348900028,
-1.80908821
-],
-"pair_i": [
-"array",
-[
-635628
-],
-635628,
-375.3333333,
-265.7540634
-],
-"pair_j": [
-"array",
-[
-635628
-],
-635628,
-751.6666667,
-265.7540634
-],
-"pair_similarity": [
-"array",
-[
-635628
-],
-635628,
-0.07865940615,
-0.07533219754
-],
-"query": [
-"text",
-"Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-],
-"query_bits": [
-"array",
-[
-1,
-2048
-],
-2048,
-0.01220703125,
-0.1098090144
-],
-"query_environments": [
-"table",
-[
-25,
-5
-],
-25238.0,
-[
-"bit",
-"radius",
-"centre",
-"times",
-"fragment"
-]
-],
-"query_features": [
-"array",
-[
-7
-],
-7,
-37.24087959,
-67.59969961
-],
-"query_nearest": [
-"number",
-1.0
-],
-"query_ok": [
-"bool",
-true
-],
-"query_prediction": [
-"number",
--0.5183987784
-],
-"query_similarity": [
-"array",
-[
-1128
-],
-1128,
-0.06779388334,
-0.04992326839
-],
-"query_violations": [
+"residual_i2": [
 "number",
 0.0
 ],
-"r2_linear": [
+"slope_p": [
 "number",
-0.7679810336
+0.02503639864
 ],
-"r_logp": [
-"number",
--0.8279178849
+"small": [
+"array",
+[
+16
 ],
-"results": [
+16,
+0.875,
+0.3307189139
+],
+"smoking": [
 "table",
 [
-2,
-6
+37,
+11
 ],
-464.1775835,
+79117.09491,
 [
-"test molecules",
-"median similarity to nearest training molecule",
-"always the training mean",
-"linear, 4 descriptors",
-"forest, 7 descriptors",
-"forest, fingerprints"
+"study",
+"author",
+"year",
+"country",
+"design",
+"cases",
+"or",
+"or.lb",
+"or.ub",
+"yi",
+"vi"
 ]
 ],
-"scaffold_sizes": [
-"array",
-[
-269
-],
-269,
-4.19330855,
-24.75154968
-],
-"similarity": [
-"array",
-[
-1128,
-1128
-],
-1272384,
-0.07947619746,
-0.08013603965
-],
-"text: 1,128 molecules. Solubility runs from -1": [
-"numbers in text",
-[
-"1,128",
-"-11.6",
-"1.6",
-"-2.86"
-]
-],
-"text: 1. A molecule is a graph A SMILES string": [
-"numbers in text",
-[
-"1."
-]
-],
-"text: 3. Fingerprints and similarity Descripto": [
-"numbers in text",
-[
-"3."
-]
-],
-"text: 4. Which model, and tested how? Three mo": [
+"text: 4. Are the small studies telling the sam": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. How far from the training set? A mode": [
+"text: 5. The magnesium trials, and the limits ": [
 "numbers in text",
 [
-"5."
+"5.",
+"1980",
+"4",
+"58,050"
 ]
 ],
-"text: One more limit sits in the data, not the": [
+"text: 6. The same arithmetic on omics data Non": [
 "numbers in text",
 [
-"0.6"
+"6.",
+"52"
 ]
 ],
-"text: The omics notebooks measure what cells d": [
+"text: 7. What to carry away Inverse-variance w": [
 "numbers in text",
 [
-"08",
-"2004",
-"1,128",
-"10"
+"7.",
+"92"
 ]
 ],
-"text: These numbers are descriptors : properti": [
+"text: Four centres had enough exposed samples ": [
 "numbers in text",
 [
-"500,",
-"5,",
-"5",
-"10",
-"2."
+"0.050",
+"0.284",
+"0.132",
+"0.027",
+"0.238",
+"0.117",
+"46%",
+"5.6",
+"3",
+"0.13",
+"52"
 ]
 ],
-"text: log S = 0.25 -0.75·logP -0.0065·weight +": [
+"text: The passive smoking funnel is mildly asy": [
 "numbers in text",
 [
-"0.25",
-"-0.75",
-"-0.0065",
-"0.003",
-"-0.42",
-"-0.83",
-"77%",
+"0.90",
+"0.023",
+"1.24",
+"5e-05"
+]
+],
+"text: The previous notebook estimated one effe": [
+"numbers in text",
+[
+"52"
+]
+],
+"text: The slope is -0.0278 per degree (standar": [
+"numbers in text",
+[
+"-0.0278",
+"0.0124",
+"0.025",
+"0.76",
+"0.84",
+"13",
+"0.26",
+"55",
+"92%",
+"0%",
+"0.025"
+]
+],
+"text: The small trials alone give an odds rati": [
+"numbers in text",
+[
+"0.40",
+"60%",
+"1.06",
 "1.01",
-"10",
-"-0.52",
-"90%"
+"0.50"
 ]
 ],
-"violations": [
-"array",
+"verdicts": [
+"table",
 [
-1128
+4,
+3
 ],
-1128,
-0.109929078,
-0.3552653517
+4.646298133,
+[
+"analysis",
+"estimate",
+"odds_ratio"
+]
 ]
 }

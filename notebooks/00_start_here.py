@@ -149,9 +149,10 @@ def _(mo):
       N49 --> N50[50 Diagnostic tests]
       N50 --> N51[51 Trials and subgroups]
       N51 --> N52[52 Causal inference]
-      N08 --> N53[53 Chemoinformatics]
-      N53 --> N54[54 Virtual screening]
-      N53 --> N55[55 Dose-response curves]
+      N52 --> N53[53 Meta-analysis]
+      N08 --> N54[54 Chemoinformatics]
+      N54 --> N55[55 Virtual screening]
+      N54 --> N56[56 Dose-response curves]
     """)
     return
 

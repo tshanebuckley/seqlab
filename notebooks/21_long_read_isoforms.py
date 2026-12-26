@@ -75,7 +75,7 @@ def _(mo, np, pd):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    ## 1. Read lengths and the N55
+    ## 1. Read lengths and the N56
 
     Read lengths are very skewed, so the mean says little. The **N50** is the length L such that reads of at least L hold half of all sequenced bases: a median weighted by length.
     """)

@@ -171,7 +171,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Eighteenth round
 
-- Done at the user's request (clinical and chemoinformatics): notebook 49 and project P49, survival analysis on the TRANSBIG breast cancer series; notebook 53 and project P53, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
+- Done at the user's request (clinical and chemoinformatics): notebook 49 and project P49, survival analysis on the TRANSBIG breast cancer series; notebook 54 and project P54, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
 
@@ -199,10 +199,10 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Twenty-third round
 
-- Done: notebook 54 and project P54, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
+- Done: notebook 55 and project P55, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
-- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 54 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 55 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
 
 ## Twenty-fourth round
 
@@ -213,7 +213,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Twenty-fifth round
 
 - Fixed what the renumbering missed: every notebook's own title still carried its old number, since `ui.header("NN · ...")` was not in the rule list. The rule is there now, and all 60 titles agree with their file names.
-- Notebook 55, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P55, five real datasets from the `drc` package.
+- Notebook 56, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P56, five real datasets from the `drc` package.
 - Still to add: protein structure analysis, observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.
 
 ## Twenty-sixth round
@@ -241,3 +241,12 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Weighting cost three quarters of the effective sample size (371 of 1,595), which the notebook reports rather than hiding.
 - The README's notebook tables were rebuilt by group, since the machine learning notebooks had been sorted into the integration group without a heading of their own.
 - Still to add: meta-analysis across studies, selection and the molecular clock.
+
+## Twenty-ninth round
+
+- Notebook 53, meta-analysis, after causal inference. Inverse-variance pooling is derived as the minimum-variance combination, then Q, DerSimonian-Laird tau squared and I squared, random effects, weighted meta-regression and Egger's test, each written from scratch.
+- The BCG trials have I squared of 92 per cent, and latitude explains essentially all of it: the slope is -0.0278 per degree and residual I squared falls to 0, so the right summary is where the vaccine works rather than a pooled number.
+- The magnesium trials are the cautionary case. Fourteen small trials pool to an odds ratio of 0.40; the 58,050-patient trial says 1.06; all sixteen pool to 1.01 under fixed effects and **0.50 under random effects**. Random effects are not the cautious default when the heterogeneity comes from bias in small studies, and the notebook says so.
+- The HMP2 centres from notebook 52 are meta-analysed as four small studies, which is the usual omics situation: I squared 46 per cent with a heterogeneity p of 0.13, so nothing is established either way, and pooling four confounded estimates gives a precise confounded estimate.
+- Three datasets added from the metadat package: the BCG trials, 37 passive-smoking studies and the magnesium trials.
+- Still to add: selection and the molecular clock.

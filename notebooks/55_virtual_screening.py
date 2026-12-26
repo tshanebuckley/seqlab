@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("54 · Virtual screening: ranking a library before you test it", 55, [
+    ui.header("55 · Virtual screening: ranking a library before you test it", 55, [
         "state the problem as a ranking, and measure it where it matters: the top of the list",
         "rank a library by similarity to known actives, and see how much the choice of actives matters",
         "train a model that uses the inactives as well, and compare the two approaches across assays",
@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebook 53 predicted a property of a molecule. Screening asks something narrower and more practical: given a library of a hundred thousand compounds and the budget to test a few hundred, **which ones?** The question is not "is this molecule active?" but "put the library in order, best first", and the only part of the order that matters is the top.
+    Notebook 54 predicted a property of a molecule. Screening asks something narrower and more practical: given a library of a hundred thousand compounds and the budget to test a few hundred, **which ones?** The question is not "is this molecule active?" but "put the library in order, best first", and the only part of the order that matters is the top.
 
     Two sets of real screens:
 
@@ -44,16 +44,16 @@ def _(mo):
 
 @app.cell
 def _(mo):
-    from seqlab.projects import p54, p53
+    from seqlab.projects import p55, p54
 
     assay_ui = mo.ui.dropdown(["MUV-846", "MUV-832", "MUV-852", "MUV-548", "MUV-466", "NR-AR", "NR-AhR", "SR-MMP"], value="MUV-846", label="Assay")
     assay_ui
-    return assay_ui, p54
+    return assay_ui, p55
 
 
 @app.cell
-def _(assay_ui, np, p54):
-    screen = p54.load_assay(assay_ui.value); active = screen["active"]; bits = screen["fingerprints"]; scaffold = screen["scaffold"]; n_molecules = len(active); n_active = int(active.sum())
+def _(assay_ui, np, p55):
+    screen = p55.load_assay(assay_ui.value); active = screen["active"]; bits = screen["fingerprints"]; scaffold = screen["scaffold"]; n_molecules = len(active); n_active = int(active.sum())
     actives_index = np.flatnonzero(active == 1); n_scaffolds = len(set(scaffold[actives_index]))
     return (
         active,
@@ -78,7 +78,7 @@ def _(mo):
     mo.md(r"""
     ## 1. Ranking by similarity to what is known
 
-    The oldest method, and still the first thing anyone tries. Take a few known actives as queries and score every library molecule by its largest Tanimoto similarity to any of them (notebook 53). It assumes the similar-property principle, whose limits that notebook measured.
+    The oldest method, and still the first thing anyone tries. Take a few known actives as queries and score every library molecule by its largest Tanimoto similarity to any of them (notebook 54). It assumes the similar-property principle, whose limits that notebook measured.
     """)
 
 
@@ -90,9 +90,9 @@ def _(mo):
 
 
 @app.cell
-def _(active, actives_index, assay_ui, bits, n_molecules, n_query_ui, np, p54):
-    runs = p54.similarity_runs(assay_ui.value, n_query_ui.value, 20); query = np.random.default_rng(0).choice(actives_index, n_query_ui.value, replace=False); rest = np.setdiff1d(np.arange(n_molecules), query)
-    sim_score = p54.similarity_search(bits[rest], bits[query]); sim_curve = p54.hit_curve(sim_score, active[rest]); random_curve = np.arange(len(rest) + 1) * active[rest].mean()
+def _(active, actives_index, assay_ui, bits, n_molecules, n_query_ui, np, p55):
+    runs = p55.similarity_runs(assay_ui.value, n_query_ui.value, 20); query = np.random.default_rng(0).choice(actives_index, n_query_ui.value, replace=False); rest = np.setdiff1d(np.arange(n_molecules), query)
+    sim_score = p55.similarity_search(bits[rest], bits[query]); sim_curve = p55.hit_curve(sim_score, active[rest]); random_curve = np.arange(len(rest) + 1) * active[rest].mean()
     return random_curve, rest, runs, sim_curve, sim_score
 
 
@@ -128,11 +128,11 @@ def _(ui):
 
 
 @app.cell
-def _(active, np, p54, pd, rest, sim_score):
+def _(active, np, p55, pd, rest, sim_score):
     from scipy.stats import rankdata
     def auc_of(score, labels): r = rankdata(score); n1 = labels.sum(); return float((r[labels == 1].sum() - n1 * (n1 + 1) / 2) / (n1 * (len(labels) - n1)))
     _rng = np.random.default_rng(3); random_score = _rng.random(len(rest))
-    measures = pd.DataFrame([dict(ranking=name, auc=auc_of(s, active[rest]), ef_1=p54.enrichment(s, active[rest], 0.01), ef_5=p54.enrichment(s, active[rest], 0.05), bedroc=p54.bedroc(s, active[rest], 20.0))
+    measures = pd.DataFrame([dict(ranking=name, auc=auc_of(s, active[rest]), ef_1=p55.enrichment(s, active[rest], 0.01), ef_5=p55.enrichment(s, active[rest], 0.05), bedroc=p55.bedroc(s, active[rest], 20.0))
                              for name, s in (("Similarity to known actives", sim_score), ("Random order", random_score))])
     return auc_of, measures, random_score
 
@@ -154,11 +154,11 @@ def _(mo):
 
 
 @app.cell
-def _(auc_of, p54, pd):
+def _(auc_of, p55, pd):
     comparison = []
     for _name in ["MUV-846", "MUV-832", "MUV-548", "MUV-466", "NR-AR", "NR-AhR"]:
-        _y = p54.load_assay(_name)["active"]; _p = p54.model_scores(_name)
-        comparison.append(dict(assay=_name, molecules=len(_y), actives=int(_y.sum()), hit_rate=_y.mean(), similarity_ef=p54.similarity_runs(_name, 5, 20).ef_1.mean(), model_ef=p54.enrichment(_p, _y, 0.01), model_auc=auc_of(_p, _y)))
+        _y = p55.load_assay(_name)["active"]; _p = p55.model_scores(_name)
+        comparison.append(dict(assay=_name, molecules=len(_y), actives=int(_y.sum()), hit_rate=_y.mean(), similarity_ef=p55.similarity_runs(_name, 5, 20).ef_1.mean(), model_ef=p55.enrichment(_p, _y, 0.01), model_auc=auc_of(_p, _y)))
     comparison = pd.DataFrame(comparison)
     return (comparison,)
 
@@ -184,12 +184,12 @@ def _(mo):
 
 
 @app.cell
-def _(active, assay_ui, np, p54, pd, random_score, rest, scaffold, sim_score):
-    model_score = p54.model_scores(assay_ui.value)
+def _(active, assay_ui, np, p55, pd, random_score, rest, scaffold, sim_score):
+    model_score = p55.model_scores(assay_ui.value)
     rows = []
     for _name, _s, _y, _sc in (("Similarity", sim_score, active[rest], scaffold[rest]), ("Model (cross-validated)", model_score, active, scaffold), ("Random order", random_score, active[rest], scaffold[rest])):
         for _f in (0.001, 0.01, 0.05):
-            _k = max(1, int(round(_f * len(_y)))); _top = np.argsort(-_s, kind="stable")[:_k]; _found, _total = p54.scaffold_hits(_s, _y, _sc, _f)
+            _k = max(1, int(round(_f * len(_y)))); _top = np.argsort(-_s, kind="stable")[:_k]; _found, _total = p55.scaffold_hits(_s, _y, _sc, _f)
             rows.append(dict(ranking=_name, fraction=f"top {_f:.1%}", molecules_tested=_k, actives_found=int(_y[_top].sum()), scaffolds_found=_found, of_scaffolds=_total))
     discoveries = pd.DataFrame(rows)
     return discoveries, model_score
@@ -220,8 +220,8 @@ def _(mo):
 
 
 @app.cell
-def _(active, budget_ui, model_score, n_molecules, p54, rest, sim_curve):
-    k = min(budget_ui.value, len(rest)); found_sim = int(sim_curve[k]); found_model = int(p54.hit_curve(model_score, active)[min(budget_ui.value, n_molecules)]); found_random = active[rest].mean() * k
+def _(active, budget_ui, model_score, n_molecules, p55, rest, sim_curve):
+    k = min(budget_ui.value, len(rest)); found_sim = int(sim_curve[k]); found_model = int(p55.hit_curve(model_score, active)[min(budget_ui.value, n_molecules)]); found_random = active[rest].mean() * k
     cost_per_test = 20; total_actives = int(active[rest].sum())
     return (
         cost_per_test,
@@ -245,18 +245,18 @@ def _(
     mo,
     model_score,
     np,
-    p54,
+    p55,
     plt,
     rest,
     sim_curve,
     total_actives,
 ):
     _fig, _ax = plt.subplots(figsize=(5.8, 3.5)); _k = np.arange(0, min(5000, len(rest)) + 1)
-    _ax.plot(_k, sim_curve[_k], color=C["blue"], label="Similarity"); _ax.plot(_k, p54.hit_curve(model_score, active)[_k], color=C["orange"], label="Model"); _ax.plot(_k, _k * active[rest].mean(), color=C["grey"], ls="--", label="Random order")
+    _ax.plot(_k, sim_curve[_k], color=C["blue"], label="Similarity"); _ax.plot(_k, p55.hit_curve(model_score, active)[_k], color=C["orange"], label="Model"); _ax.plot(_k, _k * active[rest].mean(), color=C["grey"], ls="--", label="Random order")
     _ax.axvline(k, color="k", lw=0.8); _ax.set(xlabel="Compounds tested, best first", ylabel="Actives found", title="What a budget buys"); _ax.legend(fontsize=8)
     mo.hstack([_fig, mo.md(f"Testing **{k:,}** compounds from the top of the similarity ranking finds **{found_sim}** of the {total_actives} actives; from the model's ranking, {found_model}; at random, {found_random:.1f}. "
                            f"At a nominal £{cost_per_test} per compound tested, that is £{k * cost_per_test:,} for {found_sim} hits, against £{int(len(rest) / 2 * cost_per_test):,} to reach half of them by testing the library in a random order.\n\n"
-                           "Three things this arithmetic leaves out. The library has to exist and be purchasable (notebook 53's ZINC-style catalogues). A confirmed active is the start of a project, not its end: potency, selectivity, solubility and toxicity come next, and most hits fail. "
+                           "Three things this arithmetic leaves out. The library has to exist and be purchasable (notebook 54's ZINC-style catalogues). A confirmed active is the start of a project, not its end: potency, selectivity, solubility and toxicity come next, and most hits fail. "
                            "And the actives here were **defined by the same assay** the ranking is scored against, so a compound that would have been active but was never tested counts as a miss for the method and a blank in the data.")], widths=[1, 1.3])
 
 
@@ -286,10 +286,10 @@ def _(mo, ui):
         ui.quiz("A ranking's top 1% contains 8 actives from 3 scaffolds; another's contains 6 actives from 6 scaffolds. Which is more valuable to a project?",
                 ["The first, more actives", "Usually the second: six independent starting points beat three families", "They are equal", "Cannot say without the AUC"], 1,
                 "Analogues of one hit add little information. Scaffold counts are the better measure of discovery."),
-        mo.md("## Limits"), ui.limitations("54"),
+        mo.md("## Limits"), ui.limitations("55"),
         mo.accordion({"Exercises": mo.md("""
     1. Rank by the **mean** similarity to the queries instead of the maximum. Does enrichment improve or fall, and why?
-    2. Score the library with the seven descriptors of notebook 53 and a logistic model. How much enrichment comes from properties alone on a MUV assay, and on a Tox21 assay?
+    2. Score the library with the seven descriptors of notebook 54 and a logistic model. How much enrichment comes from properties alone on a MUV assay, and on a Tox21 assay?
     3. Split one assay by scaffold rather than at random for the cross-validation. How much does the model's enrichment drop?
     4. Take the actives of MUV-846 as queries for MUV-832. What enrichment do you get, and what does it say about assay-specific chemistry?
     5. Plot enrichment at 1% against the number of queries from 1 to 20. Where does it level off?
@@ -306,14 +306,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form54, view54 = panel.editor("P54")
-    view54
-    return (form54,)
+    form55, view55 = panel.editor("P55")
+    view55
+    return (form55,)
 
 
 @app.cell(hide_code=True)
-def _(form54, panel):
-    panel.result("P54", form54)
+def _(form55, panel):
+    panel.result("P55", form55)
 
 
 if __name__ == "__main__":

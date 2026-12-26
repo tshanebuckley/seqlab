@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("53 · Chemoinformatics: molecules as data", 55, [
+    ui.header("54 · Chemoinformatics: molecules as data", 55, [
         "turn a structure into numbers: descriptors computed from the graph, and fingerprints of local environments",
         "measure how similar two molecules are, and test whether similar molecules have similar properties",
         "fit and compare property models, from four descriptors to a random forest on fingerprints",
@@ -40,10 +40,10 @@ def _(mo):
 
 @app.cell
 def _():
-    from seqlab.projects import p53
+    from seqlab.projects import p54
 
-    esol = p53.load_esol(); log_s = esol.logS.to_numpy(); features = p53.describe(esol.smiles)
-    return esol, features, log_s, p53
+    esol = p54.load_esol(); log_s = esol.logS.to_numpy(); features = p54.describe(esol.smiles)
+    return esol, features, log_s, p54
 
 
 @app.cell(hide_code=True)
@@ -68,16 +68,16 @@ def _(mo):
 
 
 @app.cell
-def _(mo, p53, smiles_ui):
-    query = smiles_ui.value.strip(); query_ok = p53.molecule(query) is not None
+def _(mo, p54, smiles_ui):
+    query = smiles_ui.value.strip(); query_ok = p54.molecule(query) is not None
     mo.stop(not query_ok, mo.md(f"**`{query}` is not a valid SMILES string.** Check that brackets and ring digits are closed."))
-    query_features = p53.describe([query]).iloc[0]; query_violations = int(p53.rule_of_five([query_features.mw], [query_features.logp], [query_features.donors], [query_features.acceptors])[0])
+    query_features = p54.describe([query]).iloc[0]; query_violations = int(p54.rule_of_five([query_features.mw], [query_features.logp], [query_features.donors], [query_features.acceptors])[0])
     return query, query_features, query_violations
 
 
 @app.cell(hide_code=True)
-def _(mo, p53, query, query_features, query_violations):
-    mo.hstack([mo.Html(p53.drawing(query)), mo.md(f"| Descriptor | Value |\n|---|---|\n| Molecular weight | {query_features.mw:.1f} |\n| logP (octanol-water, estimated) | {query_features.logp:.2f} |\n| Hydrogen-bond donors / acceptors | {int(query_features.donors)} / {int(query_features.acceptors)} |\n"
+def _(mo, p54, query, query_features, query_violations):
+    mo.hstack([mo.Html(p54.drawing(query)), mo.md(f"| Descriptor | Value |\n|---|---|\n| Molecular weight | {query_features.mw:.1f} |\n| logP (octanol-water, estimated) | {query_features.logp:.2f} |\n| Hydrogen-bond donors / acceptors | {int(query_features.donors)} / {int(query_features.acceptors)} |\n"
                                                   f"| Rotatable bonds | {int(query_features.rotatable)} |\n| Aromatic atoms | {query_features.aromatic_share:.0%} of heavy atoms |\n| Polar surface area | {query_features.tpsa:.1f} Å² |\n| Rule-of-five violations | {query_violations} |")], justify="start", gap=2)
 
 
@@ -93,10 +93,10 @@ def _(mo):
 
 
 @app.cell
-def _(features, log_s, np, p53, query_features):
-    esol_columns = ["logp", "mw", "rotatable", "aromatic_share"]; coefficients = p53.least_squares(features[esol_columns].to_numpy(), log_s); fitted = coefficients[0] + features[esol_columns].to_numpy() @ coefficients[1:]
+def _(features, log_s, np, p54, query_features):
+    esol_columns = ["logp", "mw", "rotatable", "aromatic_share"]; coefficients = p54.least_squares(features[esol_columns].to_numpy(), log_s); fitted = coefficients[0] + features[esol_columns].to_numpy() @ coefficients[1:]
     def rmse(a, b): return float(np.sqrt(np.mean((np.asarray(a) - np.asarray(b)) ** 2)))
-    r_logp = np.corrcoef(features.logp, log_s)[0, 1]; r2_linear = 1 - ((log_s - fitted) ** 2).sum() / ((log_s - log_s.mean()) ** 2).sum(); violations = p53.rule_of_five(features.mw, features.logp, features.donors, features.acceptors)
+    r_logp = np.corrcoef(features.logp, log_s)[0, 1]; r2_linear = 1 - ((log_s - fitted) ** 2).sum() / ((log_s - log_s.mean()) ** 2).sum(); violations = p54.rule_of_five(features.mw, features.logp, features.donors, features.acceptors)
     query_prediction = coefficients[0] + query_features[esol_columns].to_numpy(float) @ coefficients[1:]
     return (
         coefficients,
@@ -142,8 +142,8 @@ def _(mo):
 
 
 @app.cell
-def _(esol, p53, query):
-    bits = p53.fingerprints(esol.smiles); similarity = p53.tanimoto(bits, bits); query_bits = p53.fingerprints([query]); query_environments = p53.environments(query); query_similarity = p53.tanimoto(query_bits, bits)[0]
+def _(esol, p54, query):
+    bits = p54.fingerprints(esol.smiles); similarity = p54.tanimoto(bits, bits); query_bits = p54.fingerprints([query]); query_environments = p54.environments(query); query_similarity = p54.tanimoto(query_bits, bits)[0]
     neighbours = esol.assign(similarity=query_similarity).sort_values("similarity", ascending=False).head(6)[["name", "smiles", "similarity", "logS"]]
     return (
         bits,
@@ -188,10 +188,10 @@ def _(mo):
 
 
 @app.cell
-def _(cliff_ui, esol, log_s, np, p53, pd, similarity):
+def _(cliff_ui, esol, log_s, np, p54, pd, similarity):
     pair_i, pair_j = np.triu_indices(len(esol), 1); pair_similarity = similarity[pair_i, pair_j]; pair_difference = np.abs(log_s[pair_i] - log_s[pair_j])
     edges = [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0001]; by_similarity = pd.DataFrame([dict(similarity=f"{lo:.1f} to {min(hi, 1):.1f}", pairs=int(((pair_similarity >= lo) & (pair_similarity < hi)).sum()), median_difference=np.median(pair_difference[(pair_similarity >= lo) & (pair_similarity < hi)])) for lo, hi in zip(edges[:-1], edges[1:])])
-    n_similar = int((pair_similarity >= cliff_ui.value).sum()); n_cliffs = p53.count_cliffs(similarity, log_s, cliff_ui.value, 2.0)
+    n_similar = int((pair_similarity >= cliff_ui.value).sum()); n_cliffs = p54.count_cliffs(similarity, log_s, cliff_ui.value, 2.0)
     _c = np.flatnonzero((pair_similarity >= cliff_ui.value) & (pair_difference >= 2)); _c = _c[np.argsort(-pair_similarity[_c])][:5]
     cliff_table = pd.DataFrame(dict(first=esol.name.to_numpy()[pair_i[_c]], log_s_first=log_s[pair_i[_c]], second=esol.name.to_numpy()[pair_j[_c]], log_s_second=log_s[pair_j[_c]], similarity=pair_similarity[_c].astype(float).round(2)))
     return by_similarity, cliff_table, n_cliffs, n_similar
@@ -226,17 +226,17 @@ def _(
     features,
     log_s,
     np,
-    p53,
+    p54,
     pd,
     rmse,
     similarity,
 ):
     from sklearn.ensemble import RandomForestRegressor
 
-    scaffold = p53.scaffolds(esol.smiles); scaffold_sizes = pd.Series(scaffold).value_counts(); _order = np.random.default_rng(0).permutation(len(esol)); _cut = int(0.8 * len(esol))
-    splits = {"Random": (np.sort(_order[:_cut]), np.sort(_order[_cut:])), "Scaffold": p53.scaffold_split(scaffold, 0.2)}; results = []; held_out = {}
+    scaffold = p54.scaffolds(esol.smiles); scaffold_sizes = pd.Series(scaffold).value_counts(); _order = np.random.default_rng(0).permutation(len(esol)); _cut = int(0.8 * len(esol))
+    splits = {"Random": (np.sort(_order[:_cut]), np.sort(_order[_cut:])), "Scaffold": p54.scaffold_split(scaffold, 0.2)}; results = []; held_out = {}
     for _name, (_train, _test) in splits.items():
-        _lin = p53.least_squares(features.iloc[_train][esol_columns].to_numpy(), log_s[_train]); _p_lin = _lin[0] + features.iloc[_test][esol_columns].to_numpy() @ _lin[1:]
+        _lin = p54.least_squares(features.iloc[_train][esol_columns].to_numpy(), log_s[_train]); _p_lin = _lin[0] + features.iloc[_test][esol_columns].to_numpy() @ _lin[1:]
         _p_desc = RandomForestRegressor(200, random_state=0, n_jobs=2).fit(features.iloc[_train], log_s[_train]).predict(features.iloc[_test]); _p_bits = RandomForestRegressor(200, random_state=0, n_jobs=2).fit(bits[_train], log_s[_train]).predict(bits[_test])
         _near = similarity[np.ix_(_test, _train)].max(1); held_out[_name] = dict(test=_test, nearest=_near, linear=_p_lin, descriptors=_p_desc, fingerprints=_p_bits)
         results.append({"split": _name, "test molecules": len(_test), "median similarity to nearest training molecule": np.median(_near), "always the training mean": rmse(log_s[_train].mean(), log_s[_test]), "linear, 4 descriptors": rmse(_p_lin, log_s[_test]),
@@ -310,7 +310,7 @@ def _(mo, ui):
         ui.quiz("Two analogues with similarity 0.9 differ a hundredfold in solubility. This is",
                 ["a measurement error by definition", "an activity cliff: a small structural change with a large effect, which similarity-based reasoning cannot anticipate", "impossible", "evidence the fingerprint is wrong"], 1,
                 "Cliffs are real and common. They are where nearest-neighbour reasoning fails and where the chemistry is most informative."),
-        mo.md("## Limits"), ui.limitations("53"),
+        mo.md("## Limits"), ui.limitations("54"),
         mo.accordion({"Exercises": mo.md("""
     1. Compute the fingerprints with radius 1 and radius 3. How do the number of activity cliffs and the forest's error change?
     2. Add the count of each halogen (F, Cl, Br, I) as descriptors. Does the descriptor forest improve on the scaffold split?
@@ -330,14 +330,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form53, view53 = panel.editor("P53")
-    view53
-    return (form53,)
+    form54, view54 = panel.editor("P54")
+    view54
+    return (form54,)
 
 
 @app.cell(hide_code=True)
-def _(form53, panel):
-    panel.result("P53", form53)
+def _(form54, panel):
+    panel.result("P54", form54)
 
 
 if __name__ == "__main__":
