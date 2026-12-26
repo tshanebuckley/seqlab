@@ -132,19 +132,20 @@ def _(mo):
       N16 --> N35[35 Proteomics]
       N35 --> N36[36 Proteomics II]
       N35 --> N37[37 Protein inference]
-      N35 --> N38[38 Metabolomics]
-      N38 --> N39[39 LC-MS features]
-      N18 --> N40[40 The gut microbiome]
-      N10 --> N41[41 Screens, eQTL, multi-omics]
-      N16 --> N41
-      N41 --> N42[42 Multi-omics]
-      N41 --> N43[43 Co-expression networks]
-      N42 --> N44[44 Survival analysis]
-      N44 --> N45[45 Diagnostic tests]
-      N45 --> N46[46 Trials and subgroups]
-      N08 --> N47[47 Chemoinformatics]
-      N47 --> N48[48 Virtual screening]
-      N47 --> N49[49 Dose-response curves]
+      N37 --> N38[38 Protein structures]
+      N35 --> N39[39 Metabolomics]
+      N39 --> N40[40 LC-MS features]
+      N18 --> N41[41 The gut microbiome]
+      N10 --> N42[42 Screens, eQTL, multi-omics]
+      N16 --> N42
+      N42 --> N43[43 Multi-omics]
+      N42 --> N44[44 Co-expression networks]
+      N43 --> N45[45 Survival analysis]
+      N45 --> N46[46 Diagnostic tests]
+      N46 --> N47[47 Trials and subgroups]
+      N08 --> N48[48 Chemoinformatics]
+      N48 --> N49[49 Virtual screening]
+      N48 --> N50[50 Dose-response curves]
     """)
     return
 

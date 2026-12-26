@@ -1,374 +1,212 @@
 {
-"D": [
+"default_features": [
 "array",
 [
-1595,
-1595
-],
-2544025,
-0.7505761864,
-0.1475980927
-],
-"D_thin": [
-"array",
-[
-798,
-798
-],
-636804,
-0.7496095015,
-0.1483798678
-],
-"H": [
-"array",
-[
-1595
-],
-1595,
-2.244905512,
-0.5046602438
-],
-"X": [
-"array",
-[
-1595,
-87
-],
-138765,
-0.01061174913,
-0.04283279564
-],
-"abundance": [
-"table",
-[
-1595,
-87
-],
-1472.539368,
-[
-"Bifidobacterium adolescentis",
-"Bifidobacterium bifidum",
-"Bifidobacterium longum",
-"Bifidobacterium pseudocatenulatum",
-"Collinsella aerofaciens",
-"Bacteroides caccae",
-"Bacteroides cellulosilyticus",
-"Bacteroides dorei",
-"Bacteroides eggerthii",
-"Bacteroides faecis",
-"Bacteroides finegoldii",
-"Bacteroides fragilis"
-]
-],
-"axis_share": [
-"array",
-[
+1761,
 3
 ],
-3,
-0.07412333349,
-0.008395614029
+5283,
+1269920.14,
+46892406.28
 ],
-"between_d": [
+"features2": [
 "array",
 [
-1259174
+1144,
+3
 ],
-1259174,
-0.7542150488,
-0.1422426578
+3432,
+49092.75478,
+570400.9746
 ],
-"cd_p": [
+"found": [
 "array",
 [
-65,
-87
+1761,
+3
 ],
-5655,
-2.323050322,
-2.783641223
+5283,
+1269920.14,
+46892406.28
 ],
-"clr_person": [
-"table",
+"found_recall": [
+"number",
+0.8783783784
+],
+"hit": [
+"array",
 [
-130,
-87
+74
 ],
-27290.68795,
+74,
+0.8783783784,
+0.3268482871
+],
+"is_isotope": [
+"array",
 [
-"0",
-"1",
-"2",
-"3",
-"4",
+1761
+],
+1761,
+0.09710391823,
+0.2960992187
+],
+"n_peaks": [
+"number",
+259204.0
+],
+"ols": [
+"array",
+[
+2
+],
+2,
+7.088014453,
+7.088014453
+],
+"ours_in_reference": [
+"array",
+[
+1761
+],
+1761,
+0.02896081772,
+0.1676964184
+],
+"pairs": [
+"array",
+[
+324,
+2
+],
+648,
+373.497302,
+128.9089903
+],
+"real_pairs": [
+"array",
+[
+276,
+2
+],
+552,
+378.4987363,
+131.757767
+],
+"real_shift": [
+"array",
+[
+276
+],
+276,
+14.64642352,
+23.22986741
+],
+"reference": [
+"array",
+[
+74,
+3
+],
+222,
+131570857.2,
+982497814.2
+],
+"robust": [
+"array",
+[
+2
+],
+2,
+7.805511646,
+6.774127692
+],
+"rt": [
+"array",
+[
+334
+],
+334,
+397.6955984,
+115.2603637
+],
+"rt2": [
+"array",
+[
+329
+],
+329,
+399.833167,
+115.6053362
+],
+"text: 334 MS1 scans, one every 1.2 s, with 259": [
+"numbers in text",
+[
+"334",
+"1.2",
+"259,204",
+"74"
+]
+],
+"text: A peak only a few scans wide is measured": [
+"numbers in text",
+[
+"1.2",
 "5",
-"6",
-"7",
-"8",
-"9",
-"10",
-"11"
-]
-],
-"clr_values": [
-"array",
-[
-1595,
-87
-],
-138765,
-2.745382534,
-3.140816502
-],
-"coords": [
-"array",
-[
-1595,
-3
-],
-4785,
-0.1382049891,
-0.1745758048
-],
-"ctrl_p": [
-"array",
-[
-27,
-87
-],
-2349,
-2.551035408,
-2.922463249
-],
-"f_observed": [
-"number",
-8.331109969
-],
-"h_p_people": [
-"number",
-0.005466947376
-],
-"h_p_samples": [
-"number",
-2.425587997e-17
-],
-"h_person": [
-"array",
-[
-130
-],
-130,
-2.223452204,
-0.4061614406
-],
-"h_table": [
-"table",
-[
-1595,
-7
-],
-64656.62429,
-[
-"subject",
-"diagnosis",
-"antibiotics",
-"age",
-"site",
-"collection",
-"shannon"
-]
-],
-"is_cd": [
-"array",
-[
-1595
-],
-1595,
-0.4589341693,
-0.498310744
-],
-"is_ctrl": [
-"array",
-[
-1595
-],
-1595,
-0.2670846395,
-0.4424369275
-],
-"meta": [
-"table",
-[
-1595,
-6
-],
-61076.0,
-[
-"subject",
-"diagnosis",
-"antibiotics",
-"age",
-"site",
-"collection"
-]
-],
-"null_table": [
-"table",
-[
-20,
-2
-],
-12.03,
-[
-"by_sample",
-"by_person"
-]
-],
-"p_by_person": [
-"array",
-[
-87
-],
-87,
-0.3239029656,
-0.3294840247
-],
-"p_by_sample": [
-"array",
-[
-87
-],
-87,
-0.06638636706,
-0.1269788952
-],
-"p_people": [
-"number",
-0.036
-],
-"p_samples": [
-"number",
-0.002
-],
-"per_person": [
-"table",
-[
-130,
-2
-],
-1595.0,
-[
-"samples",
-"diagnosis"
-]
-],
-"same_person": [
-"array",
-[
-1595,
-1595
-],
-2544025,
-0.01009306119,
-0.09995594684
-],
-"species_table": [
-"table",
-[
-87,
-4
-],
-101.9369479,
-[
-"species",
-"difference_in_clr",
-"q_by_person",
-"q_by_sample"
-]
-],
-"text: 1,595 samples from 130 people: 27 nonIBD": [
-"numbers in text",
-[
-"1,595",
-"130",
-"27",
-"38",
-"65",
-"12",
 "1",
-"26",
-"0.97",
-"87",
-"54%"
+"3."
 ]
 ],
-"text: 3. Testing a difference, when samples co": [
+"text: Added: stretch 1.03, shift +15 s. Least ": [
 "numbers in text",
 [
-"3.",
-"2"
+"1.03",
+"15",
+"1.054",
+"-13.1",
+"1.031",
+"14.6"
 ]
 ],
-"text: A microbiome study sequences the DNA of ": [
+"text: Move the sliders. With a minimum length ": [
 "numbers in text",
 [
-"10",
-"87"
+"1,",
+"2."
 ]
 ],
-"text: Averaging per person is the bluntest cor": [
+"text: Pairs matched by mass alone include wron": [
 "numbers in text",
 [
-"3",
-"25."
-]
-],
-"text: The first two axes carry only 16% of the": [
-"numbers in text",
-[
-"16%",
-"0.38",
-"0.76",
-"90%"
-]
-],
-"text: The medians are nonIBD 2.51, UC 2.32, CD": [
-"numbers in text",
-[
-"2.51",
-"2.32",
-"2.26",
-"1,158",
-"2e-17",
-"92",
-"0.0055",
+"300",
+"350",
 "3"
 ]
 ],
-"text: The sample-level test is not slightly op": [
+"text: The two lists answer different questions": [
 "numbers in text",
 [
-"18",
-"4.",
-"30"
+"4."
 ]
 ],
-"thin": [
+"text: With default settings we report 1,761 tr": [
+"numbers in text",
+[
+"1,761",
+"88%",
+"74",
+"74",
+"24"
+]
+],
+"warped": [
 "array",
 [
-798
+1144,
+3
 ],
-798,
-797.0,
-460.7251531
-],
-"within_d": [
-"array",
-[
-12041
-],
-12041,
-0.4197584514,
-0.1934223741
+3432,
+49101.77568,
+570400.2049
 ]
 }

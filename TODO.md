@@ -39,7 +39,7 @@ Tracked, not started. Roughly in order of value.
 ## Found in the fifth audit round (fixed)
 
 - Pasting a reference solution into a starter file failed with a NameError in 26 of 31 projects. Starter files now import what the references use, and a test pastes every reference and grades it.
-- Notebooks 11, 29 and 39 had little worked mathematics. Added: the Bayes factor derivation, diffusion pseudotime (derivation and a real comparison), and the number of RANSAC draws.
+- Notebooks 11, 29 and 40 had little worked mathematics. Added: the Bayes factor derivation, diffusion pseudotime (derivation and a real comparison), and the number of RANSAC draws.
 
 ## Still open from that round
 
@@ -133,14 +133,14 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Thirteenth round
 
-- **Notebook 40 with project P40 (done):** the gut microbiome on real HMP2 data (1,595 samples, 130 people).
+- **Notebook 41 with project P41 (done):** the gut microbiome on real HMP2 data (1,595 samples, 130 people).
 - **A correction to the list of proposed additions.** Several topics proposed as new were already taught: RNA velocity (notebook 18), CRISPR screens and Perturb-seq power (16), ribosome profiling (15), mutational signatures and copy number (04), a GWAS section (05). They are not being added again.
 
 ## Candidates that are really new or only simulated so far
 
 - Immune repertoires (TCR and BCR) on real data; notebook 18 has a simulated section.
 - Cell-cell communication on real data; simulated in notebook 18.
-- Perturb-seq on real data; notebook 41 treats only the number of cells needed.
+- Perturb-seq on real data; notebook 42 treats only the number of cells needed.
 - Single-cell ATAC and multiome.
 - Survival analysis with omics predictors (needs a dataset with follow-up times; the TCGA breast table in the repository has none).
 - Co-expression networks.
@@ -171,13 +171,13 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Eighteenth round
 
-- Done at the user's request (clinical and chemoinformatics): notebook 44 and project P44, survival analysis on the TRANSBIG breast cancer series; notebook 47 and project P47, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
+- Done at the user's request (clinical and chemoinformatics): notebook 45 and project P45, survival analysis on the TRANSBIG breast cancer series; notebook 48 and project P48, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
 
 ## Nineteenth round
 
-- Done: notebook 43 and project P43, co-expression networks on GEUVADIS expression. Kept as found: correlations are 4.6 times wider than chance; known complexes are recovered with AUROC 0.94, but removing even one principal component drops that to 0.78 and erases the mitochondrial ribosome; module membership agrees poorly between halves of the samples.
+- Done: notebook 44 and project P44, co-expression networks on GEUVADIS expression. Kept as found: correlations are 4.6 times wider than chance; known complexes are recovered with AUROC 0.94, but removing even one principal component drops that to 0.78 and erases the mitochondrial ribosome; module membership agrees poorly between halves of the samples.
 - Still open: chromatin states, heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
 - Done in the same round: notebook 27 and project P27, chromatin states with a from-scratch hidden Markov model on the ChromHMM sample data. Kept as found: BIC never stops improving with more states; two random starts agree on about half of the marked bins.
 - Still open: heritability, single-cell ATAC proper; diagnostic test evaluation, subgroup analysis, virtual screening, ChEMBL.
@@ -189,20 +189,20 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Twenty-first round
 
-- Done: notebook 45 and project P45, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
+- Done: notebook 46 and project P46, diagnostic tests and risk models (S100B after brain haemorrhage; Pima diabetes model with separate validation set). Kept as found: the S100B against NDKA difference has an interval including zero; Youden's index falls from 0.44 to 0.38 out of sample; the seven-measurement diabetes model validates well (slope 0.95), and adding 25 invented noise columns drops the slope to about 0.4.
 - Still open: single-cell ATAC proper; subgroup analysis in trials, virtual screening, ChEMBL.
 
 ## Twenty-second round
 
-- Done: notebook 46 and project P46, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
+- Done: notebook 47 and project P47, a randomised trial and its subgroups (indomethacin trial, 602 patients). Kept as found: 13 of 16 characteristics show 'significant in one subgroup, not the other' and none has a significant interaction; in re-randomised null trials about 30% show a subgroup with 'significant benefit' and about 55% a 'significant' interaction.
 - Still open: single-cell ATAC proper; virtual screening, ChEMBL.
 
 ## Twenty-third round
 
-- Done: notebook 48 and project P48, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
+- Done: notebook 49 and project P49, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
-- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 48 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 49 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
 
 ## Twenty-fourth round
 
@@ -213,5 +213,12 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Twenty-fifth round
 
 - Fixed what the renumbering missed: every notebook's own title still carried its old number, since `ui.header("NN · ...")` was not in the rule list. The rule is there now, and all 60 titles agree with their file names.
-- Notebook 49, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P49, five real datasets from the `drc` package.
+- Notebook 50, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P50, five real datasets from the `drc` package.
 - Still to add: protein structure analysis, observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.
+
+## Twenty-sixth round
+
+- Notebook 38, protein structures: parsing a PDB file by column, contact maps as a picture of the fold, backbone dihedrals from first principles with a Ramachandran plot, the Kabsch superposition derived from the SVD, and crystal B-factors set against the spread of an NMR ensemble. Ubiquitin has been solved both ways, and the two experiments rank the residues differently: they agree about the C-terminal tail and disagree about the loop next to the hydrophobic patch. Project P38.
+- RCSB PDB and AlphaFold DB are refused from this workspace's network, so the structures come from copies in the ProDy and Biopython test suites on GitHub. Comparing a predicted model with both experiments is left as the last exercise.
+- Renumbering the notebook into the proteins group caught two bugs in `tools/renumber.py`: a rule that would have rewritten `N50`, the assembly statistic, in the algorithms notebook, and a second mermaid rule that double-applied because rules run one after another over the whole text. There is one mermaid rule again, and it only matches a node id that is followed by a label, an arrow or the end of the line.
+- Still to add: observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.

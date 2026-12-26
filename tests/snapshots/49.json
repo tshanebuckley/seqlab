@@ -1,256 +1,284 @@
 {
-"fixed_bottom": [
+"active": [
+"array",
+[
+14714
+],
+14714,
+0.002038874541,
+0.04510784335
+],
+"actives_index": [
+"array",
+[
+30
+],
+30,
+7298.166667,
+3309.229891
+],
+"bits": [
+"array",
+[
+14714,
+2048
+],
+30134272,
+0.02083597706,
+0.1428350066
+],
+"comparison": [
+"table",
+[
+6,
+7
+],
+74641.34119,
+[
+"assay",
+"molecules",
+"actives",
+"hit_rate",
+"similarity_ef",
+"model_ef",
+"model_auc"
+]
+],
+"cost_per_test": [
 "number",
-3.263357877
+20.0
 ],
-"let_fit": [
+"discoveries": [
+"table",
+[
+9,
+6
+],
+3009.0,
+[
+"ranking",
+"fraction",
+"molecules_tested",
+"actives_found",
+"scaffolds_found",
+"of_scaffolds"
+]
+],
+"found_model": [
+"number",
+21.0
+],
+"found_random": [
+"number",
+0.8498198382
+],
+"found_sim": [
+"number",
+10.0
+],
+"k": [
+"number",
+500.0
+],
+"measures": [
+"table",
+[
+2,
+5
+],
+48.81739407,
+[
+"ranking",
+"auc",
+"ef_1",
+"ef_5",
+"bedroc"
+]
+],
+"model_score": [
 "array",
 [
-4
+14714
 ],
-4,
-2.865873773,
-3.335010544
+14714,
+0.002121788773,
+0.01343360302
 ],
-"let_x": [
+"n_active": [
+"number",
+30.0
+],
+"n_molecules": [
+"number",
+14714.0
+],
+"n_scaffolds": [
+"number",
+24.0
+],
+"query": [
 "array",
 [
-14
+5
 ],
-14,
-20.93142857,
-33.95053016
+5,
+7481.2,
+1548.455024
 ],
-"let_y": [
+"random_curve": [
 "array",
 [
-14
+14710
 ],
-14,
-0.8260714286,
-0.304578975
+14710,
+12.5,
+7.217368992
+],
+"random_score": [
+"array",
+[
+14709
+],
+14709,
+0.4983338734,
+0.2895368194
+],
+"rest": [
+"array",
+[
+14709
+],
+14709,
+7356.457611,
+4248.191242
 ],
 "runs": [
 "table",
 [
-6,
+20,
 5
 ],
-"inf",
+3290.850978,
 [
-"experiment",
-"n",
-"ec50",
-"low",
-"high"
+"ef_01",
+"ef_1",
+"ef_5",
+"bedroc",
+"scaffolds"
 ]
 ],
-"runs_log_sd": [
-"number",
-0.9365478259
-],
-"runs_unbounded": [
-"number",
-3.0
-],
-"rye_ci": [
+"sim_curve": [
 "array",
 [
-2
+14710
 ],
-2,
-3.083242611,
-0.3921442991
+14710,
+21.49789259,
+4.443171149
 ],
-"rye_fit": [
+"sim_score": [
 "array",
 [
-4
+14709
 ],
-4,
-3.578638405,
-2.644814482
+14709,
+0.1894034955,
+0.05531701992
 ],
-"rye_resid": [
-"array",
+"text: 1. Ranking by similarity to what is know": [
+"numbers in text",
 [
-24
+"1.",
+"48"
+]
 ],
-24,
-0.35861118,
-0.4743510755
-],
-"rye_se": [
-"number",
-0.1858290258
-],
-"rye_x": [
-"array",
+"text: 2. Measures that look at the top The AUC": [
+"numbers in text",
 [
-24
+"2.",
+"46"
+]
 ],
-24,
-7.38375,
-9.76967494
-],
-"rye_y": [
-"array",
+"text: 3. Using the inactives A similarity sear": [
+"numbers in text",
 [
-24
+"3."
+]
 ],
-24,
-4.327204034,
-3.216559704
-],
-"sa_df": [
-"number",
-60.0
-],
-"sa_f": [
-"number",
-2.747127537
-],
-"sa_p": [
-"number",
-0.05065651673
-],
-"sa_shared": [
-"array",
-[
-6
-],
-6,
-18.89604551,
-23.35344837
-],
-"text: 4. Two compounds: potency needs a common": [
+"text: 4. Counting discoveries, not compounds A": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 6. The number nobody reports: between-ru": [
+"text: 5. How many to test? A ranking becomes a": [
 "numbers in text",
 [
-"6."
+"5."
 ]
 ],
-"text: 7. Where the model is simply wrong The f": [
+"text: 6. What this does not cover Docking. Whe": [
 "numbers in text",
 [
-"7."
+"6.",
+"04"
 ]
 ],
-"text: 8. What to report A dose-response result": [
+"text: Enrichment is the share of actives in th": [
 "numbers in text",
 [
-"8."
+"1%",
+"22",
+"1%",
+"0.1%",
+"124",
+"627",
+"7,354.",
+"20",
+"1%",
+"4",
+"32."
 ]
 ],
-"text: A dose-response curve is the most-fitted": [
+"text: MUV-846: 14,714 molecules, 30 active (0.": [
 "numbers in text",
 [
+"846",
+"14,714",
+"30",
+"0.20%",
+"24",
+"490",
+"3",
+"4"
+]
+],
+"text: Notebook 48 predicted a property of a mo": [
+"numbers in text",
+[
+"48",
+"2009",
+"3%",
+"16%"
+]
+],
+"text: Testing 500 compounds from the top of th": [
+"numbers in text",
+[
+"500",
+"10",
+"25",
+"21",
+"0.8",
+"20",
+"10,000",
+"10",
+"147,090",
 "48"
 ]
 ],
-"text: At h = 1.0 the curve covers the span fro": [
-"numbers in text",
-[
-"1.0",
-"10%",
-"90%",
-"81",
-"0.25",
-"3"
-]
-],
-"text: EC50 ranges from 0.017 to 0.200 µM , spa": [
-"numbers in text",
-[
-"0.017",
-"0.200",
-"11.6",
-"0.94",
-"2.6",
-"0.054",
-"3",
-"6",
-"7"
-]
-],
-"text: Females: LD50 9.88 µg, slope 1.31; fitti": [
-"numbers in text",
-[
-"9.88",
-"1.31",
-"9.83",
-"5",
-"6",
-"4.72",
-"1.82",
-"4.85",
-"5",
-"6",
-"2.1",
-"0",
-"100%"
-]
-],
-"text: Fitted freely, the Hill slopes are 5.1 a": [
-"numbers in text",
-[
-"5.1",
-"2.7",
-"0.47",
-"0.43",
-"3.9",
-"2.75",
-"3",
-"60",
-"0.0507",
-"1.9",
-"50%",
-"0.43",
-"90%",
-"0.32"
-]
-],
-"text: Profile interval 2.69 to 3.48 mM , again": [
-"numbers in text",
-[
-"2.69",
-"3.48",
-"2.69",
-"3.42",
-"0.42",
-"0.37",
-"24",
-"6",
-"3.06",
-"3.26",
-"7%",
-"0.48"
-]
-],
-"text: The controls average 0.98 g and the two ": [
-"numbers in text",
-[
-"0.98",
-"1.18",
-"20%",
-"1.10",
-"1989"
-]
-],
-"text: Top 7.79 cm, bottom 0.48 cm, EC50 3.06 m": [
-"numbers in text",
-[
-"7.79",
-"0.48",
-"3.06",
-"2.98",
-"0.52",
-"7%"
-]
+"total_actives": [
+"number",
+25.0
 ]
 }

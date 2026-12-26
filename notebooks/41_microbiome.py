@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("40 · The gut microbiome: compositions, diversity, and many samples from few people", 55, [
+    ui.header("41 · The gut microbiome: compositions, diversity, and many samples from few people", 55, [
         "explain why a table of relative abundances cannot be analysed like a table of measurements",
         "compute diversity within a sample and distance between samples, and lay samples out by principal coordinates",
         "show that samples from one person resemble each other far more than samples from different people",
@@ -40,9 +40,9 @@ def _(mo):
 
 @app.cell
 def _(C, np):
-    from seqlab.projects import p40
+    from seqlab.projects import p41
 
-    abundance, meta = p40.load_hmp2(); X = abundance.to_numpy(); species = np.array(abundance.columns); person = meta.subject.to_numpy(); diagnosis = meta.diagnosis.to_numpy()
+    abundance, meta = p41.load_hmp2(); X = abundance.to_numpy(); species = np.array(abundance.columns); person = meta.subject.to_numpy(); diagnosis = meta.diagnosis.to_numpy()
     per_person = meta.groupby("subject").agg(samples=("diagnosis", "size"), diagnosis=("diagnosis", "first")); groups = ["nonIBD", "UC", "CD"]; group_colour = dict(nonIBD=C["blue"], UC=C["green"], CD=C["orange"])
     return (
         X,
@@ -50,7 +50,7 @@ def _(C, np):
         group_colour,
         groups,
         meta,
-        p40,
+        p41,
         per_person,
         person,
         species,
@@ -77,8 +77,8 @@ def _(mo):
 
 
 @app.cell
-def _(X, diagnosis, meta, p40, per_person, stats):
-    H = p40.shannon(X); h_table = meta.assign(shannon=H); h_person = h_table.groupby("subject").shannon.mean()
+def _(X, diagnosis, meta, p41, per_person, stats):
+    H = p41.shannon(X); h_table = meta.assign(shannon=H); h_person = h_table.groupby("subject").shannon.mean()
     h_p_samples = stats.mannwhitneyu(H[diagnosis == "CD"], H[diagnosis == "nonIBD"]).pvalue
     h_p_people = stats.mannwhitneyu(h_person[per_person.diagnosis == "CD"], h_person[per_person.diagnosis == "nonIBD"]).pvalue
     return H, h_p_people, h_p_samples, h_person
@@ -136,8 +136,8 @@ def _(ui):
 
 
 @app.cell
-def _(X, mo, np, p40, per_person, person):
-    D = p40.bray_curtis(X); coords, axis_share = p40.pcoa(D, 3)
+def _(X, mo, np, p41, per_person, person):
+    D = p41.bray_curtis(X); coords, axis_share = p41.pcoa(D, 3)
     same_person = person[:, None] == person[None, :]; upper = np.triu_indices(len(D), 1)
     within_d, between_d = D[upper][same_person[upper]], D[upper][~same_person[upper]]
     person_ui = mo.ui.dropdown(sorted(per_person.index[per_person.samples >= 15]), value=sorted(per_person.index[per_person.samples >= 15])[0], label="Highlight one person")
@@ -195,16 +195,16 @@ def _(mo):
 
 
 @app.cell
-def _(D, diagnosis, np, p40, pd, per_person, perm_ui, person):
+def _(D, diagnosis, np, p41, pd, per_person, perm_ui, person):
     thin = np.arange(0, len(D), 2); D_thin, lab_thin, person_thin = D[np.ix_(thin, thin)], diagnosis[thin], person[thin]
-    f_observed = p40.pseudo_f(D_thin, lab_thin); _r = np.random.default_rng(0)
-    p_samples = (1 + sum(p40.pseudo_f(D_thin, _r.permutation(lab_thin)) >= f_observed for _ in range(perm_ui.value))) / (1 + perm_ui.value)
-    p_people = p40.permanova(D_thin, lab_thin, person_thin, perm_ui.value, np.random.default_rng(0))
+    f_observed = p41.pseudo_f(D_thin, lab_thin); _r = np.random.default_rng(0)
+    p_samples = (1 + sum(p41.pseudo_f(D_thin, _r.permutation(lab_thin)) >= f_observed for _ in range(perm_ui.value))) / (1 + perm_ui.value)
+    p_people = p41.permanova(D_thin, lab_thin, person_thin, perm_ui.value, np.random.default_rng(0))
     # the same two tests when there is nothing to find: give every person a random label
     null_rows = []
     for _seed in range(20):
-        _rr = np.random.default_rng(_seed); _people, _inv = np.unique(person_thin, return_inverse=True); _fake = _rr.permutation(per_person.diagnosis[_people].to_numpy())[_inv]; _f = p40.pseudo_f(D_thin, _fake)
-        null_rows.append(dict(by_sample=(1 + sum(p40.pseudo_f(D_thin, _rr.permutation(_fake)) >= _f for _ in range(99))) / 100, by_person=p40.permanova(D_thin, _fake, person_thin, 99, _rr)))
+        _rr = np.random.default_rng(_seed); _people, _inv = np.unique(person_thin, return_inverse=True); _fake = _rr.permutation(per_person.diagnosis[_people].to_numpy())[_inv]; _f = p41.pseudo_f(D_thin, _fake)
+        null_rows.append(dict(by_sample=(1 + sum(p41.pseudo_f(D_thin, _rr.permutation(_fake)) >= _f for _ in range(99))) / 100, by_person=p41.permanova(D_thin, _fake, person_thin, 99, _rr)))
     null_table = pd.DataFrame(null_rows)
     return f_observed, null_table, p_people, p_samples, thin
 
@@ -232,8 +232,8 @@ def _(mo):
 
 
 @app.cell
-def _(X, diagnosis, np, p40, pd, per_person, person, species, stats, ui):
-    clr_values = p40.clr(X); is_cd, is_ctrl = diagnosis == "CD", diagnosis == "nonIBD"
+def _(X, diagnosis, np, p41, pd, per_person, person, species, stats, ui):
+    clr_values = p41.clr(X); is_cd, is_ctrl = diagnosis == "CD", diagnosis == "nonIBD"
     p_by_sample = np.array([stats.mannwhitneyu(clr_values[is_cd, j], clr_values[is_ctrl, j]).pvalue for j in range(X.shape[1])])
     clr_person = pd.DataFrame(clr_values).groupby(person).mean(); dx_person = per_person.diagnosis[clr_person.index].to_numpy(); cd_p, ctrl_p = clr_person[dx_person == "CD"].to_numpy(), clr_person[dx_person == "nonIBD"].to_numpy()
     p_by_person = np.array([stats.mannwhitneyu(cd_p[:, j], ctrl_p[:, j]).pvalue for j in range(X.shape[1])])
@@ -275,7 +275,7 @@ def _(mo, ui):
         ui.quiz("A permutation test shuffles sample labels in a study with repeated samples per person and returns p = 0.001. What is the first thing to check?",
                 ["The number of permutations", "Whether labels should have been shuffled between people instead", "The colour scheme", "The sequencing depth"], 1,
                 "With random labels per person, the sample-level shuffle in this notebook finds an 'effect' in most runs."),
-        mo.md("## Limits"), ui.limitations("40"),
+        mo.md("## Limits"), ui.limitations("41"),
         mo.accordion({"Exercises": mo.md(r"""
     1. Repeat section 3 for Crohn's disease against nonIBD only, and for ulcerative colitis against nonIBD. Which difference is clearer?
     2. Replace Bray-Curtis by the Euclidean distance between centred log-ratios (the Aitchison distance). Do within-person and between-person distances separate more or less? Does the test change?
@@ -295,14 +295,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form40, view40 = panel.editor("P40")
-    view40
-    return (form40,)
+    form41, view41 = panel.editor("P41")
+    view41
+    return (form41,)
 
 
 @app.cell(hide_code=True)
-def _(form40, panel):
-    panel.result("P40", form40)
+def _(form41, panel):
+    panel.result("P41", form41)
 
 
 if __name__ == "__main__":

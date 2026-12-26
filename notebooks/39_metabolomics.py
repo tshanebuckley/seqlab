@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("38 · Metabolomics: small molecules, quality control and honest statistics", 80, [
+    ui.header("39 · Metabolomics: small molecules, quality control and honest statistics", 80, [
         "say why identifying a metabolite is harder than identifying a peptide",
         "go from an accurate mass to candidate formulas, and count how many remain",
         "recognise isotopes, adducts and fragments of one compound in real LC-MS data",
@@ -171,14 +171,14 @@ def _(mo):
 @app.cell
 def _(mo, pd):
     from seqlab import omics
-    from seqlab.projects import p38
+    from seqlab.projects import p39
 
     raw, meta = omics.load_mtbls79()
     is_qc = (meta.group == "QC").to_numpy(); batch = meta.batch.to_numpy()
     design = pd.crosstab(meta.batch, meta.group).rename(columns=dict(C="cow", S="sheep", QC="pooled QC"))
     mo.vstack([mo.md(f"{raw.shape[0]} measurements × {raw.shape[1]:,} features (named by m/z). {meta.animal[~is_qc].nunique()} animals, measured {int((~is_qc).sum() / meta.animal[~is_qc].nunique())} times each on average. {raw.isna().mean().mean():.0%} of values are missing."),
                mo.ui.table(design.reset_index(), selection=None, show_column_summaries=False, label="Measurements per batch")])
-    return batch, is_qc, meta, p38, raw
+    return batch, is_qc, meta, p39, raw
 
 
 @app.cell(hide_code=True)
@@ -206,11 +206,11 @@ def _(ui):
 
 
 @app.cell
-def _(batch, is_qc, mo, np, p38, pd, raw):
-    pqn_data = p38.pqn(raw, raw[is_qc].median())
-    corrected = p38.batch_correct(pqn_data, batch, is_qc)
+def _(batch, is_qc, mo, np, p39, pd, raw):
+    pqn_data = p39.pqn(raw, raw[is_qc].median())
+    corrected = p39.batch_correct(pqn_data, batch, is_qc)
     stages = {"Raw": raw, "After PQN": pqn_data, "After PQN and batch correction": corrected}
-    qc_rsd = pd.DataFrame({k: p38.rsd(v[is_qc]) for k, v in stages.items()})
+    qc_rsd = pd.DataFrame({k: p39.rsd(v[is_qc]) for k, v in stages.items()})
 
     def pca_scores(X):
         """Log, fill the gaps with feature medians, centre, and take two principal components."""
@@ -268,13 +268,13 @@ def _(mo):
 
 
 @app.cell
-def _(corrected, is_qc, meta, np, p38, pd, qc_rsd, rsd_limit, stats, ui):
+def _(corrected, is_qc, meta, np, p39, pd, qc_rsd, rsd_limit, stats, ui):
     keep = qc_rsd["After PQN and batch correction"] < rsd_limit.value
     clean = corrected.loc[~is_qc, keep.to_numpy()]; clean_meta = meta[~is_qc]
     logc = np.log2(clean)
     species_run = clean_meta.group.to_numpy()
     p_runs = stats.ttest_ind(logc[species_run == "C"], logc[species_run == "S"], nan_policy="omit").pvalue           # every measurement as a replicate
-    q_animals = p38.species_test(clean, clean_meta)                                                                  # animal means, 10 against 10
+    q_animals = p39.species_test(clean, clean_meta)                                                                  # animal means, 10 against 10
     q_runs = pd.Series(ui.bh(np.asarray(p_runs)), index=clean.columns)
     animal_mean = logc.groupby(clean_meta.animal.to_numpy()).mean()
     diff = animal_mean[animal_mean.index.str.startswith("S")].mean() - animal_mean[animal_mean.index.str.startswith("C")].mean()
@@ -331,7 +331,7 @@ def _(mo, ui):
         ui.quiz("A feature's M+1 peak is 13% of its monoisotopic peak. About how many carbons does it have?", ["6", "24", "20", "40"], 1, "0.13 × 0.9893 / 0.0107 ≈ 12."),
         ui.quiz("After batch correction the QC samples cluster tightly. What does that show?", ["The batch effect is gone from all samples", "Little by itself: the correction used the QC samples; check samples that were not used", "The species differ", "The data are normalised"], 1, "A method always looks good on the data it was fitted to."),
         ui.quiz("Five mice per group, each measured in triplicate. For a t-test between groups, n per group is", ["15", "5", "3", "30"], 1, "The mouse is the unit. Triplicates reduce measurement noise in each mouse's value."),
-        mo.md("## Limits"), ui.limitations("38"),
+        mo.md("## Limits"), ui.limitations("39"),
         mo.accordion({"Exercises": mo.md(r"""
     1. Add sulphur (31.972071) and phosphorus (30.973762) to `formulas`, allowing up to two of each. How many candidates does glucose's mass have now at 5 ppm?
     2. In section 2, choose the feature 445.31. Does it share a peak with 427.30 (a water apart)? What does the retention time say?
@@ -351,14 +351,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form38, view38 = panel.editor("P38")
-    view38
-    return (form38,)
+    form39, view39 = panel.editor("P39")
+    view39
+    return (form39,)
 
 
 @app.cell(hide_code=True)
-def _(form38, panel):
-    panel.result("P38", form38)
+def _(form39, panel):
+    panel.result("P39", form39)
 
 
 if __name__ == "__main__":

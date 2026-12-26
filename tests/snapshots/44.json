@@ -1,392 +1,360 @@
 {
-"X_clinical": [
+"R_k": [
 "array",
 [
-198,
-4
+2673,
+2673
 ],
-792,
-1.979166667,
-1.793938394
+7144929,
+0.1416343871,
+0.1860461184
 ],
-"Z": [
+"R_raw": [
 "array",
 [
-198,
-76
+2673,
+2673
 ],
-15048,
-0.7695684591,
-0.9974715509
+7144929,
+0.1659239976,
+0.2192357445
 ],
-"best_calls": [
-"number",
-38.0
-],
-"beta_clinical": [
+"adjacency": [
 "array",
 [
-4
+2673,
+2673
 ],
-4,
-0.3189023563,
-0.377028941
+7144929,
+0.0007665235556,
+0.008658030249
 ],
-"beta_free": [
+"auroc_direct": [
+"number",
+0.7686403691
+],
+"auroc_overlap": [
+"number",
+0.8008099227
+],
+"both_known": [
 "array",
 [
-76
+3571128
 ],
-76,
-1.134011582,
-1.398735012
+3571128,
+0.01141236046,
+0.1062173173
 ],
-"beta_ridge": [
+"connectivity": [
 "array",
 [
-76
+2673
 ],
-76,
-0.08913906359,
-0.1115149101
+2673,
+2.048917464,
+3.551940588
 ],
-"c_both": [
-"number",
-0.6985986618
-],
-"c_clin_cv": [
-"number",
-0.6160207045
-],
-"c_clinical": [
-"number",
-0.6516853933
-],
-"c_free": [
-"number",
-0.9380128772
-],
-"c_genes": [
-"number",
-0.6781466986
-],
-"c_inside": [
-"number",
-0.8875142028
-],
-"chi_split": [
-"number",
-6.703096553
-],
-"clinical": [
+"eigen_r": [
 "table",
 [
-198,
-6
+8,
+8
 ],
-12029.51944,
+24.76596596,
 [
-"years",
-"event",
-"age",
-"size",
-"grade3",
-"er_positive"
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
 ]
 ],
-"cox_table": [
+"expr": [
+"array",
+[
+2673,
+445
+],
+1189485,
+0.7902172397,
+0.9838651302
+],
+"half_a": [
+"array",
+[
+222
+],
+222,
+204.8648649,
+124.0257883
+],
+"half_b": [
+"array",
+[
+223
+],
+223,
+239.058296,
+130.5116912
+],
+"hubs": [
 "table",
 [
-4,
-5
+10,
+3
 ],
-13.88989216,
+238.881229,
 [
-"variable",
-"hazard_ratio",
-"low",
-"high",
-"p"
+"gene",
+"group",
+"connectivity"
 ]
-],
-"cuts": [
-"array",
-[
-25
-],
-25,
-6.25464693,
-0.3612969153
-],
-"dull": [
-"array",
-[
-198
-],
-198,
-6.136296174,
-0.9350515449
-],
-"dull_index": [
-"number",
-33.0
-],
-"event": [
-"array",
-[
-198
-],
-198,
-0.2575757576,
-0.4372990815
-],
-"events_early": [
-"number",
-35.0
-],
-"events_late": [
-"number",
-16.0
-],
-"expression": [
-"table",
-[
-198,
-76
-],
-127858.5463,
-[
-"219340_s_at",
-"217771_at",
-"202418_at",
-"206295_at",
-"201091_s_at",
-"204015_s_at",
-"200726_at",
-"200965_s_at",
-"210314_x_at",
-"221882_s_at",
-"217767_at",
-"219588_s_at"
-]
-],
-"gene_p": [
-"array",
-[
-76
-],
-76,
-0.3114915716,
-0.2492030358
-],
-"grade_alone": [
-"number",
-1.394407719
-],
-"in_group": [
-"array",
-[
-198
-],
-198,
-0.6767676768,
-0.4677105819
 ],
 "ladder": [
 "table",
 [
-4,
-3
+6,
+4
 ],
-1117.111148,
+51.17345079,
 [
-"penalty",
-"fitted_and_tested_on_the_same_patients",
-"cross_validated"
+"removed",
+"overall",
+"among_known",
+"repeatability"
 ]
 ],
-"median_calls": [
+"machinery_between": [
 "number",
-12.0
+0.3911053707
 ],
-"n_fdr": [
-"number",
-0.0
-],
-"n_nominal": [
-"number",
-13.0
-],
-"null_best": [
-"array",
-[
-200
-],
-200,
-0.1387045558,
-0.1190315081
-],
-"p_split": [
-"number",
-0.009624561808
-],
-"periods": [
+"means_k": [
 "table",
 [
-3,
-7
+8,
+8
 ],
-31.3455746,
+8.302418103,
 [
-"early",
-"early_low",
-"early_high",
-"late",
-"late_low",
-"late_high",
-"z"
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
 ]
 ],
-"scan": [
+"means_raw": [
+"table",
+[
+8,
+8
+],
+13.62446584,
+[
+"Cytosolic ribosome",
+"Histones",
+"Interferon response",
+"MCM helicase",
+"MHC class II",
+"Mitochondrial ribosome",
+"Proteasome",
+"Respiratory complex I"
+]
+],
+"module": [
+"array",
+[
+2673
+],
+2673,
+11.41863075,
+4.330118474
+],
+"module_sizes": [
 "array",
 [
 25
 ],
 25,
-0.4989177633,
-0.2799047675
+106.92,
+168.1518171
 ],
-"se_clinical": [
+"n_genes": [
+"number",
+2673.0
+],
+"n_samples": [
+"number",
+445.0
+],
+"off_raw": [
 "array",
 [
-4
+56
 ],
-4,
-0.2633487787,
-0.08079075323
+56,
+0.1671320539,
+0.1847391639
 ],
-"signature_risk": [
+"overlap": [
 "array",
 [
-198
+2673,
+2673
 ],
-198,
-0.787239255,
-1.0
+7144929,
+0.001815248057,
+0.02125665614
 ],
-"text: 1. The Kaplan-Meier curve The idea is to": [
+"placement": [
+"table",
+[
+8,
+7
+],
+279.0,
+[
+"6",
+"7",
+"12",
+"13",
+"14",
+"17",
+"19"
+]
+],
+"r_raw": [
+"array",
+[
+3571128
+],
+3571128,
+0.1656118434,
+0.2184389343
+],
+"r_shuffled": [
+"array",
+[
+179700
+],
+179700,
+0.03788882049,
+0.04748793881
+],
+"same_family": [
+"array",
+[
+3571128
+],
+3571128,
+0.002081415172,
+0.04557502477
+],
+"shared_home": [
+"number",
+3.0
+],
+"stability": [
+"number",
+0.1646158852
+],
+"text: 1. A yardstick To judge a network, take ": [
 "numbers in text",
 [
 "1.",
-"10",
-"1,",
-"2",
-"1,"
+"0.5",
+"1"
 ]
 ],
-"text: 198 patients, 51 metastases. The other 1": [
+"text: 2,673 genes × 445 samples , of which 286": [
 "numbers in text",
 [
-"198",
-"51",
-"147",
-"13.5",
-"26%",
-"0.3",
-"24.9",
-"5.2"
+"2,673",
+"445",
+"286",
+"445",
+"1",
+"444",
+"0.047",
+"4.6",
+"16%",
+"0.3"
 ]
 ],
-"text: 2. Cox regression The log-rank test hand": [
+"text: 2. Broad components: remove them or not?": [
 "numbers in text",
 [
 "2."
 ]
 ],
-"text: 3. The best cut-off is a trap Papers oft": [
+"text: 3. From correlations to a network A hard": [
 "numbers in text",
 [
-"3."
+"3.",
+"0.5",
+"0.51",
+"0.95"
 ]
 ],
-"text: 4. Seventy-six genes, fifty-one events N": [
+"text: 4. Modules Cluster the genes on their co": [
 "numbers in text",
 [
 "4.",
-"76"
+"25"
 ]
 ],
-"text: 5. Is the effect constant over time? Cox": [
+"text: 5. What a module does and does not show ": [
 "numbers in text",
 [
 "5.",
-"1",
-"15."
+"1"
 ]
 ],
-"text: As a continuous variable this gene has p": [
+"text: Every group is co-expressed: the mean co": [
 "numbers in text",
 [
-"0.51",
-"0.74",
-"25",
-"0.020",
-"0.05",
-"29%",
-"200",
-"5%",
-"76",
-"12",
-"38"
-]
-],
-"text: In the first five years a receptor-posit": [
-"numbers in text",
-[
+"0.43",
+"0.68",
+"0.01",
+"0.94",
 "0.39",
-"0.84",
-"1.",
-"3",
-"2.62",
-"0.23",
-"2.01",
-"1.12",
-"1,",
-"16",
-"1.01",
-"2"
+"0.80"
 ]
 ],
-"text: Most clinical questions asked of omics d": [
+"text: Genes that work together tend to be swit": [
 "numbers in text",
 [
-"198",
-"25",
-"2007",
-"76"
+"445",
+"15%"
 ]
 ],
-"text: The estimate of being metastasis-free is": [
-"numbers in text",
-[
-"82%",
-"5",
-"79%",
-"10",
-"68%",
-"84%",
-"10",
-"6.70",
-"0.010"
-]
-],
-"years": [
+"together": [
 "array",
 [
-198
+8
 ],
-198,
-10.8263608,
-5.34277779
+8,
+0.7346045138,
+0.2941769074
+],
+"top_share": [
+"number",
+0.5349892749
+],
+"variance_share": [
+"array",
+[
+445
+],
+445,
+0.002247191011,
+0.0102196087
 ]
 }

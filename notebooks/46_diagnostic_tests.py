@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("45 · Is this test any good? Evaluating biomarkers and risk models", 55, [
+    ui.header("46 · Is this test any good? Evaluating biomarkers and risk models", 55, [
         "turn a marker and a threshold into sensitivity and specificity, and read a ROC curve",
         "put honest uncertainty on an AUC and on a difference between two markers",
         "see why a threshold chosen on the data looks better than it is",
@@ -44,10 +44,10 @@ def _(mo):
 
 @app.cell
 def _():
-    from seqlab.projects import p45
+    from seqlab.projects import p46
 
-    asah = p45.load_asah(); poor = asah.poor.to_numpy(); s100b = asah.s100b.to_numpy(); ndka = asah.ndka.to_numpy(); wfns = asah.wfns.to_numpy(float)
-    return asah, ndka, p45, poor, s100b, wfns
+    asah = p46.load_asah(); poor = asah.poor.to_numpy(); s100b = asah.s100b.to_numpy(); ndka = asah.ndka.to_numpy(); wfns = asah.wfns.to_numpy(float)
+    return asah, ndka, p46, poor, s100b, wfns
 
 
 @app.cell(hide_code=True)
@@ -72,9 +72,9 @@ def _(mo):
 
 
 @app.cell
-def _(ndka, p45, pd, poor, s100b, threshold_ui, wfns):
-    sens, spec = p45.sens_spec(s100b, poor, threshold_ui.value); positive = s100b >= threshold_ui.value; table22 = pd.DataFrame([[int((positive & (poor == 1)).sum()), int((positive & (poor == 0)).sum())], [int((~positive & (poor == 1)).sum()), int((~positive & (poor == 0)).sum())]], index=["Test positive", "Test negative"], columns=["Poor outcome", "Good outcome"])
-    fpr_s, tpr_s, auc_s = p45.roc(s100b, poor); fpr_n, tpr_n, auc_n = p45.roc(ndka, poor); fpr_w, tpr_w, auc_w = p45.roc(wfns, poor)
+def _(ndka, p46, pd, poor, s100b, threshold_ui, wfns):
+    sens, spec = p46.sens_spec(s100b, poor, threshold_ui.value); positive = s100b >= threshold_ui.value; table22 = pd.DataFrame([[int((positive & (poor == 1)).sum()), int((positive & (poor == 0)).sum())], [int((~positive & (poor == 1)).sum()), int((~positive & (poor == 0)).sum())]], index=["Test positive", "Test negative"], columns=["Poor outcome", "Good outcome"])
+    fpr_s, tpr_s, auc_s = p46.roc(s100b, poor); fpr_n, tpr_n, auc_n = p46.roc(ndka, poor); fpr_w, tpr_w, auc_w = p46.roc(wfns, poor)
     return (
         auc_n,
         auc_s,
@@ -118,7 +118,7 @@ def _(
     _ax[1].plot(fpr_s, tpr_s, color=C["blue"], label=f"S100B (AUC {auc_s:.2f})"); _ax[1].plot(fpr_n, tpr_n, color=C["grey"], label=f"NDKA (AUC {auc_n:.2f})"); _ax[1].plot(fpr_w, tpr_w, color=C["orange"], label=f"Clinical grade (AUC {auc_w:.2f})"); _ax[1].plot([0, 1], [0, 1], color="k", lw=0.5, ls=":")
     _ax[1].plot(1 - spec, sens, "o", color="k", ms=7); _ax[1].set(xlabel="1 − specificity (false-positive rate)", ylabel="Sensitivity", title="ROC curves: every threshold at once"); _ax[1].legend(fontsize=8, loc="lower right")
     mo.vstack([_fig, mo.hstack([mo.ui.table(table22.reset_index(names=""), selection=None), mo.md(f"At a threshold of **{threshold_ui.value:.2f}**: sensitivity **{sens:.0%}**, specificity **{spec:.0%}** (the black dot). "
-        f"The **ROC curve** traces that dot over all thresholds, and the area under it (AUC) summarises the marker without choosing one. The AUC has a direct meaning: the probability that a randomly chosen patient with a poor outcome has a higher value than a randomly chosen patient with a good one. It is the rank statistic of notebook 43. "
+        f"The **ROC curve** traces that dot over all thresholds, and the area under it (AUC) summarises the marker without choosing one. The AUC has a direct meaning: the probability that a randomly chosen patient with a poor outcome has a higher value than a randomly chosen patient with a good one. It is the rank statistic of notebook 44. "
         f"S100B reaches {auc_s:.2f}, NDKA {auc_n:.2f}, and the bedside clinical grade, which costs nothing, {auc_w:.2f}.")], widths=[1, 2])])
 
 
@@ -158,14 +158,14 @@ def _(mo):
     mo.md(r"""
     ## 3. The 'optimal' threshold
 
-    A paper usually reports a threshold, often the one that maximises sensitivity + specificity − 1 (Youden's index). Chosen on the same patients it is reported on, it is the best of many tries, like the cut-off of notebook 44. To measure the optimism: choose the threshold in a bootstrap sample, then apply it to the patients left out of that sample.
+    A paper usually reports a threshold, often the one that maximises sensitivity + specificity − 1 (Youden's index). Chosen on the same patients it is reported on, it is the best of many tries, like the cut-off of notebook 45. To measure the optimism: choose the threshold in a bootstrap sample, then apply it to the patients left out of that sample.
     """)
 
 
 @app.cell
-def _(np, p45, pd, poor, s100b):
-    def youden(marker, outcome, t): a, b = p45.sens_spec(marker, outcome, t); return a + b - 1
-    candidates = np.unique(s100b); index_all = np.array([youden(s100b, poor, t) for t in candidates]); best_threshold = candidates[index_all.argmax()]; best_sens, best_spec = p45.sens_spec(s100b, poor, best_threshold)
+def _(np, p46, pd, poor, s100b):
+    def youden(marker, outcome, t): a, b = p46.sens_spec(marker, outcome, t); return a + b - 1
+    candidates = np.unique(s100b); index_all = np.array([youden(s100b, poor, t) for t in candidates]); best_threshold = candidates[index_all.argmax()]; best_sens, best_spec = p46.sens_spec(s100b, poor, best_threshold)
     _r = np.random.default_rng(1); optimism = []
     for _ in range(500):
         _i = _r.integers(0, len(poor), len(poor)); _out = np.setdiff1d(np.arange(len(poor)), _i)
@@ -209,8 +209,8 @@ def _(mo, poor):
 
 
 @app.cell
-def _(best_sens, best_spec, np, p45, poor, prevalence_ui):
-    ppv, npv = p45.predictive_values(best_sens, best_spec, prevalence_ui.value); prevalence_grid = np.linspace(0.005, 0.6, 120); curve_ppv = np.array([p45.predictive_values(best_sens, best_spec, q) for q in prevalence_grid]); ppv_rare = p45.predictive_values(best_sens, best_spec, 0.02)[0]; ppv_study = p45.predictive_values(best_sens, best_spec, poor.mean())[0]
+def _(best_sens, best_spec, np, p46, poor, prevalence_ui):
+    ppv, npv = p46.predictive_values(best_sens, best_spec, prevalence_ui.value); prevalence_grid = np.linspace(0.005, 0.6, 120); curve_ppv = np.array([p46.predictive_values(best_sens, best_spec, q) for q in prevalence_grid]); ppv_rare = p46.predictive_values(best_sens, best_spec, 0.02)[0]; ppv_study = p46.predictive_values(best_sens, best_spec, poor.mean())[0]
     return curve_ppv, npv, ppv, ppv_rare, ppv_study, prevalence_grid
 
 
@@ -249,12 +249,12 @@ def _(mo):
 
 
 @app.cell
-def _(auc, np, p45, pd):
-    develop, validate = p45.load_pima(); y_dev = develop.diabetes.to_numpy(); y_val = validate.diabetes.to_numpy(); beta = p45.logistic(develop[p45.PIMA], y_dev); p_dev = p45.predict(beta, develop[p45.PIMA]); p_val = p45.predict(beta, validate[p45.PIMA])
-    def slope_intercept(p, y): b = p45.logistic(np.log(p / (1 - p))[:, None], y); return b[1], b[0]
-    cal_pred, cal_obs = p45.calibration(p_val, y_val, 10); cal_slope, cal_intercept = slope_intercept(p_val, y_val); brier = np.mean((p_val - y_val) ** 2); brier_null = np.mean((y_val.mean() - y_val) ** 2); glucose_auc = auc(validate.glu.to_numpy(float), y_val)
-    _r = np.random.default_rng(0); noise_dev = np.c_[develop[p45.PIMA].to_numpy(float), _r.normal(0, 1, (len(develop), 25))]; noise_val = np.c_[validate[p45.PIMA].to_numpy(float), _r.normal(0, 1, (len(validate), 25))]
-    beta_big = p45.logistic(noise_dev, y_dev); p_big_dev = p45.predict(beta_big, noise_dev); p_big = p45.predict(beta_big, noise_val); big_pred, big_obs = p45.calibration(p_big, y_val, 10); big_slope, big_intercept = slope_intercept(np.clip(p_big, 1e-6, 1 - 1e-6), y_val)
+def _(auc, np, p46, pd):
+    develop, validate = p46.load_pima(); y_dev = develop.diabetes.to_numpy(); y_val = validate.diabetes.to_numpy(); beta = p46.logistic(develop[p46.PIMA], y_dev); p_dev = p46.predict(beta, develop[p46.PIMA]); p_val = p46.predict(beta, validate[p46.PIMA])
+    def slope_intercept(p, y): b = p46.logistic(np.log(p / (1 - p))[:, None], y); return b[1], b[0]
+    cal_pred, cal_obs = p46.calibration(p_val, y_val, 10); cal_slope, cal_intercept = slope_intercept(p_val, y_val); brier = np.mean((p_val - y_val) ** 2); brier_null = np.mean((y_val.mean() - y_val) ** 2); glucose_auc = auc(validate.glu.to_numpy(float), y_val)
+    _r = np.random.default_rng(0); noise_dev = np.c_[develop[p46.PIMA].to_numpy(float), _r.normal(0, 1, (len(develop), 25))]; noise_val = np.c_[validate[p46.PIMA].to_numpy(float), _r.normal(0, 1, (len(validate), 25))]
+    beta_big = p46.logistic(noise_dev, y_dev); p_big_dev = p46.predict(beta_big, noise_dev); p_big = p46.predict(beta_big, noise_val); big_pred, big_obs = p46.calibration(p_big, y_val, 10); big_slope, big_intercept = slope_intercept(np.clip(p_big, 1e-6, 1 - 1e-6), y_val)
     models = pd.DataFrame({"Seven measurements": dict(auc_development=auc(p_dev, y_dev), auc_validation=auc(p_val, y_val), calibration_slope=cal_slope, brier=brier), "Seven measurements + 25 columns of noise": dict(auc_development=auc(p_big_dev, y_dev), auc_validation=auc(p_big, y_val), calibration_slope=big_slope, brier=np.mean((p_big - y_val) ** 2))}).T
     return (
         big_obs,
@@ -297,7 +297,7 @@ def _(
         mo.md(f"**The seven-measurement model holds up.** Its AUC is {models.auc_development.iloc[0]:.2f} in the women it was fitted on and {models.auc_validation.iloc[0]:.2f} in the new ones (glucose alone: {glucose_auc:.2f}). The calibration points lie near the diagonal, "
               f"and the **calibration slope**, which is 1 for a perfectly calibrated model, is {cal_slope:.2f}. Its Brier score (mean squared error of the probabilities) is {brier:.3f}, against {brier_null:.3f} for giving everyone the average risk. A simple model, enough events and a similar population: this is what success looks like.\n\n"
               f"**Now the same model with 25 columns of random numbers added** (the extra columns are invented; everything else is the real data). In development it looks better: AUC {models.auc_development.iloc[1]:.2f}. In validation it is worse on both counts: AUC {models.auc_validation.iloc[1]:.2f}, and a calibration slope of **{big_slope:.2f}**. "
-              "A slope below 1 is the signature of overfitting: predictions are too extreme, so people told 90% have the outcome far less often, and people told 5% more often. With omics data, where candidate predictors outnumber patients, this is the default outcome unless something is done about it (penalties, as in notebook 44, and validation in patients the model never saw).")])], widths=[1, 1.5])
+              "A slope below 1 is the signature of overfitting: predictions are too extreme, so people told 90% have the outcome far less often, and people told 5% more often. With omics data, where candidate predictors outnumber patients, this is the default outcome unless something is done about it (penalties, as in notebook 45, and validation in patients the model never saw).")])], widths=[1, 1.5])
 
 
 @app.cell(hide_code=True)
@@ -310,8 +310,8 @@ def _(mo):
 
 
 @app.cell
-def _(mo, np, p45, p_val, y_dev, y_val):
-    target = 0.08; old = y_dev.mean(); weight = np.where(y_val == 1, target / y_val.mean(), (1 - target) / (1 - y_val.mean())); p_shifted = p45.shift_prevalence(p_val, old, target)
+def _(mo, np, p46, p_val, y_dev, y_val):
+    target = 0.08; old = y_dev.mean(); weight = np.where(y_val == 1, target / y_val.mean(), (1 - target) / (1 - y_val.mean())); p_shifted = p46.shift_prevalence(p_val, old, target)
     mean_before, mean_after = np.average(p_val, weights=weight), np.average(p_shifted, weights=weight)
     pt_ui = mo.ui.slider(0.05, 0.6, 0.05, value=0.2, label="Treat when the predicted probability is at least", show_value=True)
     pt_ui
@@ -319,8 +319,8 @@ def _(mo, np, p45, p_val, y_dev, y_val):
 
 
 @app.cell
-def _(develop, np, p45, p_val, pt_ui, validate, y_dev, y_val):
-    pt_grid = np.arange(0.05, 0.65, 0.05); nb_model = np.array([p45.net_benefit(p_val, y_val, t) for t in pt_grid]); nb_all = np.array([p45.net_benefit(np.ones(len(y_val)), y_val, t) for t in pt_grid]); _bg = p45.logistic(develop[["glu"]], y_dev); nb_glucose = np.array([p45.net_benefit(p45.predict(_bg, validate[["glu"]]), y_val, t) for t in pt_grid])
+def _(develop, np, p46, p_val, pt_ui, validate, y_dev, y_val):
+    pt_grid = np.arange(0.05, 0.65, 0.05); nb_model = np.array([p46.net_benefit(p_val, y_val, t) for t in pt_grid]); nb_all = np.array([p46.net_benefit(np.ones(len(y_val)), y_val, t) for t in pt_grid]); _bg = p46.logistic(develop[["glu"]], y_dev); nb_glucose = np.array([p46.net_benefit(p46.predict(_bg, validate[["glu"]]), y_val, t) for t in pt_grid])
     k = int(np.argmin(np.abs(pt_grid - pt_ui.value))); treated = p_val >= pt_ui.value
     return k, nb_all, nb_glucose, nb_model, pt_grid, treated
 
@@ -368,7 +368,7 @@ def _(mo, ui):
         ui.quiz("Why can a model with a high AUC still be worse than treating everyone?",
                 ["It cannot", "If missing a case is far costlier than an unnecessary treatment, the threshold is low and nearly everyone should be treated anyway", "Because AUC ignores sample size", "Because of overfitting only"], 1,
                 "Net benefit weighs errors by their consequences. At low thresholds a model adds little over treating all."),
-        mo.md("## Limits"), ui.limitations("45"),
+        mo.md("## Limits"), ui.limitations("46"),
         mo.accordion({"Exercises": mo.md("""
     1. Combine S100B and the clinical grade in a logistic model. Does the AUC exceed that of the grade alone? Put a bootstrap interval on the gain, refitting the model in every resample.
     2. Compute sensitivity at a fixed specificity of 90% for S100B, with a bootstrap interval. Is this easier or harder to estimate than the AUC?
@@ -388,14 +388,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form45, view45 = panel.editor("P45")
-    view45
-    return (form45,)
+    form46, view46 = panel.editor("P46")
+    view46
+    return (form46,)
 
 
 @app.cell(hide_code=True)
-def _(form45, panel):
-    panel.result("P45", form45)
+def _(form46, panel):
+    panel.result("P46", form46)
 
 
 if __name__ == "__main__":

@@ -1,284 +1,368 @@
 {
-"active": [
-"array",
-[
-14714
-],
-14714,
-0.002038874541,
-0.04510784335
-],
-"actives_index": [
-"array",
-[
-30
-],
-30,
-7298.166667,
-3309.229891
-],
 "bits": [
 "array",
 [
-14714,
+1128,
 2048
 ],
-30134272,
-0.02083597706,
-0.1428350066
+2310144,
+0.01049501676,
+0.1019061891
 ],
-"comparison": [
+"by_similarity": [
 "table",
 [
 6,
-7
+3
 ],
-74641.34119,
+635636.859,
 [
-"assay",
-"molecules",
-"actives",
-"hit_rate",
-"similarity_ef",
-"model_ef",
-"model_auc"
+"similarity",
+"pairs",
+"median_difference"
 ]
 ],
-"cost_per_test": [
-"number",
-20.0
-],
-"discoveries": [
+"cliff_table": [
 "table",
 [
-9,
-6
-],
-3009.0,
-[
-"ranking",
-"fraction",
-"molecules_tested",
-"actives_found",
-"scaffolds_found",
-"of_scaffolds"
-]
-],
-"found_model": [
-"number",
-21.0
-],
-"found_random": [
-"number",
-0.8498198382
-],
-"found_sim": [
-"number",
-10.0
-],
-"k": [
-"number",
-500.0
-],
-"measures": [
-"table",
-[
-2,
+5,
 5
 ],
-48.81739407,
+63.55,
 [
-"ranking",
-"auc",
-"ef_1",
-"ef_5",
-"bedroc"
+"first",
+"log_s_first",
+"second",
+"log_s_second",
+"similarity"
 ]
 ],
-"model_score": [
-"array",
-[
-14714
-],
-14714,
-0.002121788773,
-0.01343360302
-],
-"n_active": [
-"number",
-30.0
-],
-"n_molecules": [
-"number",
-14714.0
-],
-"n_scaffolds": [
-"number",
-24.0
-],
-"query": [
+"coefficients": [
 "array",
 [
 5
 ],
 5,
-7481.2,
-1548.455024
+0.2863468347,
+0.3552141847
 ],
-"random_curve": [
-"array",
-[
-14710
-],
-14710,
-12.5,
-7.217368992
-],
-"random_score": [
-"array",
-[
-14709
-],
-14709,
-0.4983338734,
-0.2895368194
-],
-"rest": [
-"array",
-[
-14709
-],
-14709,
-7356.457611,
-4248.191242
-],
-"runs": [
+"domain": [
 "table",
 [
-20,
+8,
 5
 ],
-3290.850978,
+469.8252617,
 [
-"ef_01",
-"ef_1",
-"ef_5",
-"bedroc",
-"scaffolds"
+"split",
+"nearest training similarity",
+"molecules",
+"forest, fingerprints",
+"forest, 7 descriptors"
 ]
 ],
-"sim_curve": [
+"edges": [
 "array",
 [
-14710
+7
 ],
-14710,
-21.49789259,
-4.443171149
+7,
+0.4428714286,
+0.3458435431
 ],
-"sim_score": [
+"esol": [
+"table",
+[
+1128,
+3
+],
+3518.195,
+[
+"name",
+"smiles",
+"logS"
+]
+],
+"features": [
+"table",
+[
+1128,
+7
+],
+278319.6866,
+[
+"logp",
+"mw",
+"rotatable",
+"aromatic_share",
+"donors",
+"acceptors",
+"tpsa"
+]
+],
+"fitted": [
 "array",
 [
-14709
+1128
 ],
-14709,
-0.1894034955,
-0.05531701992
+1128,
+3.096922294,
+1.836391795
 ],
-"text: 1. Ranking by similarity to what is know": [
-"numbers in text",
+"log_s": [
+"array",
 [
-"1.",
-"47"
+1128
+],
+1128,
+3.118967199,
+2.09551173
+],
+"n_cliffs": [
+"number",
+62.0
+],
+"n_similar": [
+"number",
+224.0
+],
+"neighbours": [
+"table",
+[
+6,
+4
+],
+11.5432068,
+[
+"name",
+"smiles",
+"similarity",
+"logS"
 ]
 ],
-"text: 2. Measures that look at the top The AUC": [
-"numbers in text",
+"pair_difference": [
+"array",
 [
-"2.",
-"45"
+635628
+],
+635628,
+2.348900028,
+1.80908821
+],
+"pair_i": [
+"array",
+[
+635628
+],
+635628,
+375.3333333,
+265.7540634
+],
+"pair_j": [
+"array",
+[
+635628
+],
+635628,
+751.6666667,
+265.7540634
+],
+"pair_similarity": [
+"array",
+[
+635628
+],
+635628,
+0.07865940615,
+0.07533219754
+],
+"query": [
+"text",
+"Cn1cnc2c1c(=O)n(C)c(=O)n2C"
+],
+"query_bits": [
+"array",
+[
+1,
+2048
+],
+2048,
+0.01220703125,
+0.1098090144
+],
+"query_environments": [
+"table",
+[
+25,
+5
+],
+25238.0,
+[
+"bit",
+"radius",
+"centre",
+"times",
+"fragment"
 ]
 ],
-"text: 3. Using the inactives A similarity sear": [
+"query_features": [
+"array",
+[
+7
+],
+7,
+37.24087959,
+67.59969961
+],
+"query_nearest": [
+"number",
+1.0
+],
+"query_ok": [
+"bool",
+true
+],
+"query_prediction": [
+"number",
+-0.5183987784
+],
+"query_similarity": [
+"array",
+[
+1128
+],
+1128,
+0.06779388334,
+0.04992326839
+],
+"query_violations": [
+"number",
+0.0
+],
+"r2_linear": [
+"number",
+0.7679810336
+],
+"r_logp": [
+"number",
+-0.8279178849
+],
+"results": [
+"table",
+[
+2,
+6
+],
+464.1775835,
+[
+"test molecules",
+"median similarity to nearest training molecule",
+"always the training mean",
+"linear, 4 descriptors",
+"forest, 7 descriptors",
+"forest, fingerprints"
+]
+],
+"scaffold_sizes": [
+"array",
+[
+269
+],
+269,
+4.19330855,
+24.75154968
+],
+"similarity": [
+"array",
+[
+1128,
+1128
+],
+1272384,
+0.07947619746,
+0.08013603965
+],
+"text: 1,128 molecules. Solubility runs from -1": [
+"numbers in text",
+[
+"1,128",
+"-11.6",
+"1.6",
+"-2.86"
+]
+],
+"text: 1. A molecule is a graph A SMILES string": [
+"numbers in text",
+[
+"1."
+]
+],
+"text: 3. Fingerprints and similarity Descripto": [
 "numbers in text",
 [
 "3."
 ]
 ],
-"text: 4. Counting discoveries, not compounds A": [
+"text: 4. Which model, and tested how? Three mo": [
 "numbers in text",
 [
 "4."
 ]
 ],
-"text: 5. How many to test? A ranking becomes a": [
+"text: 5. How far from the training set? A mode": [
 "numbers in text",
 [
 "5."
 ]
 ],
-"text: 6. What this does not cover Docking. Whe": [
+"text: One more limit sits in the data, not the": [
 "numbers in text",
 [
-"6.",
-"04"
+"0.6"
 ]
 ],
-"text: Enrichment is the share of actives in th": [
+"text: The omics notebooks measure what cells d": [
 "numbers in text",
 [
-"1%",
-"22",
-"1%",
-"0.1%",
-"124",
-"627",
-"7,354.",
-"20",
-"1%",
-"4",
-"32."
+"08",
+"2004",
+"1,128",
+"10"
 ]
 ],
-"text: MUV-846: 14,714 molecules, 30 active (0.": [
+"text: These numbers are descriptors : properti": [
 "numbers in text",
 [
-"846",
-"14,714",
-"30",
-"0.20%",
-"24",
-"490",
-"3",
-"4"
-]
-],
-"text: Notebook 47 predicted a property of a mo": [
-"numbers in text",
-[
-"47",
-"2009",
-"3%",
-"16%"
-]
-],
-"text: Testing 500 compounds from the top of th": [
-"numbers in text",
-[
-"500",
+"500,",
+"5,",
+"5",
 "10",
-"25",
-"21",
-"0.8",
-"20",
-"10,000",
-"10",
-"147,090",
-"47"
+"2."
 ]
 ],
-"total_actives": [
-"number",
-25.0
+"text: log S = 0.25 -0.75·logP -0.0065·weight +": [
+"numbers in text",
+[
+"0.25",
+"-0.75",
+"-0.0065",
+"0.003",
+"-0.42",
+"-0.83",
+"77%",
+"1.01",
+"10",
+"-0.52",
+"90%"
+]
+],
+"violations": [
+"array",
+[
+1128
+],
+1128,
+0.109929078,
+0.3552653517
 ]
 }

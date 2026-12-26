@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("46 · A randomised trial and its subgroups", 50, [
+    ui.header("47 · A randomised trial and its subgroups", 50, [
         "say what randomisation buys, and check it on the baseline table",
         "express a treatment effect on the absolute and the relative scale, with its uncertainty",
         "see why 'significant in women, not in men' is not evidence that the effect differs",
@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebook 44 separated *prognostic* markers (who will do badly) from *predictive* ones (who will benefit from a treatment). A predictive biomarker is a claim about a **subgroup of a randomised trial**: the treatment works in marker-positive patients and not in the others. Most such claims do not survive, and the reason can be seen in any trial.
+    Notebook 45 separated *prognostic* markers (who will do badly) from *predictive* ones (who will benefit from a treatment). A predictive biomarker is a claim about a **subgroup of a randomised trial**: the treatment works in marker-positive patients and not in the others. Most such claims do not survive, and the reason can be seen in any trial.
 
     The data are a real one (Elmunzer et al., 2012). ERCP is an endoscopic procedure on the bile and pancreatic ducts; its commonest serious complication is pancreatitis. 602 patients at raised risk were randomised to a single dose of rectal indomethacin, an anti-inflammatory drug, or placebo, immediately after the procedure. The outcome is pancreatitis: yes or no.
     """)
@@ -41,14 +41,14 @@ def _(mo):
 
 @app.cell
 def _(pd):
-    from seqlab.projects import p46
+    from seqlab.projects import p47
 
-    treated, pancreatitis, subgroups = p46.load_trial(); n_patients = len(treated); risk_control = pancreatitis[treated == 0].mean(); risk_treated = pancreatitis[treated == 1].mean()
+    treated, pancreatitis, subgroups = p47.load_trial(); n_patients = len(treated); risk_control = pancreatitis[treated == 0].mean(); risk_treated = pancreatitis[treated == 1].mean()
     counts = pd.DataFrame([[int(pancreatitis[treated == a].sum()), int((treated == a).sum()), pancreatitis[treated == a].mean()] for a in (0, 1)], index=["Placebo", "Indomethacin"], columns=["Pancreatitis", "Patients", "Risk"])
     return (
         counts,
         n_patients,
-        p46,
+        p47,
         pancreatitis,
         risk_control,
         risk_treated,
@@ -73,9 +73,9 @@ def _(mo):
 
 
 @app.cell
-def _(np, p46, pd, subgroups, treated):
-    balance = pd.DataFrame(dict(characteristic=subgroups.columns, placebo=[subgroups[c][treated == 0].mean() for c in subgroups], indomethacin=[subgroups[c][treated == 1].mean() for c in subgroups], standardised_difference=[p46.standardised_difference(treated, subgroups[c]) for c in subgroups]))
-    _r = np.random.default_rng(0); chance_balance = np.array([np.abs([p46.standardised_difference(_r.permutation(treated), subgroups[c]) for c in subgroups]).max() for _ in range(300)])
+def _(np, p47, pd, subgroups, treated):
+    balance = pd.DataFrame(dict(characteristic=subgroups.columns, placebo=[subgroups[c][treated == 0].mean() for c in subgroups], indomethacin=[subgroups[c][treated == 1].mean() for c in subgroups], standardised_difference=[p47.standardised_difference(treated, subgroups[c]) for c in subgroups]))
+    _r = np.random.default_rng(0); chance_balance = np.array([np.abs([p47.standardised_difference(_r.permutation(treated), subgroups[c]) for c in subgroups]).max() for _ in range(300)])
     return balance, chance_balance
 
 
@@ -108,9 +108,9 @@ def _(ui):
 
 
 @app.cell
-def _(np, p46, pancreatitis, stats, treated):
-    rd, rd_se = p46.risk_difference(treated, pancreatitis); rr, rr_low, rr_high = p46.relative_risk(treated, pancreatitis); p_overall = 2 * stats.norm.sf(abs(rd / rd_se))
-    _r = np.random.default_rng(1); shuffled = np.array([p46.risk_difference(_r.permutation(treated), pancreatitis)[0] for _ in range(5000)]); p_permutation = (1 + (np.abs(shuffled) >= abs(rd)).sum()) / 5001
+def _(np, p47, pancreatitis, stats, treated):
+    rd, rd_se = p47.risk_difference(treated, pancreatitis); rr, rr_low, rr_high = p47.relative_risk(treated, pancreatitis); p_overall = 2 * stats.norm.sf(abs(rd / rd_se))
+    _r = np.random.default_rng(1); shuffled = np.array([p47.risk_difference(_r.permutation(treated), pancreatitis)[0] for _ in range(5000)]); p_permutation = (1 + (np.abs(shuffled) >= abs(rd)).sum()) / 5001
     return p_overall, p_permutation, rd, rd_se, rr, rr_high, rr_low, shuffled
 
 
@@ -144,9 +144,9 @@ def _(mo):
 
 
 @app.cell
-def _(p46, pancreatitis, pd, stats, subgroups, treated):
+def _(p47, pancreatitis, pd, stats, subgroups, treated):
     def subgroup_row(name):
-        g = subgroups[name].to_numpy(); d1, s1 = p46.risk_difference(treated[g == 1], pancreatitis[g == 1]); d0, s0 = p46.risk_difference(treated[g == 0], pancreatitis[g == 0]); z, p = p46.interaction(treated, pancreatitis, g)
+        g = subgroups[name].to_numpy(); d1, s1 = p47.risk_difference(treated[g == 1], pancreatitis[g == 1]); d0, s0 = p47.risk_difference(treated[g == 0], pancreatitis[g == 0]); z, p = p47.interaction(treated, pancreatitis, g)
         return dict(characteristic=name, n_yes=int(g.sum()), effect_yes=d1, se_yes=s1, p_yes=2 * stats.norm.sf(abs(d1 / s1)), n_no=int((g == 0).sum()), effect_no=d0, se_no=s0, p_no=2 * stats.norm.sf(abs(d0 / s0)), p_interaction=p)
     forest = pd.DataFrame([subgroup_row(c) for c in subgroups]); discordant = forest[(forest.p_yes < 0.05) != (forest.p_no < 0.05)]; sex = forest[forest.characteristic == "Male"].iloc[0]
     return discordant, forest, sex
@@ -175,8 +175,8 @@ def _(mo):
 
 
 @app.cell
-def _(forest, p46):
-    forest_sorted = forest.sort_values("p_interaction").reset_index(drop=True); adjusted = p46.holm(forest_sorted.p_interaction.to_numpy()); n_interactions = int((forest.p_interaction < 0.05).sum())
+def _(forest, p47):
+    forest_sorted = forest.sort_values("p_interaction").reset_index(drop=True); adjusted = p47.holm(forest_sorted.p_interaction.to_numpy()); n_interactions = int((forest.p_interaction < 0.05).sum())
     return adjusted, forest_sorted, n_interactions
 
 
@@ -206,12 +206,12 @@ def _(mo):
 
 
 @app.cell
-def _(np, p46, pancreatitis, subgroups, treated):
+def _(np, p47, pancreatitis, subgroups, treated):
     _r = np.random.default_rng(2); G = subgroups.to_numpy(); null_runs = []
     for _ in range(400):
-        _t = _r.permutation(treated); _overall = abs(np.divide(*p46.risk_difference(_t, pancreatitis))) > 1.96; _benefit = _inter = False
+        _t = _r.permutation(treated); _overall = abs(np.divide(*p47.risk_difference(_t, pancreatitis))) > 1.96; _benefit = _inter = False
         for _j in range(G.shape[1]):
-            _g = G[:, _j]; _d1, _s1 = p46.risk_difference(_t[_g == 1], pancreatitis[_g == 1]); _d0, _s0 = p46.risk_difference(_t[_g == 0], pancreatitis[_g == 0])
+            _g = G[:, _j]; _d1, _s1 = p47.risk_difference(_t[_g == 1], pancreatitis[_g == 1]); _d0, _s0 = p47.risk_difference(_t[_g == 0], pancreatitis[_g == 0])
             _benefit |= (_d1 / _s1 < -1.96) or (_d0 / _s0 < -1.96); _inter |= abs((_d1 - _d0) / np.hypot(_s1, _s0)) > 1.96
         null_runs.append((_overall, _benefit, _inter))
     null_runs = np.array(null_runs); expected_any = 1 - 0.95 ** G.shape[1]
@@ -238,10 +238,10 @@ def _(mo):
 
 
 @app.cell
-def _(data, p46, pancreatitis, pd, rr, treated):
+def _(data, p47, pancreatitis, pd, rr, treated):
     _d = pd.read_csv(data.fetch("indo_rct")); score = _d.risk.to_numpy(); strata = []
     for _lo, _hi, _name in ((0, 2, "Risk score below 2"), (2, 3, "Risk score 2 to 2.5"), (3, 99, "Risk score 3 or more")):
-        _m = (score >= _lo) & (score < _hi); _rd, _se = p46.risk_difference(treated[_m], pancreatitis[_m]); _rr = p46.relative_risk(treated[_m], pancreatitis[_m])
+        _m = (score >= _lo) & (score < _hi); _rd, _se = p47.risk_difference(treated[_m], pancreatitis[_m]); _rr = p47.relative_risk(treated[_m], pancreatitis[_m])
         strata.append(dict(stratum=_name, patients=int(_m.sum()), risk_on_placebo=pancreatitis[_m & (treated == 0)].mean(), risk_difference=_rd, relative_risk=_rr[0], rr_low=_rr[1], rr_high=_rr[2], needed_to_treat=1 / abs(_rd), expected_if_constant=pancreatitis[_m & (treated == 0)].mean() * (rr - 1)))
     strata = pd.DataFrame(strata)
     return (strata,)
@@ -263,9 +263,9 @@ def _(mo):
 
     A claim that a gene signature or a mutation predicts benefit from a drug is an interaction claim, and needs what section 4 needs: both marker groups randomised to both treatments, and a test of the difference in effect. Three common shortcuts fail for the reasons above.
 
-    - **Treated patients only.** If marker-positive patients on the drug do better than marker-negative patients on the drug, the marker may simply be prognostic (notebook 44). Without the untreated arm there is no way to tell.
+    - **Treated patients only.** If marker-positive patients on the drug do better than marker-negative patients on the drug, the marker may simply be prognostic (notebook 45). Without the untreated arm there is no way to tell.
     - **Significant in marker-positive, not in marker-negative.** Section 3.
-    - **A marker chosen after looking.** With thousands of genes there is always one that splits the trial 'significantly' (sections 5 here and 3 of notebook 44).
+    - **A marker chosen after looking.** With thousands of genes there is always one that splits the trial 'significantly' (sections 5 here and 3 of notebook 45).
     """)
 
 
@@ -287,7 +287,7 @@ def _(mo, ui):
         ui.quiz("Patients with a mutation who received drug X lived longer than patients without it who received drug X. Does the mutation predict benefit from X?",
                 ["Yes", "Not shown: without untreated patients, the mutation may just mark a better prognosis", "No", "Only if p < 0.001"], 1,
                 "Prediction of benefit is a treatment-by-marker interaction. It needs the comparison with control in both marker groups."),
-        mo.md("## Limits"), ui.limitations("46"),
+        mo.md("## Limits"), ui.limitations("47"),
         mo.accordion({"Exercises": mo.md("""
     1. Compute the odds ratio and its interval for the overall effect. How does it compare with the relative risk, and why are they close here?
     2. Redo section 3 on the relative-risk scale. Do the same characteristics look 'discordant'?
@@ -307,14 +307,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form46, view46 = panel.editor("P46")
-    view46
-    return (form46,)
+    form47, view47 = panel.editor("P47")
+    view47
+    return (form47,)
 
 
 @app.cell(hide_code=True)
-def _(form46, panel):
-    panel.result("P46", form46)
+def _(form47, panel):
+    panel.result("P47", form47)
 
 
 if __name__ == "__main__":

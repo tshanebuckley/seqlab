@@ -8,7 +8,7 @@ import pytest
 from scipy import stats
 
 from seqlab import data
-from seqlab.projects import p01, p02, p06, p07, p10, p15, p16, p17, p18, p22, p24, p25, p19, p20, p41, p14
+from seqlab.projects import p01, p02, p06, p07, p10, p15, p16, p17, p18, p22, p24, p25, p19, p20, p42, p14
 
 R = np.random.default_rng(0)
 
@@ -139,8 +139,8 @@ def test_p15():
 
 def test_p16_against_statsmodels():
     import statsmodels.api as sm
-    g, y = p41._eqtl_cases()[0]; assert abs(p41.eqtl_p_value(g, y) / sm.OLS(y, sm.add_constant(g)).fit().pvalues[1] - 1) < 1e-8
-    assert abs(p41.allelic_imbalance_p(30, 10) - 2 * stats.binom.sf(29, 40, 0.5)) < 1e-12 and p41.permutation_p(5, np.zeros(99)) == 0.01
+    g, y = p42._eqtl_cases()[0]; assert abs(p42.eqtl_p_value(g, y) / sm.OLS(y, sm.add_constant(g)).fit().pvalues[1] - 1) < 1e-8
+    assert abs(p42.allelic_imbalance_p(30, 10) - 2 * stats.binom.sf(29, 40, 0.5)) < 1e-12 and p42.permutation_p(5, np.zeros(99)) == 0.01
 
 
 def test_p17():

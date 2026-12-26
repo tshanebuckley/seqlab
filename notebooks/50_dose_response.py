@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("49 · Dose-response curves: EC50, potency, and how far to trust them", 50, [
+    ui.header("50 · Dose-response curves: EC50, potency, and how far to trust them", 50, [
         "derive the four-parameter logistic curve from binding, and fit it by least squares",
         "put an honest, asymmetric interval on EC50, and see what fixing the bottom does to it",
         "compare two compounds properly, which needs a slope held in common",
@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    A dose-response curve is the most-fitted model in biology. Screening (notebook 48) ranks compounds by one number from one concentration; here the whole curve is measured, and the summary is **EC50**, the concentration that produces half the maximal effect. It appears in papers to two decimal places and is usually quoted without an interval.
+    A dose-response curve is the most-fitted model in biology. Screening (notebook 49) ranks compounds by one number from one concentration; here the whole curve is measured, and the summary is **EC50**, the concentration that produces half the maximal effect. It appears in papers to two decimal places and is usually quoted without an interval.
 
     This notebook fits that curve to five real assays and asks, at each step, how much of the quoted precision is real.
 
@@ -85,10 +85,10 @@ def _(mo):
 
 @app.cell(hide_code=True)
 def _(C, hill_ui, mo, np, plt):
-    from seqlab.projects import p49
+    from seqlab.projects import p50
 
     _x = np.logspace(-2, 3, 300); _e = 10 ** hill_ui["ec50"].value
-    _y = p49.four_pl(_x, 1.0, hill_ui["bottom"].value, _e, hill_ui["hill"].value)
+    _y = p50.four_pl(_x, 1.0, hill_ui["bottom"].value, _e, hill_ui["hill"].value)
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.6))
     _ax[0].semilogx(_x, _y, color=C["blue"], lw=2); _ax[0].axvline(_e, color="k", ls="--", lw=0.8); _ax[0].axhline((1 + hill_ui["bottom"].value) / 2, color="k", ls=":", lw=0.8)
     _ax[0].set(xlabel="Dose (log scale)", ylabel="Response", title="The curve is symmetric on a log-dose axis", ylim=(-0.05, 1.08))
@@ -97,7 +97,7 @@ def _(C, hill_ui, mo, np, plt):
     _slope = hill_ui["hill"].value * (1 - hill_ui["bottom"].value) / 4
     mo.vstack([_fig, mo.md(f"At h = {hill_ui['hill'].value:.1f} the curve covers the span from 10% to 90% of the way down over a dose range of **{10 ** (2 * np.log10(9) / hill_ui['hill'].value):.0f}-fold**. "
         f"The steepest part, at EC50, falls at {_slope:.2f} response units per log-e of dose. A steep curve (h above about 3) needs closely spaced doses to be measured at all; a shallow one needs a wide range.")])
-    return (p49,)
+    return (p50,)
 
 
 @app.cell(hide_code=True)
@@ -110,19 +110,19 @@ def _(mo):
 
 
 @app.cell
-def _(p49):
-    rye_x, rye_y = p49.load_ryegrass()
-    rye_fit = p49.fit_four_pl(rye_x, rye_y); rye_ci = p49.ec50_interval(rye_x, rye_y)
-    rye_resid = rye_y - p49.four_pl(rye_x, *rye_fit)
+def _(p50):
+    rye_x, rye_y = p50.load_ryegrass()
+    rye_fit = p50.fit_four_pl(rye_x, rye_y); rye_ci = p50.ec50_interval(rye_x, rye_y)
+    rye_resid = rye_y - p50.four_pl(rye_x, *rye_fit)
     return rye_ci, rye_fit, rye_resid, rye_x, rye_y
 
 
 @app.cell(hide_code=True)
-def _(C, mo, np, p49, plt, rye_fit, rye_resid, rye_x, rye_y):
+def _(C, mo, np, p50, plt, rye_fit, rye_resid, rye_x, rye_y):
     _g = np.logspace(np.log10(0.3), np.log10(60), 200)
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.8))
     _ax[0].semilogx(np.where(rye_x > 0, rye_x, 0.4), rye_y, "o", color=C["blue"], ms=5, alpha=0.8, label="measured (zero dose drawn at 0.4)")
-    _ax[0].semilogx(_g, p49.four_pl(_g, *rye_fit), color=C["orange"], lw=2, label="fitted curve")
+    _ax[0].semilogx(_g, p50.four_pl(_g, *rye_fit), color=C["orange"], lw=2, label="fitted curve")
     _ax[0].axhline(rye_fit[0], color=C["grey"], ls=":", lw=0.8); _ax[0].axhline(rye_fit[1], color=C["grey"], ls=":", lw=0.8)
     _ax[0].axvline(rye_fit[2], color="k", ls="--", lw=0.8)
     _ax[0].set(xlabel="Ferulic acid (mM)", ylabel="Root length (cm)", title="Ryegrass roots"); _ax[0].legend(fontsize=8)
@@ -148,14 +148,14 @@ def _(mo):
 
 
 @app.cell
-def _(np, p49, rye_fit, rye_resid, rye_x, rye_y):
+def _(np, p50, rye_fit, rye_resid, rye_x, rye_y):
     _t, _b, _e, _h = rye_fit
-    _J = np.stack([(p49.four_pl(rye_x, _t + 1e-6, _b, _e, _h) - p49.four_pl(rye_x, _t - 1e-6, _b, _e, _h)) / 2e-6,
-                   (p49.four_pl(rye_x, _t, _b + 1e-6, _e, _h) - p49.four_pl(rye_x, _t, _b - 1e-6, _e, _h)) / 2e-6,
-                   (p49.four_pl(rye_x, _t, _b, _e + 1e-6, _h) - p49.four_pl(rye_x, _t, _b, _e - 1e-6, _h)) / 2e-6,
-                   (p49.four_pl(rye_x, _t, _b, _e, _h + 1e-6) - p49.four_pl(rye_x, _t, _b, _e, _h - 1e-6)) / 2e-6], axis=1)
+    _J = np.stack([(p50.four_pl(rye_x, _t + 1e-6, _b, _e, _h) - p50.four_pl(rye_x, _t - 1e-6, _b, _e, _h)) / 2e-6,
+                   (p50.four_pl(rye_x, _t, _b + 1e-6, _e, _h) - p50.four_pl(rye_x, _t, _b - 1e-6, _e, _h)) / 2e-6,
+                   (p50.four_pl(rye_x, _t, _b, _e + 1e-6, _h) - p50.four_pl(rye_x, _t, _b, _e - 1e-6, _h)) / 2e-6,
+                   (p50.four_pl(rye_x, _t, _b, _e, _h + 1e-6) - p50.four_pl(rye_x, _t, _b, _e, _h - 1e-6)) / 2e-6], axis=1)
     rye_se = float(np.sqrt(np.diag(np.linalg.inv(_J.T @ _J) * (rye_resid ** 2).sum() / (len(rye_x) - 4)))[2])
-    fixed_bottom = p49.fit_fixed_bottom(rye_x, rye_y)[1]
+    fixed_bottom = p50.fit_fixed_bottom(rye_x, rye_y)[1]
     return fixed_bottom, rye_se
 
 
@@ -165,7 +165,7 @@ def _(
     fixed_bottom,
     mo,
     np,
-    p49,
+    p50,
     plt,
     rye_ci,
     rye_fit,
@@ -175,8 +175,8 @@ def _(
     stats,
 ):
     _grid = np.linspace(np.log(rye_fit[2]) - 0.6, np.log(rye_fit[2]) + 0.6, 41)
-    _rss = np.array([p49.rss_at(rye_x, rye_y, e) for e in _grid])
-    _limit = p49.rss_at(rye_x, rye_y, np.log(rye_fit[2])) * (1 + stats.f.ppf(0.95, 1, len(rye_x) - 4) / (len(rye_x) - 4))
+    _rss = np.array([p50.rss_at(rye_x, rye_y, e) for e in _grid])
+    _limit = p50.rss_at(rye_x, rye_y, np.log(rye_fit[2])) * (1 + stats.f.ppf(0.95, 1, len(rye_x) - 4) / (len(rye_x) - 4))
     _fig, _ax = plt.subplots(figsize=(6.4, 3.6))
     _ax.plot(np.exp(_grid), _rss, color=C["blue"], lw=2); _ax.axhline(_limit, color="k", ls=":", lw=0.9)
     _ax.axvspan(rye_ci[0], rye_ci[1], color=C["orange"], alpha=0.18, label="profile 95% interval")
@@ -199,11 +199,11 @@ def _(mo):
 
 
 @app.cell
-def _(p49):
-    salba = p49.load_salba(); sa_names = sorted(salba)
-    sa_free = {k: p49.fit_four_pl(*salba[k]) for k in sa_names}
-    sa_shared = p49.shared_curve(*salba[sa_names[0]], *salba[sa_names[1]])
-    sa_f, sa_p, _, _ = p49.parallel_test(*salba[sa_names[0]], *salba[sa_names[1]])
+def _(p50):
+    salba = p50.load_salba(); sa_names = sorted(salba)
+    sa_free = {k: p50.fit_four_pl(*salba[k]) for k in sa_names}
+    sa_shared = p50.shared_curve(*salba[sa_names[0]], *salba[sa_names[1]])
+    sa_f, sa_p, _, _ = p50.parallel_test(*salba[sa_names[0]], *salba[sa_names[1]])
     sa_df = sum(len(salba[k][0]) for k in sa_names) - 8
     return sa_df, sa_f, sa_free, sa_names, sa_p, sa_shared, salba
 
@@ -213,7 +213,7 @@ def _(
     C,
     mo,
     np,
-    p49,
+    p50,
     plt,
     sa_df,
     sa_f,
@@ -227,11 +227,11 @@ def _(
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.8))
     for _k, _c in zip(sa_names, [C["blue"], C["orange"]]):
         _ax[0].semilogx(np.where(salba[_k][0] > 0, salba[_k][0], 0.6), salba[_k][1], "o", color=_c, ms=5, alpha=0.8, label=f"{_k} (EC50 {sa_free[_k][2]:.0f}, h {sa_free[_k][3]:.1f})")
-        _ax[0].semilogx(_g, p49.four_pl(_g, *sa_free[_k]), color=_c, lw=2)
+        _ax[0].semilogx(_g, p50.four_pl(_g, *sa_free[_k]), color=_c, lw=2)
     _ax[0].set(xlabel="Dose (g/ha; zero drawn at 0.6)", ylabel="Dry matter (g)", title="Fitted separately: the slopes differ"); _ax[0].legend(fontsize=8)
     for _i, (_k, _c) in enumerate(zip(sa_names, [C["blue"], C["orange"]])):
         _ax[1].semilogx(np.where(salba[_k][0] > 0, salba[_k][0], 0.6), salba[_k][1], "o", color=_c, ms=5, alpha=0.8, label=f"{_k} (EC50 {sa_shared[2 + _i]:.0f})")
-        _ax[1].semilogx(_g, p49.four_pl(_g, sa_shared[0], sa_shared[1], sa_shared[2 + _i], sa_shared[4]), color=_c, lw=2)
+        _ax[1].semilogx(_g, p50.four_pl(_g, sa_shared[0], sa_shared[1], sa_shared[2 + _i], sa_shared[4]), color=_c, lw=2)
     _ax[1].set(xlabel="Dose (g/ha; zero drawn at 0.6)", ylabel="Dry matter (g)", title=f"One slope for both (h {sa_shared[4]:.1f})"); _ax[1].legend(fontsize=8)
     mo.vstack([_fig, mo.md(f"Fitted freely, the Hill slopes are **{sa_free[sa_names[0]][3]:.1f}** and **{sa_free[sa_names[1]][3]:.1f}**, and the potency ratio is {sa_free[sa_names[0]][2] / sa_free[sa_names[1]][2]:.2f}. "
         f"Forced parallel, the ratio is **{sa_shared[2] / sa_shared[3]:.2f}** with a common slope of {sa_shared[4]:.1f}.\n\n"
@@ -257,9 +257,9 @@ def _(mo):
 
 
 @app.cell
-def _(np, p49):
-    bud = p49.load_budworm()
-    bud_fit = {k: p49.ld50(*bud[k]) for k in sorted(bud)}
+def _(np, p50):
+    bud = p50.load_budworm()
+    bud_fit = {k: p50.ld50(*bud[k]) for k in sorted(bud)}
     bud_naive = {}
     for _k, (_d, _k2, _n2) in bud.items():
         _w = _k2 / _n2; _ok = (_w > 0) & (_w < 1); _c = np.polyfit(np.log(_d[_ok]), np.log(_w[_ok] / (1 - _w[_ok])), 1)
@@ -292,20 +292,20 @@ def _(mo):
 
 
 @app.cell
-def _(np, p49):
-    runs = p49.between_run_ec50()
+def _(np, p50):
+    runs = p50.between_run_ec50()
     runs_log_sd = float(np.std(np.log(runs.ec50), ddof=1))
     runs_unbounded = int(np.isinf(runs.high).sum())
     return runs, runs_log_sd, runs_unbounded
 
 
 @app.cell(hide_code=True)
-def _(C, mo, np, p49, plt, runs, runs_log_sd, runs_unbounded, ui):
+def _(C, mo, np, p50, plt, runs, runs_log_sd, runs_unbounded, ui):
     _fig, _ax = plt.subplots(1, 2, figsize=(11, 3.8))
-    _v = p49.load_vinclozolin(); _g = np.logspace(-3, 0.5, 200)
+    _v = p50.load_vinclozolin(); _g = np.logspace(-3, 0.5, 200)
     for _e, _c in zip(sorted(_v), ui.CYCLE):
-        _x2, _y2 = _v[_e]; _p = p49.fit_four_pl(_x2, _y2)
-        _ax[0].semilogx(np.where(_x2 > 0, _x2, 1e-3), _y2, "o", color=_c, ms=4, alpha=0.8); _ax[0].semilogx(_g, p49.four_pl(_g, *_p), color=_c, lw=1.5, label=str(_e))
+        _x2, _y2 = _v[_e]; _p = p50.fit_four_pl(_x2, _y2)
+        _ax[0].semilogx(np.where(_x2 > 0, _x2, 1e-3), _y2, "o", color=_c, ms=4, alpha=0.8); _ax[0].semilogx(_g, p50.four_pl(_g, *_p), color=_c, lw=1.5, label=str(_e))
     _ax[0].set(xlabel="Vinclozolin (µM; zero drawn at 0.001)", ylabel="Response", title="Six runs of the same assay"); _ax[0].legend(fontsize=7, title="Experiment", title_fontsize=7)
     _hi = np.where(np.isinf(runs.high), runs.ec50 * 60, runs.high)
     _ax[1].errorbar(runs.ec50, np.arange(len(runs)), xerr=[runs.ec50 - runs.low, _hi - runs.ec50], fmt="o", color=C["blue"], capsize=3)
@@ -332,18 +332,18 @@ def _(mo):
 
 
 @app.cell
-def _(p49):
-    let_x, let_y = p49.load_lettuce()
-    let_fit = p49.fit_four_pl(let_x, let_y); let_gain = p49.hormesis_gain()
+def _(p50):
+    let_x, let_y = p50.load_lettuce()
+    let_fit = p50.fit_four_pl(let_x, let_y); let_gain = p50.hormesis_gain()
     return let_fit, let_gain, let_x, let_y
 
 
 @app.cell(hide_code=True)
-def _(C, let_fit, let_gain, let_x, let_y, mo, np, p49, plt):
+def _(C, let_fit, let_gain, let_x, let_y, mo, np, p50, plt):
     _g = np.logspace(np.log10(0.3), np.log10(200), 200)
     _fig, _ax = plt.subplots(figsize=(6.4, 3.6))
     _ax.semilogx(np.where(let_x > 0, let_x, 0.35), let_y, "o", color=C["blue"], ms=6, alpha=0.85, label="measured (zero dose at 0.35)")
-    _ax.semilogx(_g, p49.four_pl(_g, *let_fit), color=C["orange"], lw=2, label="monotone fit")
+    _ax.semilogx(_g, p50.four_pl(_g, *let_fit), color=C["orange"], lw=2, label="monotone fit")
     _ax.axhline(let_gain["control"], color=C["grey"], ls=":", lw=1)
     _ax.set(xlabel="Dose (zero drawn at 0.35)", ylabel="Weight (g)", title="Hormesis: low doses help"); _ax.legend(fontsize=8)
     mo.vstack([_fig, mo.md(f"The controls average **{let_gain['control']:.2f} g** and the two lowest doses average **{let_gain['low_dose']:.2f} g**, {let_gain['low_dose'] / let_gain['control'] - 1:.0%} higher. "
@@ -383,7 +383,7 @@ def _(mo, ui):
                  "The sample size is too small for any method",
                  "Mortality is not a dose-response phenomenon"],
                 0, "Those doses carry real information about where the curve is, and the binomial likelihood uses them. Dropping them is both wasteful and biased, since they are the extremes."),
-        mo.md("## Limits"), ui.limitations("49"),
+        mo.md("## Limits"), ui.limitations("50"),
         mo.accordion({"Exercises": mo.md("""
     1. **The asymmetry grows.** Refit the ryegrass data using only the four lowest concentrations, and compare the profile interval with ± 1.96 standard errors. With the top of the curve measured but the bottom not, which side runs away?
     2. **Fixing the top.** Many analyses normalise every plate so the control is exactly 100% and then fix the top at 100. Do that to each vinclozolin run (divide by the mean of its zero-dose wells, fix the top at 1) and recompute the six EC50s. Does the between-run spread shrink, or only the intervals?
@@ -398,14 +398,14 @@ def _(mo, ui):
 def _():
     from seqlab.projects import panel
 
-    form49, view49 = panel.editor("P49")
-    view49
-    return form49, panel
+    form50, view50 = panel.editor("P50")
+    view50
+    return form50, panel
 
 
 @app.cell
-def _(form49, panel):
-    panel.result("P49", form49)
+def _(form50, panel):
+    panel.result("P50", form50)
 
 
 if __name__ == "__main__":

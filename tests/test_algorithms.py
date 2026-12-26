@@ -157,7 +157,7 @@ def test_purity_ploidy_solutions_are_tied():
     assert max(wells) - min(wells) < 0.005
 
 
-@pytest.mark.parametrize("nb, name", [("01", "shrink_map"), ("06", "vaf_map"), ("15", "tpm_map"), ("24", "conv_map"), ("20", "turnover_map"), ("41", "pseq_map")])
+@pytest.mark.parametrize("nb, name", [("01", "shrink_map"), ("06", "vaf_map"), ("15", "tpm_map"), ("24", "conv_map"), ("20", "turnover_map"), ("42", "pseq_map")])
 def test_formula_maps_compute(nb, name):
     v = defs(nb)[name].value; assert not v["error"] and not v["output_errors"] and v["outputs"]
     if name == "tpm_map": assert v["outputs"]["t1"] + v["outputs"]["t2"] == pytest.approx(1e6)

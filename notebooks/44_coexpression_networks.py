@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("43 · Co-expression networks: from correlations to modules", 50, [
+    ui.header("44 · Co-expression networks: from correlations to modules", 50, [
         "compute gene-gene correlations and compare them with what chance produces",
         "use known protein complexes as a yardstick for a network",
         "see what removing broad components of variation gains and what it destroys",
@@ -41,11 +41,11 @@ def _(mo):
 
 @app.cell
 def _(np):
-    from seqlab.projects import p43
+    from seqlab.projects import p44
 
-    lcl = p43.load_lcl(); expr = lcl["X"]; symbols = lcl["symbols"]; family = lcl["family"]; families = sorted(set(family) - {""}); n_genes, n_samples = expr.shape
+    lcl = p44.load_lcl(); expr = lcl["X"]; symbols = lcl["symbols"]; family = lcl["family"]; families = sorted(set(family) - {""}); n_genes, n_samples = expr.shape
     upper = np.triu_indices(n_genes, 1); same_family = ((family[:, None] == family[None, :]) & (family[:, None] != ""))[upper]; both_known = ((family[:, None] != "") & (family[None, :] != ""))[upper]
-    R_raw = p43.correlation_matrix(expr); r_raw = R_raw[upper]; _rng = np.random.default_rng(0); r_shuffled = p43.correlation_matrix(np.array([_rng.permutation(row) for row in expr[:600]]))[np.triu_indices(600, 1)]
+    R_raw = p44.correlation_matrix(expr); r_raw = R_raw[upper]; _rng = np.random.default_rng(0); r_shuffled = p44.correlation_matrix(np.array([_rng.permutation(row) for row in expr[:600]]))[np.triu_indices(600, 1)]
     return (
         R_raw,
         both_known,
@@ -54,7 +54,7 @@ def _(np):
         family,
         n_genes,
         n_samples,
-        p43,
+        p44,
         r_raw,
         r_shuffled,
         same_family,
@@ -85,9 +85,9 @@ def _(mo):
 
 
 @app.cell
-def _(R_raw, both_known, families, family, np, p43, pd, same_family, upper):
+def _(R_raw, both_known, families, family, np, p44, pd, same_family, upper):
     def family_means(R): return pd.DataFrame([[R[np.ix_(family == a, family == b)][(np.triu_indices((family == a).sum(), 1) if a == b else np.ones(((family == a).sum(), (family == b).sum()), bool).nonzero())].mean() for b in families] for a in families], index=families, columns=families)
-    def scores(R): v = R[upper]; return dict(overall=p43.auroc(v, same_family), among_known=p43.auroc(v[both_known], same_family[both_known]))
+    def scores(R): v = R[upper]; return dict(overall=p44.auroc(v, same_family), among_known=p44.auroc(v[both_known], same_family[both_known]))
     means_raw = family_means(R_raw); score_raw = scores(R_raw); off_raw = means_raw.to_numpy()[~np.eye(len(families), dtype=bool)]
     machinery = ["Cytosolic ribosome", "Mitochondrial ribosome", "Proteasome", "Respiratory complex I"]; machinery_between = np.mean([means_raw.loc[a, b] for a in machinery for b in machinery if a != b])
     return family_means, machinery_between, means_raw, score_raw, scores
@@ -134,11 +134,11 @@ def _(mo):
 
 
 @app.cell
-def _(expr, family_means, k_ui, n_samples, np, p43, pd, scores, upper):
+def _(expr, family_means, k_ui, n_samples, np, p44, pd, scores, upper):
     _centred = expr - expr.mean(1, keepdims=True); _sv = np.linalg.svd(_centred, compute_uv=False); variance_share = _sv ** 2 / (_sv ** 2).sum(); _half = np.random.default_rng(1).permutation(n_samples); half_a, half_b = _half[: n_samples // 2], _half[n_samples // 2:]
-    def repeatability(k): return float(np.corrcoef(p43.correlation_matrix(p43.remove_components(expr[:, half_a], k))[upper], p43.correlation_matrix(p43.remove_components(expr[:, half_b], k))[upper])[0, 1])
-    ladder = pd.DataFrame([dict(removed=k, **scores(p43.correlation_matrix(p43.remove_components(expr, k))), repeatability=repeatability(k)) for k in (0, 1, 2, 5, 10, 20)])
-    R_k = p43.correlation_matrix(p43.remove_components(expr, k_ui.value)); means_k = family_means(R_k); score_k = scores(R_k)
+    def repeatability(k): return float(np.corrcoef(p44.correlation_matrix(p44.remove_components(expr[:, half_a], k))[upper], p44.correlation_matrix(p44.remove_components(expr[:, half_b], k))[upper])[0, 1])
+    ladder = pd.DataFrame([dict(removed=k, **scores(p44.correlation_matrix(p44.remove_components(expr, k))), repeatability=repeatability(k)) for k in (0, 1, 2, 5, 10, 20)])
+    R_k = p44.correlation_matrix(p44.remove_components(expr, k_ui.value)); means_k = family_means(R_k); score_k = scores(R_k)
     return R_k, half_a, half_b, ladder, means_k, variance_share
 
 
@@ -152,13 +152,13 @@ def _(
     means_k,
     means_raw,
     mo,
-    p43,
+    p44,
     variance_share,
 ):
     mo.vstack([mo.hstack([family_heatmap(means_k, f"{k_ui.value} components removed"), mo.vstack([mo.ui.table(ladder.round(2).rename(columns=dict(removed="components removed", overall="AUROC, all pairs", among_known="AUROC, known genes only", repeatability="agreement between halves")), selection=None),
         mo.md(f"The first component alone holds {variance_share[0]:.0%} of the variance and the first three {variance_share[:3].sum():.0%}. 'Agreement between halves' is the correlation between the full set of gene-gene correlations computed in two random halves of the samples.")])], widths=[1, 1.2]),
         mo.md(f"Removing components **sharpens some groups and erases others**. With two removed, the correlation between different machinery groups is gone, while histones, interferon genes, MHC class II and the MCM helicase keep their within-group correlation. "
-              f"But the mitochondrial ribosome falls from {means_raw.loc['Mitochondrial ribosome', 'Mitochondrial ribosome']:.2f} to {family_means(p43.correlation_matrix(p43.remove_components(expr, 2))).loc['Mitochondrial ribosome', 'Mitochondrial ribosome']:.2f} within itself: its co-expression *was* the broad axis. "
+              f"But the mitochondrial ribosome falls from {means_raw.loc['Mitochondrial ribosome', 'Mitochondrial ribosome']:.2f} to {family_means(p44.correlation_matrix(p44.remove_components(expr, 2))).loc['Mitochondrial ribosome', 'Mitochondrial ribosome']:.2f} within itself: its co-expression *was* the broad axis. "
               f"The overall AUROC drops from {ladder.overall[0]:.2f} to {ladder.overall[2]:.2f}, and the correlations become less repeatable ({ladder.repeatability[0]:.2f} with none removed, {ladder.repeatability[4]:.2f} with ten), because what is left is closer to noise. "
               "Nothing in the expression data says whether the first component is cell growth or RNA quality; both move ribosomal and mitochondrial genes. There is no correct setting, only a choice that should be stated, and conclusions that hold across settings are the ones to trust.")])
 
@@ -193,8 +193,8 @@ def _(mo):
 
 
 @app.cell
-def _(R_k, beta_ui, family, n_genes, np, p43, pd, same_family, symbols, upper):
-    adjacency, connectivity = p43.soft_network(np.clip(R_k, 0, None), beta_ui.value); overlap = p43.topological_overlap(adjacency); auroc_direct = p43.auroc(R_k[upper], same_family); auroc_overlap = p43.auroc(overlap[upper], same_family)
+def _(R_k, beta_ui, family, n_genes, np, p44, pd, same_family, symbols, upper):
+    adjacency, connectivity = p44.soft_network(np.clip(R_k, 0, None), beta_ui.value); overlap = p44.topological_overlap(adjacency); auroc_direct = p44.auroc(R_k[upper], same_family); auroc_overlap = p44.auroc(overlap[upper], same_family)
     hubs = pd.DataFrame(dict(gene=symbols, group=family, connectivity=connectivity)).sort_values("connectivity", ascending=False).head(10).reset_index(drop=True); top_share = np.sort(connectivity)[::-1][: n_genes // 10].sum() / connectivity.sum()
     return auroc_direct, auroc_overlap, connectivity, hubs, top_share
 
@@ -230,13 +230,13 @@ def _(mo):
 
 
 @app.cell
-def _(R_k, expr, families, family, half_a, half_b, k_ui, p43, pd):
+def _(R_k, expr, families, family, half_a, half_b, k_ui, p44, pd):
     from sklearn.metrics import adjusted_rand_score
 
-    module = p43.modules(R_k, 25); module_sizes = pd.Series(module).value_counts(); placement = pd.crosstab(pd.Series(family[family != ""], name="group"), pd.Series(module[family != ""], name="module")); placement = placement.loc[:, placement.sum() >= 4]
+    module = p44.modules(R_k, 25); module_sizes = pd.Series(module).value_counts(); placement = pd.crosstab(pd.Series(family[family != ""], name="group"), pd.Series(module[family != ""], name="module")); placement = placement.loc[:, placement.sum() >= 4]
     together = pd.Series({f: placement.loc[f].max() / (family == f).sum() for f in families}); home = {f: placement.loc[f].idxmax() for f in families}; shared_home = len(families) - len(set(home.values()))
-    stability = adjusted_rand_score(p43.modules(p43.correlation_matrix(p43.remove_components(expr[:, half_a], k_ui.value)), 25), p43.modules(p43.correlation_matrix(p43.remove_components(expr[:, half_b], k_ui.value)), 25))
-    eigen = {f: p43.eigengene(p43.remove_components(expr, k_ui.value)[family == f]) for f in families}; eigen_r = pd.DataFrame(eigen).corr()
+    stability = adjusted_rand_score(p44.modules(p44.correlation_matrix(p44.remove_components(expr[:, half_a], k_ui.value)), 25), p44.modules(p44.correlation_matrix(p44.remove_components(expr[:, half_b], k_ui.value)), 25))
+    eigen = {f: p44.eigengene(p44.remove_components(expr, k_ui.value)[family == f]) for f in families}; eigen_r = pd.DataFrame(eigen).corr()
     return module_sizes, placement, shared_home, stability, together
 
 
@@ -276,7 +276,7 @@ def _(mo, ui):
         ui.quiz("A co-expression module from bulk tissue samples contains mostly genes specific to immune cells. The most likely explanation is",
                 ["immune genes regulate each other", "the samples differ in how many immune cells they contain", "a batch effect", "the module is noise"], 1,
                 "Varying cell-type proportions create strong co-expression among cell-type markers without any regulatory link inside a cell."),
-        mo.md("## Limits"), ui.limitations("43"),
+        mo.md("## Limits"), ui.limitations("44"),
         mo.accordion({"Exercises": mo.md("""
     1. Use Spearman instead of Pearson correlation (rank each gene first). Do the AUROC values change?
     2. Build an unsigned network (|r| instead of clipping negative values). Which groups merge?
@@ -296,14 +296,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form43, view43 = panel.editor("P43")
-    view43
-    return (form43,)
+    form44, view44 = panel.editor("P44")
+    view44
+    return (form44,)
 
 
 @app.cell(hide_code=True)
-def _(form43, panel):
-    panel.result("P43", form43)
+def _(form44, panel):
+    panel.result("P44", form44)
 
 
 if __name__ == "__main__":

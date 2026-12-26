@@ -38,7 +38,7 @@ def rules(m):
         ("test helper", re.compile(rf'(\b(?:defs|notebook|source)\(")({o})("\))'), 2, False),
         ("test name", re.compile(rf'(test_notebook_)({o})(_)'), 2, False),
         ("analyses row", re.compile(rf'(, ")({o})(", ")'), 2, False),
-        ("mermaid node", re.compile(rf'(\bN)({o})\b'), 2, True),
+        ("mermaid node", re.compile(rf'(\bN)({o})\b(?=\[| *-->|\s*$)', re.M), 2, False),
         ("mermaid label", re.compile(rf'(\[)({o})( [A-Z])'), 2, False),
         ("table cell", re.compile(rf'(^\| )({o})( \|)', re.M), 2, False),
     ]

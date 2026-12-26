@@ -451,7 +451,7 @@ def _(mo):
     mo.md(r"""
     ### Check 2: do the DNA and the RNA come from the same person?
 
-    Notebook 41 found variants that predict expression. Turn that around. For each strong eQTL, a person's genotype makes some expression values likelier than others. Sum the evidence over many genes:
+    Notebook 42 found variants that predict expression. Turn that around. For each strong eQTL, a person's genotype makes some expression values likelier than others. Sum the evidence over many genes:
 
     $$S(i,j)=\sum_g\log\frac{P(\text{expression}_{gj}\mid\text{genotype}_{gi})}{P(\text{expression}_{gj})}$$
 

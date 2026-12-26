@@ -286,7 +286,7 @@ def _(mo):
     mo.md(r"""
     ## 5. What a state is, and is not
 
-    - **A state is a summary of marks, not a function.** 'Enhancer' means 'looks like known enhancers in these assays'. Whether the element enhances anything needs a functional test (notebook 41, notebook 34).
+    - **A state is a summary of marks, not a function.** 'Enhancer' means 'looks like known enhancers in these assays'. Whether the element enhances anything needs a functional test (notebook 42, notebook 34).
     - **Binarisation discards strength.** A weak and a strong peak are both 1. Newer methods model the signal itself.
     - **Marks are assumed independent within a state**, and bins of 200 bp are assumed to depend only on their neighbours. Both are conveniences.
     - **The map is only as good as the antibodies** and the input control, bin by bin (notebook 22).

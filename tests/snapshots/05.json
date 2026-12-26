@@ -6,19 +6,19 @@
 "pinned": [
 "array",
 [
-123
+126
 ],
-123,
-0.9837398374,
-0.1264743836
+126,
+0.9603174603,
+0.1952122837
 ],
 "registry": [
 "table",
 [
-123,
+126,
 6
 ],
-826.32,
+827.98,
 [
 "file",
 "url",
@@ -48,11 +48,11 @@
 "1976"
 ]
 ],
-"text: Data: 123 datasets, 826 MB, each with a ": [
+"text: Data: 126 datasets, 828 MB, each with a ": [
 "numbers in text",
 [
-"123",
-"826",
+"126",
+"828",
 "256",
 "121",
 "2",
@@ -103,7 +103,7 @@
 "text: tests/snapshots/ holds one file of pinne": [
 "numbers in text",
 [
-"62"
+"63"
 ]
 ]
 }

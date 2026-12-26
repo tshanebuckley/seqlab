@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("41 · Functional genomics and multi-omics", 60, [
+    ui.header("42 · Functional genomics and multi-omics", 60, [
         "analyse a real genome-wide CRISPR screen and score it with known essential genes",
         "map eQTLs in 445 people, with a permutation threshold",
         "test allelic imbalance without being fooled by reference bias",
@@ -281,7 +281,7 @@ def _(mo):
 def _(C, np, plt, ps, stats):
     _n = np.logspace(1, 3.5, 100); _v = ps.value; _s = np.sqrt(1 / 10 ** _v["mu"] + 0.3); _z = _v["delta"] * np.log(2) * (1 - _v["esc"]) * np.sqrt(_n) / _s; _fig, _ax = plt.subplots(figsize=(7, 3))
     for _p, _c, _l, _ls in [(0.05, C["grey"], "One test, p < 0.05", "--"), (0.05 / 5e5, C["orange"], "500,000 tests, Bonferroni", "-")]: _ax.semilogx(_n, stats.norm.sf(stats.norm.isf(_p / 2) - _z), color=_c, ls=_ls, label=_l)
-    _ax.set_xticks([10, 30, 100, 300, 1000, 3000], ["10", "39", "100", "300", "1,000", "3,000"]); _ax.axhline(0.8, color="k", lw=0.6); _ax.set(xlabel="Cells with this perturbation", ylabel="Power", ylim=(0, 1.02)); _ax.legend(); _fig
+    _ax.set_xticks([10, 30, 100, 300, 1000, 3000], ["10", "40", "100", "300", "1,000", "3,000"]); _ax.axhline(0.8, color="k", lw=0.6); _ax.set(xlabel="Cells with this perturbation", ylabel="Power", ylim=(0, 1.02)); _ax.legend(); _fig
 
 
 @app.cell(hide_code=True)
@@ -329,7 +329,7 @@ def _(mo, ui):
         ui.quiz("In a knockout screen, every guide in one amplified region is depleted, whatever gene it hits. Why?", ["All those genes are essential", "Many cuts at once damage DNA and slow growth", "The guides are inefficient", "Sequencing bias"], 1, "Cutting a region present in ten copies makes ten breaks. CRISPRcleanR and Chronos correct for copy number. CRISPRi avoids the problem."),
         ui.quiz("An eQTL's top variant has p = 1e-40. What is the chance that this very variant is causal?", ["Almost 100%", "It depends on how many variants are in strong LD with it", "1e-40", "50%"], 1, "The p-value says that the region matters. Fine-mapping divides the credit among linked variants."),
         ui.quiz("An MPRA shows strong activity for an element. In the genome it may still be inactive because", ["MPRA measures protein", "Its native chromatin may be closed", "Barcodes are random", "RNA is unstable"], 1, "Reporter assays test potential outside the native context."),
-        mo.md("## Limits"), ui.limitations("41"),
+        mo.md("## Limits"), ui.limitations("42"),
         mo.accordion({"Exercises": mo.md(r"""
     1. Compare the *starved* T18 arms with the normal ones in the screen. Which genes differ, and is the difference reproducible across replicates?
     2. Run the eQTL scan without covariates. How many genes are lost?
@@ -347,14 +347,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form41, view41 = panel.editor("P41")
-    view41
-    return (form41,)
+    form42, view42 = panel.editor("P42")
+    view42
+    return (form42,)
 
 
 @app.cell(hide_code=True)
-def _(form41, panel):
-    panel.result("P41", form41)
+def _(form42, panel):
+    panel.result("P42", form42)
 
 
 if __name__ == "__main__":

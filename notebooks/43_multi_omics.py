@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("42 · Multi-omics: combining layers measured on the same samples", 80, [
+    ui.header("43 · Multi-omics: combining layers measured on the same samples", 80, [
         "say what question an integration is meant to answer before choosing a method",
         "measure how much two layers agree, with the RV coefficient and a permutation test",
         "combine layers so that none wins by its size, and read joint factors",
@@ -34,7 +34,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    "Multi-omics" means more than one kind of measurement on the **same samples**: DNA, RNA, protein, metabolites, chromatin. Notebook 41 linked genotypes to expression (eQTL), which is one such design. Here the layers are all quantitative tables, samples × features, and the questions are:
+    "Multi-omics" means more than one kind of measurement on the **same samples**: DNA, RNA, protein, metabolites, chromatin. Notebook 42 linked genotypes to expression (eQTL), which is one such design. Here the layers are all quantitative tables, samples × features, and the questions are:
 
     | Question | Method family | Section |
     |---|---|---|
@@ -57,7 +57,7 @@ def _(mo):
 @app.cell
 def _(C, mo, pd):
     from seqlab import omics
-    from seqlab.projects import p42
+    from seqlab.projects import p43
 
     (blocks, subtype), (test_blocks, test_subtype) = omics.load_breast_tcga()
     B = {k: v.to_numpy() for k, v in blocks.items()}
@@ -65,7 +65,7 @@ def _(C, mo, pd):
     SUB_COL = {"LumA": C["blue"], "Her2": C["gold"], "Basal": C["orange"]}
     mo.ui.table(pd.DataFrame([{"layer": k, "features": v.shape[1], "mean": round(float(v.to_numpy().mean()), 2), "SD of all values": round(float(v.to_numpy().std()), 2), "examples": ", ".join(v.columns[:4])} for k, v in blocks.items()]),
                 selection=None, show_column_summaries=False, label=f"{len(sub)} tumours: " + ", ".join(f"{k} {v}" for k, v in subtype.value_counts().items()))
-    return B, SUB_COL, blocks, omics, p42, sub, test_blocks, test_subtype
+    return B, SUB_COL, blocks, omics, p43, sub, test_blocks, test_subtype
 
 
 @app.cell(hide_code=True)
@@ -78,7 +78,7 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(B, SUB_COL, np, p42, plt, sub):
+def _(B, SUB_COL, np, p43, plt, sub):
     def pca2(X):
         Z = (X - X.mean(0)) / X.std(0); u, s, _ = np.linalg.svd(Z, full_matrices=False)
         return u[:, :2] * s[:2], s[:2] ** 2 / (s ** 2).sum()
@@ -87,7 +87,7 @@ def _(B, SUB_COL, np, p42, plt, sub):
     for _a, (_k, _X) in zip(_ax, B.items()):
         _sc, _ve = pca2(_X)
         for _s, _c in SUB_COL.items(): _a.scatter(_sc[sub == _s, 0], _sc[sub == _s, 1], s=14, color=_c, label=_s)
-        _a.set(xlabel=f"PC 1 ({_ve[0]:.0%}), subtype η² = {p42.eta_squared(_sc[:, 0], sub):.2f}", ylabel=f"PC 2 ({_ve[1]:.0%}), η² = {p42.eta_squared(_sc[:, 1], sub):.2f}", title=_k)
+        _a.set(xlabel=f"PC 1 ({_ve[0]:.0%}), subtype η² = {p43.eta_squared(_sc[:, 0], sub):.2f}", ylabel=f"PC 2 ({_ve[1]:.0%}), η² = {p43.eta_squared(_sc[:, 1], sub):.2f}", title=_k)
     _ax[0].legend(fontsize=8); _fig
 
 
@@ -109,14 +109,14 @@ def _(mo):
 
 
 @app.cell
-def _(B, mo, np, p42, pd, sub):
+def _(B, mo, np, p43, pd, sub):
     def zscore(X): return (X - X.mean(0)) / X.std(0)
 
     rng = np.random.default_rng(0)
     rv_rows = []
     for _a, _b in (("mrna", "mirna"), ("mrna", "protein"), ("mirna", "protein")):
-        _null = [p42.rv_coefficient(zscore(B[_a]), zscore(B[_b])[rng.permutation(len(sub))]) for _ in range(200)]
-        rv_rows.append({"layers": f"{_a} – {_b}", "RV": p42.rv_coefficient(zscore(B[_a]), zscore(B[_b])), "permutation mean": np.mean(_null), "permutation maximum": np.max(_null)})
+        _null = [p43.rv_coefficient(zscore(B[_a]), zscore(B[_b])[rng.permutation(len(sub))]) for _ in range(200)]
+        rv_rows.append({"layers": f"{_a} – {_b}", "RV": p43.rv_coefficient(zscore(B[_a]), zscore(B[_b])), "permutation mean": np.mean(_null), "permutation maximum": np.max(_null)})
     rv_table = pd.DataFrame(rv_rows)
 
     def within(X, groups):
@@ -125,7 +125,7 @@ def _(B, mo, np, p42, pd, sub):
         for g in np.unique(groups): X[groups == g] -= X[groups == g].mean(0)
         return X
 
-    rv_table["RV within subtypes"] = [p42.rv_coefficient(zscore(within(B[a], sub)), zscore(within(B[b], sub))) for a, b in (("mrna", "mirna"), ("mrna", "protein"), ("mirna", "protein"))]
+    rv_table["RV within subtypes"] = [p43.rv_coefficient(zscore(within(B[a], sub)), zscore(within(B[b], sub))) for a, b in (("mrna", "mirna"), ("mrna", "protein"), ("mirna", "protein"))]
     mo.ui.table(rv_table.round(3), selection=None, show_column_summaries=False)
     return rng, within, zscore
 
@@ -194,10 +194,10 @@ def _(B, dup, np, pd, scaling):
 
 
 @app.cell(hide_code=True)
-def _(C, SUB_COL, explained, factors, np, p42, plt, share, sub):
+def _(C, SUB_COL, explained, factors, np, p43, plt, share, sub):
     _fig, _ax = plt.subplots(1, 3, figsize=(14, 3.8))
     for _s, _c in SUB_COL.items(): _ax[0].scatter(factors[sub == _s, 0], factors[sub == _s, 1], s=14, color=_c, label=_s)
-    _ax[0].set(xlabel=f"Factor 1 (subtype η² = {p42.eta_squared(factors[:, 0], sub):.2f})", ylabel=f"Factor 2 (η² = {p42.eta_squared(factors[:, 1], sub):.2f})", title="Samples on the joint factors"); _ax[0].legend(fontsize=8)
+    _ax[0].set(xlabel=f"Factor 1 (subtype η² = {p43.eta_squared(factors[:, 0], sub):.2f})", ylabel=f"Factor 2 (η² = {p43.eta_squared(factors[:, 1], sub):.2f})", title="Samples on the joint factors"); _ax[0].legend(fontsize=8)
     _bottom = np.zeros(4)
     for _k, _c in zip(share.columns, (C["green"], C["blue"], C["purple"])): _ax[1].bar(share.index, share[_k], bottom=_bottom, color=_c, label=_k); _bottom += share[_k].to_numpy()
     _ax[1].set(ylabel="Share of the factor's loadings", title="Who defines each factor?"); _ax[1].legend(fontsize=8, ncols=3, loc="lower center")
@@ -318,10 +318,10 @@ def _(mo):
 
 
 @app.cell
-def _(B, mo, np, p42, pd, stats, sub, test_blocks, test_subtype):
+def _(B, mo, np, p43, pd, stats, sub, test_blocks, test_subtype):
     def fit_predict(train, labels, test):
         mu, sd = train.mean(0), train.std(0)
-        return p42.nearest_centroid((train - mu) / sd, labels, (test - mu) / sd)
+        return p43.nearest_centroid((train - mu) / sd, labels, (test - mu) / sd)
 
     test_sub = test_subtype.to_numpy()
     acc = {}
@@ -354,24 +354,24 @@ def _(mo):
 
 
 @app.cell
-def _(B, n_keep, np, p42, sub, zscore):
+def _(B, n_keep, np, p43, sub, zscore):
     X_all = np.hstack([zscore(B[k]) for k in B])
     noise = np.random.default_rng(1).normal(size=(len(sub), 5000))                 # 5,000 features of pure noise, as in a full-size layer
 
     def cv_leaky(X, y, k, folds, rng):
-        chosen = p42.top_features(X, y, k)                                          # selection sees every sample, including future test folds
+        chosen = p43.top_features(X, y, k)                                          # selection sees every sample, including future test folds
         order = rng.permutation(len(y)); right = 0
         for f in range(folds):
             test = order[f::folds]; train = np.setdiff1d(order, test)
-            right += (p42.nearest_centroid(X[train][:, chosen], y[train], X[test][:, chosen]) == y[test]).sum()
+            right += (p43.nearest_centroid(X[train][:, chosen], y[train], X[test][:, chosen]) == y[test]).sum()
         return right / len(y)
 
     leak_rows = []
     for _s in range(8):
         _y = np.random.default_rng(_s).permutation(sub)
-        leak_rows.append((cv_leaky(noise, _y, n_keep.value, 5, np.random.default_rng(_s)), p42.cross_validate(noise, _y, n_keep.value, 5, np.random.default_rng(_s))))
+        leak_rows.append((cv_leaky(noise, _y, n_keep.value, 5, np.random.default_rng(_s)), p43.cross_validate(noise, _y, n_keep.value, 5, np.random.default_rng(_s))))
     leak = np.array(leak_rows)
-    real_cv = p42.cross_validate(X_all, sub, n_keep.value, 5, np.random.default_rng(0))
+    real_cv = p43.cross_validate(X_all, sub, n_keep.value, 5, np.random.default_rng(0))
     return leak, real_cv
 
 
@@ -403,8 +403,8 @@ def _(mo):
 
 
 @app.cell
-def _(gene, mice, mo, p42, pd, ui):
-    anova = pd.DataFrame([p42.two_way_anova(gene[g].to_numpy(), mice.genotype.to_numpy(), mice.diet.to_numpy()) for g in gene], index=gene.columns, columns=["genotype", "diet", "interaction"])
+def _(gene, mice, mo, p43, pd, ui):
+    anova = pd.DataFrame([p43.two_way_anova(gene[g].to_numpy(), mice.genotype.to_numpy(), mice.diet.to_numpy()) for g in gene], index=gene.columns, columns=["genotype", "diet", "interaction"])
     anova_q = anova.apply(lambda p: ui.bh(p.to_numpy()))
     gene_pick = mo.ui.dropdown(list(anova.interaction.sort_values().index[:30]), value=anova.interaction.idxmin(), label="Transcript (30 strongest interactions)")
     gene_pick
@@ -450,12 +450,12 @@ def _(mo, ui):
         ui.quiz("A gene and a metabolite correlate at r = 0.8 across samples from two tissues, and at r = 0.0 within each tissue. The honest summary is", ["The gene controls the metabolite", "Both differ between tissues; there is no evidence that they vary together otherwise", "The correlation is an error", "r = 0.4 on average"], 1, "A shared cause (tissue) produces the overall correlation."),
         ui.quiz("A pipeline selects the 50 features most associated with outcome using all patients, then reports 5-fold cross-validated accuracy of 85%. This number is", ["Valid", "Optimistic by an unknown amount, because selection saw the test folds", "Pessimistic", "Valid if the classifier is simple"], 1, "On pure noise this procedure reports far above chance."),
         ui.quiz("In a genotype × diet experiment, a gene rises with diet X in wild type and is flat in the knockout. Which term captures this?", ["Main effect of diet", "Main effect of genotype", "The interaction", "The residual"], 2, "The diet effect depends on genotype: non-parallel lines."),
-        mo.md("## Limits"), ui.limitations("42"),
+        mo.md("## Limits"), ui.limitations("43"),
         mo.accordion({"Exercises": mo.md(r"""
     1. Compute the RV coefficient between the first and second half of the mRNA features. Is "agreement between layers" larger or smaller than agreement within a layer?
     2. Add a fourth layer of pure noise (150 × 500). How do the joint factors and the variance table change under each scaling?
     3. Regress subtype out of all layers (use `within`) and rerun the joint factors. What does factor 1 separate now? Look at its loadings.
-    4. In section 5, select features with `p42.top_features` on the training set and predict the test set with 5, 20 and 100 features per layer. Does microRNA ever help?
+    4. In section 5, select features with `p43.top_features` on the training set and predict the test set with 5, 20 and 100 features per layer. Does microRNA ever help?
     5. For nutrimouse, test the interaction for the 21 fatty acids. Which lipids respond to diet differently in the two genotypes?
     6. **Real tools:** MOFA2 and MEFISTO (factor models with missing data and several groups), mixOmics (sPLS, DIABLO), `FactoMineR` (MFA), iCluster and SNF (clustering), JIVE; `MultiAssayExperiment` and `muon` (containers that keep samples aligned); limma and `statsmodels` formulas for interactions.
     """)})])
@@ -470,14 +470,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form42, view42 = panel.editor("P42")
-    view42
-    return (form42,)
+    form43, view43 = panel.editor("P43")
+    view43
+    return (form43,)
 
 
 @app.cell(hide_code=True)
-def _(form42, panel):
-    panel.result("P42", form42)
+def _(form43, panel):
+    panel.result("P43", form43)
 
 
 if __name__ == "__main__":

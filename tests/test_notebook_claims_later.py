@@ -5,7 +5,7 @@ import pandas as pd
 from scipy import stats
 
 from seqlab import ui
-from seqlab.projects import p28, p03, p11, p09, p29, p21, p36, p39, p05, p12
+from seqlab.projects import p28, p03, p11, p09, p29, p21, p36, p40, p05, p12
 
 
 def test_p24_against_statsmodels_and_simulation():
@@ -71,10 +71,10 @@ def test_p29():
 
 
 def test_p30_real_run():
-    scans, rt = p39.load_run(); found = p39.find_features(scans, rt); truth = p39.openms_features()
-    assert len(truth) == 74 and len(found) == 1761 and round(p39.recall(found, truth), 2) == 0.88                          # notebook 39
+    scans, rt = p40.load_run(); found = p40.find_features(scans, rt); truth = p40.openms_features()
+    assert len(truth) == 74 and len(found) == 1761 and round(p40.recall(found, truth), 2) == 0.88                          # notebook 40
     r = np.random.default_rng(0); a = np.sort(r.uniform(100, 900, 300)); b = 1.02 * a - 7 + r.normal(0, 1, 300); bad = r.random(300) < 0.45; b[bad] = r.uniform(100, 900, bad.sum())
-    s, i = p39.fit_alignment(a, b); assert abs(s - 1.02) < 0.005 and np.abs(s * a + i - (1.02 * a - 7)).max() < 2          # holds with 45% wrong matches
+    s, i = p40.fit_alignment(a, b); assert abs(s - 1.02) < 0.005 and np.abs(s * a + i - (1.02 * a - 7)).max() < 2          # holds with 45% wrong matches
 
 
 def test_p31():
@@ -245,31 +245,31 @@ def test_fate_probabilities_on_a_fork_and_on_the_real_pancreas():
     assert prob[(fine == "Epsilon") & ~end].mean(0)[0] > 0.3 and right(diff, 40)[0]["Epsilon"] < 0.3                   # epsilon cells leak towards alpha, more with larger k
 
 
-def test_notebook_40_claims_on_real_data():
+def test_notebook_41_claims_on_real_data():
     """One person's samples are far closer than different people's; counting samples instead of people inflates every test."""
     from scipy import stats
-    from seqlab.projects import p40
+    from seqlab.projects import p41
     from seqlab.ui import bh
-    T, M = p40.load_hmp2(); X = T.to_numpy(); person = M.subject.to_numpy(); dx = M.diagnosis.to_numpy(); per = M.groupby("subject").diagnosis.first()
+    T, M = p41.load_hmp2(); X = T.to_numpy(); person = M.subject.to_numpy(); dx = M.diagnosis.to_numpy(); per = M.groupby("subject").diagnosis.first()
     assert X.shape == (1595, 87) and len(per) == 130 and per.value_counts().to_dict() == dict(CD=65, UC=38, nonIBD=27) and M.groupby("subject").diagnosis.nunique().max() == 1
-    H = p40.shannon(X); hp = M.assign(H=H).groupby("subject").H.mean(); assert np.median(H[dx == "CD"]) < np.median(H[dx == "UC"]) < np.median(H[dx == "nonIBD"])
+    H = p41.shannon(X); hp = M.assign(H=H).groupby("subject").H.mean(); assert np.median(H[dx == "CD"]) < np.median(H[dx == "UC"]) < np.median(H[dx == "nonIBD"])
     assert stats.mannwhitneyu(H[dx == "CD"], H[dx == "nonIBD"]).pvalue < 1e-12 and 1e-4 < stats.mannwhitneyu(hp[per == "CD"], hp[per == "nonIBD"]).pvalue < 0.05
-    D = p40.bray_curtis(X); same = person[:, None] == person[None]; iu = np.triu_indices(len(D), 1); assert np.median(D[iu][same[iu]]) < 0.45 and np.median(D[iu][~same[iu]]) > 0.7
-    assert p40.pcoa(D, 2)[1].sum() < 0.25
-    C = p40.clr(X); a, b = dx == "CD", dx == "nonIBD"; by_sample = bh(np.array([stats.mannwhitneyu(C[a, j], C[b, j]).pvalue for j in range(87)]))
+    D = p41.bray_curtis(X); same = person[:, None] == person[None]; iu = np.triu_indices(len(D), 1); assert np.median(D[iu][same[iu]]) < 0.45 and np.median(D[iu][~same[iu]]) > 0.7
+    assert p41.pcoa(D, 2)[1].sum() < 0.25
+    C = p41.clr(X); a, b = dx == "CD", dx == "nonIBD"; by_sample = bh(np.array([stats.mannwhitneyu(C[a, j], C[b, j]).pvalue for j in range(87)]))
     cp = pd.DataFrame(C).groupby(person).mean(); d = per[cp.index].to_numpy(); by_person = bh(np.array([stats.mannwhitneyu(cp[d == "CD"].to_numpy()[:, j], cp[d == "nonIBD"].to_numpy()[:, j]).pvalue for j in range(87)]))
     assert (by_sample < 0.05).sum() > 50 and (by_person < 0.05).sum() < 15
     thin = np.arange(0, len(D), 4); Dt, pt = D[np.ix_(thin, thin)], person[thin]; r = np.random.default_rng(0); people, inv = np.unique(pt, return_inverse=True); naive = honest = 0
     for _ in range(8):
-        fake = r.permutation(per[people].to_numpy())[inv]; f = p40.pseudo_f(Dt, fake); naive += (1 + sum(p40.pseudo_f(Dt, r.permutation(fake)) >= f for _ in range(99))) / 100 < 0.05; honest += p40.permanova(Dt, fake, pt, 99, r) < 0.05
+        fake = r.permutation(per[people].to_numpy())[inv]; f = p41.pseudo_f(Dt, fake); naive += (1 + sum(p41.pseudo_f(Dt, r.permutation(fake)) >= f for _ in range(99))) / 100 < 0.05; honest += p41.permanova(Dt, fake, pt, 99, r) < 0.05
     assert naive >= 6 and honest <= 2
 
 
 def test_principal_coordinates_equal_principal_components_for_euclidean_distances():
-    from seqlab.projects import p40
-    r = np.random.default_rng(0); X = r.normal(0, 1, (25, 4)) * [3, 2, 1, 0.5]; D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); Y, share = p40.pcoa(D, 4)
+    from seqlab.projects import p41
+    r = np.random.default_rng(0); X = r.normal(0, 1, (25, 4)) * [3, 2, 1, 0.5]; D = np.sqrt(((X[:, None] - X[None]) ** 2).sum(2)); Y, share = p41.pcoa(D, 4)
     Xc = X - X.mean(0); s = np.linalg.svd(Xc, compute_uv=False); assert np.allclose(share, s ** 2 / (s ** 2).sum()) and np.allclose(np.sqrt(((Y[:, None] - Y[None]) ** 2).sum(2)), D)
-    assert np.isclose(p40.shannon(np.ones((1, 7)))[0], np.log(7)) and p40.bray_curtis(np.array([[1.0, 0], [0, 1]]))[0, 1] == 1
+    assert np.isclose(p41.shannon(np.ones((1, 7)))[0], np.log(7)) and p41.bray_curtis(np.array([[1.0, 0], [0, 1]]))[0, 1] == 1
 
 
 def test_notebook_32_claims_on_real_data():
@@ -372,52 +372,52 @@ def test_nearest_start_site_and_empirical_p_have_their_known_values():
     x = np.random.default_rng(0).normal(0, 1, (5, 16)); y = np.random.default_rng(1).normal(0, 1, (5, 16)); assert np.allclose(p26.row_correlation(x, y), [np.corrcoef(a, c)[0, 1] for a, c in zip(x, y)])
 
 
-def test_notebook_44_claims_on_real_data():
+def test_notebook_45_claims_on_real_data():
     """Survival: our Cox fit equals statsmodels'; best cut-offs inflate; the signature validates modestly; effects fade after five years."""
     import statsmodels.api as sm
     from scipy import stats
     from seqlab import ui
-    from seqlab.projects import p44
-    c, g = p44.load_breast(); t, e = c.years.to_numpy(), c.event.to_numpy(); assert len(c) == 198 and e.sum() == 51 and g.shape[1] == 76
-    X = np.c_[c.age / 10, c["size"], c.grade3, c.er_positive].astype(float); b, se = p44.cox_fit(X, t, e); ref = sm.PHReg(t, X, status=e, ties="breslow").fit(); assert np.allclose(b, ref.params, atol=1e-5) and np.allclose(se, ref.bse, atol=1e-4)
-    km = p44.kaplan_meier(t, e); assert np.allclose(km[1], sm.SurvfuncRight(t, e).surv_prob) and 0.78 < km[1][km[0] <= 5][-1] < 0.86
-    assert np.isclose(p44.logrank(t, e, c.er_positive.to_numpy())[0], sm.duration.survdiff(t, e, c.er_positive.to_numpy())[0]) and np.exp(b[3]) < 0.7 < np.exp(p44.cox_fit(c.grade3.to_numpy(float), t, e)[0][0])
-    Z = ((g - g.mean()) / g.std()).to_numpy(); p = np.array([2 * stats.norm.sf(abs(bb[0] / ss[0])) for bb, ss in (p44.cox_fit(Z[:, [j]], t, e) for j in range(76))]); assert 8 <= (p < 0.05).sum() <= 20 and (ui.bh(p) < 0.05).sum() == 0
-    x = g.iloc[:, int(np.argsort(np.abs(p - 0.5))[2])].to_numpy(); cuts = np.quantile(x, np.linspace(0.2, 0.8, 25)); r = np.random.default_rng(0); null = np.array([p44.smallest_p(r.permutation(x), t, e, cuts) for _ in range(100)]); assert (null < 0.05).mean() > 0.12
-    inside = p44.concordance(Z @ p44.cox_fit(Z, t, e, 30.0)[0], t, e); cv = np.mean([p44.concordance(p44.cross_validated_risk(g.to_numpy(), t, e, 30.0, seed=s), t, e) for s in range(3)]); assert inside > 0.85 and 0.6 < cv < 0.75 and inside - cv > 0.12
-    er = c.er_positive.to_numpy(float); early = p44.cox_fit(er, np.minimum(t, 5), e * (t <= 5)); late = p44.cox_fit(er[t > 5], t[t > 5], e[t > 5]); assert np.exp(early[0][0]) < 0.55 and np.exp(late[0][0] + 1.96 * late[1][0]) > 1 and early[0][0] + 1.96 * early[1][0] < 0
+    from seqlab.projects import p45
+    c, g = p45.load_breast(); t, e = c.years.to_numpy(), c.event.to_numpy(); assert len(c) == 198 and e.sum() == 51 and g.shape[1] == 76
+    X = np.c_[c.age / 10, c["size"], c.grade3, c.er_positive].astype(float); b, se = p45.cox_fit(X, t, e); ref = sm.PHReg(t, X, status=e, ties="breslow").fit(); assert np.allclose(b, ref.params, atol=1e-5) and np.allclose(se, ref.bse, atol=1e-4)
+    km = p45.kaplan_meier(t, e); assert np.allclose(km[1], sm.SurvfuncRight(t, e).surv_prob) and 0.78 < km[1][km[0] <= 5][-1] < 0.86
+    assert np.isclose(p45.logrank(t, e, c.er_positive.to_numpy())[0], sm.duration.survdiff(t, e, c.er_positive.to_numpy())[0]) and np.exp(b[3]) < 0.7 < np.exp(p45.cox_fit(c.grade3.to_numpy(float), t, e)[0][0])
+    Z = ((g - g.mean()) / g.std()).to_numpy(); p = np.array([2 * stats.norm.sf(abs(bb[0] / ss[0])) for bb, ss in (p45.cox_fit(Z[:, [j]], t, e) for j in range(76))]); assert 8 <= (p < 0.05).sum() <= 20 and (ui.bh(p) < 0.05).sum() == 0
+    x = g.iloc[:, int(np.argsort(np.abs(p - 0.5))[2])].to_numpy(); cuts = np.quantile(x, np.linspace(0.2, 0.8, 25)); r = np.random.default_rng(0); null = np.array([p45.smallest_p(r.permutation(x), t, e, cuts) for _ in range(100)]); assert (null < 0.05).mean() > 0.12
+    inside = p45.concordance(Z @ p45.cox_fit(Z, t, e, 30.0)[0], t, e); cv = np.mean([p45.concordance(p45.cross_validated_risk(g.to_numpy(), t, e, 30.0, seed=s), t, e) for s in range(3)]); assert inside > 0.85 and 0.6 < cv < 0.75 and inside - cv > 0.12
+    er = c.er_positive.to_numpy(float); early = p45.cox_fit(er, np.minimum(t, 5), e * (t <= 5)); late = p45.cox_fit(er[t > 5], t[t > 5], e[t > 5]); assert np.exp(early[0][0]) < 0.55 and np.exp(late[0][0] + 1.96 * late[1][0]) > 1 and early[0][0] + 1.96 * early[1][0] < 0
 
 
-def test_notebook_47_claims_on_real_data():
+def test_notebook_48_claims_on_real_data():
     """Chemoinformatics: logP tracks solubility, similar molecules are more alike on average with many cliffs, descriptors beat fingerprints, scaffold splits are harder."""
     from sklearn.ensemble import RandomForestRegressor
-    from seqlab.projects import p47
-    d = p47.load_esol(); y = d.logS.to_numpy(); assert len(d) == 1128 and all(p47.molecule(s) is not None for s in d.smiles[:50]) and p47.molecule("C1CC") is None
-    X = p47.describe(d.smiles); cols = ["logp", "mw", "rotatable", "aromatic_share"]; assert np.corrcoef(X.logp, y)[0, 1] < -0.75; b = p47.least_squares(X[cols].to_numpy(), y); fit = b[0] + X[cols].to_numpy() @ b[1:]; assert 0.7 < 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum() < 0.85 and b[1] < 0
-    caffeine = p47.describe(["Cn1cnc2c1c(=O)n(C)c(=O)n2C"]).iloc[0]; assert abs(caffeine.mw - 194.2) < 0.1 and caffeine.donors == 0
-    F = p47.fingerprints(d.smiles); S = p47.tanimoto(F, F); i, j = np.triu_indices(len(d), 1); s, dy = S[i, j], np.abs(y[i] - y[j]); assert np.allclose(np.diag(S), 1) and np.median(dy[s < 0.1]) > 1.5 * np.median(dy[(s >= 0.6) & (s < 0.8)])
-    assert p47.count_cliffs(S, y, 0.8, 2.0) > 30 and S[list(d.name).index("Tetradecane"), list(d.name).index("Nonane")] == 1
-    rmse = lambda a, c: float(np.sqrt(np.mean((a - c) ** 2))); order = np.random.default_rng(0).permutation(len(d)); cut = int(0.8 * len(d)); sc = p47.scaffolds(d.smiles); out = {}
-    for name, (tr, te) in dict(random=(order[:cut], order[cut:]), scaffold=p47.scaffold_split(sc, 0.2)).items():
-        lin = p47.least_squares(X.iloc[tr][cols].to_numpy(), y[tr]); out[name] = dict(lin=rmse(lin[0] + X.iloc[te][cols].to_numpy() @ lin[1:], y[te]), desc=rmse(RandomForestRegressor(200, random_state=0, n_jobs=2).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]), y[te]),
+    from seqlab.projects import p48
+    d = p48.load_esol(); y = d.logS.to_numpy(); assert len(d) == 1128 and all(p48.molecule(s) is not None for s in d.smiles[:50]) and p48.molecule("C1CC") is None
+    X = p48.describe(d.smiles); cols = ["logp", "mw", "rotatable", "aromatic_share"]; assert np.corrcoef(X.logp, y)[0, 1] < -0.75; b = p48.least_squares(X[cols].to_numpy(), y); fit = b[0] + X[cols].to_numpy() @ b[1:]; assert 0.7 < 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum() < 0.85 and b[1] < 0
+    caffeine = p48.describe(["Cn1cnc2c1c(=O)n(C)c(=O)n2C"]).iloc[0]; assert abs(caffeine.mw - 194.2) < 0.1 and caffeine.donors == 0
+    F = p48.fingerprints(d.smiles); S = p48.tanimoto(F, F); i, j = np.triu_indices(len(d), 1); s, dy = S[i, j], np.abs(y[i] - y[j]); assert np.allclose(np.diag(S), 1) and np.median(dy[s < 0.1]) > 1.5 * np.median(dy[(s >= 0.6) & (s < 0.8)])
+    assert p48.count_cliffs(S, y, 0.8, 2.0) > 30 and S[list(d.name).index("Tetradecane"), list(d.name).index("Nonane")] == 1
+    rmse = lambda a, c: float(np.sqrt(np.mean((a - c) ** 2))); order = np.random.default_rng(0).permutation(len(d)); cut = int(0.8 * len(d)); sc = p48.scaffolds(d.smiles); out = {}
+    for name, (tr, te) in dict(random=(order[:cut], order[cut:]), scaffold=p48.scaffold_split(sc, 0.2)).items():
+        lin = p48.least_squares(X.iloc[tr][cols].to_numpy(), y[tr]); out[name] = dict(lin=rmse(lin[0] + X.iloc[te][cols].to_numpy() @ lin[1:], y[te]), desc=rmse(RandomForestRegressor(200, random_state=0, n_jobs=2).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]), y[te]),
                                                                                  bits=rmse(RandomForestRegressor(100, random_state=0, n_jobs=2).fit(F[tr], y[tr]).predict(F[te]), y[te]), near=np.median(S[np.ix_(te, tr)].max(1)))
         assert not set(sc[tr]) & set(sc[te]) if name == "scaffold" else True
     assert out["random"]["desc"] < out["random"]["lin"] < out["random"]["bits"] and all(out["scaffold"][k] > out["random"][k] for k in ("lin", "desc", "bits")) and out["scaffold"]["near"] < out["random"]["near"]
 
 
-def test_notebook_43_claims_on_real_data():
+def test_notebook_44_claims_on_real_data():
     """Co-expression: correlations far wider than chance, known complexes recovered, component removal trades specificity for signal, modules unstable."""
     from sklearn.metrics import adjusted_rand_score
-    from seqlab.projects import p43
-    d = p43.load_lcl(); X, fam = d["X"], d["family"]; assert X.shape[1] == 445 and 2000 < len(X) < 3500 and (fam == "Cytosolic ribosome").sum() > 60 and (fam == "MCM helicase").sum() == 6
-    iu = np.triu_indices(len(X), 1); same = ((fam[:, None] == fam[None, :]) & (fam[:, None] != ""))[iu]; known = ((fam[:, None] != "") & (fam[None, :] != ""))[iu]; R = p43.correlation_matrix(X); v = R[iu]
-    assert v.std() > 3.5 / np.sqrt(444) and (np.abs(v) > 0.3).mean() > 0.1 and p43.auroc(v, same) > 0.9 and 0.7 < p43.auroc(v[known], same[known]) < 0.88
+    from seqlab.projects import p44
+    d = p44.load_lcl(); X, fam = d["X"], d["family"]; assert X.shape[1] == 445 and 2000 < len(X) < 3500 and (fam == "Cytosolic ribosome").sum() > 60 and (fam == "MCM helicase").sum() == 6
+    iu = np.triu_indices(len(X), 1); same = ((fam[:, None] == fam[None, :]) & (fam[:, None] != ""))[iu]; known = ((fam[:, None] != "") & (fam[None, :] != ""))[iu]; R = p44.correlation_matrix(X); v = R[iu]
+    assert v.std() > 3.5 / np.sqrt(444) and (np.abs(v) > 0.3).mean() > 0.1 and p44.auroc(v, same) > 0.9 and 0.7 < p44.auroc(v[known], same[known]) < 0.88
     mito, ribo, prot = fam == "Mitochondrial ribosome", fam == "Cytosolic ribosome", fam == "Proteasome"; within = lambda M, a: M[np.ix_(a, a)][np.triu_indices(a.sum(), 1)].mean(); assert within(R, mito) > 0.35 and R[np.ix_(mito, prot)].mean() > 0.3
-    R2 = p43.correlation_matrix(p43.remove_components(X, 2)); assert within(R2, mito) < 0.15 and abs(R2[np.ix_(mito, prot)].mean()) < 0.1 and within(R2, ribo) > 0.45 and within(R2, fam == "Histones") > 0.4 and p43.auroc(R2[iu], same) < p43.auroc(v, same) - 0.1
-    A, k = p43.soft_network(np.clip(R2, 0, None), 6); T = p43.topological_overlap(A); assert p43.auroc(T[iu], same) > p43.auroc(R2[iu], same) and np.allclose(T, T.T) and T.max() <= 1 + 1e-9
-    h = np.random.default_rng(1).permutation(445); a, b = h[:222], h[222:]; rep = lambda kk: np.corrcoef(p43.correlation_matrix(p43.remove_components(X[:, a], kk))[iu], p43.correlation_matrix(p43.remove_components(X[:, b], kk))[iu])[0, 1]; assert rep(0) > 0.85 > rep(10)
-    lab = p43.modules(R2, 25); hist = lab[fam == "Histones"]; assert np.bincount(hist).max() >= 20 and adjusted_rand_score(p43.modules(p43.correlation_matrix(p43.remove_components(X[:, a], 2)), 25), p43.modules(p43.correlation_matrix(p43.remove_components(X[:, b], 2)), 25)) < 0.6
-    e = p43.eigengene(X[ribo]); assert np.corrcoef(e, X[ribo].mean(0))[0, 1] > 0.9
+    R2 = p44.correlation_matrix(p44.remove_components(X, 2)); assert within(R2, mito) < 0.15 and abs(R2[np.ix_(mito, prot)].mean()) < 0.1 and within(R2, ribo) > 0.45 and within(R2, fam == "Histones") > 0.4 and p44.auroc(R2[iu], same) < p44.auroc(v, same) - 0.1
+    A, k = p44.soft_network(np.clip(R2, 0, None), 6); T = p44.topological_overlap(A); assert p44.auroc(T[iu], same) > p44.auroc(R2[iu], same) and np.allclose(T, T.T) and T.max() <= 1 + 1e-9
+    h = np.random.default_rng(1).permutation(445); a, b = h[:222], h[222:]; rep = lambda kk: np.corrcoef(p44.correlation_matrix(p44.remove_components(X[:, a], kk))[iu], p44.correlation_matrix(p44.remove_components(X[:, b], kk))[iu])[0, 1]; assert rep(0) > 0.85 > rep(10)
+    lab = p44.modules(R2, 25); hist = lab[fam == "Histones"]; assert np.bincount(hist).max() >= 20 and adjusted_rand_score(p44.modules(p44.correlation_matrix(p44.remove_components(X[:, a], 2)), 25), p44.modules(p44.correlation_matrix(p44.remove_components(X[:, b], 2)), 25)) < 0.6
+    e = p44.eigengene(X[ribo]); assert np.corrcoef(e, X[ribo].mean(0))[0, 1] > 0.9
 
 
 def test_notebook_27_claims_on_real_data():
@@ -451,86 +451,128 @@ def test_notebook_13_claims_on_real_data():
     assert 0.1 < np.mean(est) < 0.9 and np.std(est) > 0.2
 
 
-def test_notebook_45_claims_on_real_data():
+def test_notebook_46_claims_on_real_data():
     """Diagnostic tests: AUCs and their uncertainty, threshold optimism, predictive values, a model that validates and one that overfits."""
     import statsmodels.api as sm
     from scipy.stats import rankdata
-    from seqlab.projects import p45
-    a = p45.load_asah(); y = a.poor.to_numpy(); s, k, w = a.s100b.to_numpy(), a.ndka.to_numpy(), a.wfns.to_numpy(float); assert len(a) == 113 and y.sum() == 41
-    auc = lambda m, o: (rankdata(m)[o == 1].sum() - o.sum() * (o.sum() + 1) / 2) / (o.sum() * (len(o) - o.sum())); assert np.isclose(p45.roc(s, y)[2], auc(s, y)) and 0.7 < auc(s, y) < 0.76 and auc(k, y) < auc(s, y) < auc(w, y)
+    from seqlab.projects import p46
+    a = p46.load_asah(); y = a.poor.to_numpy(); s, k, w = a.s100b.to_numpy(), a.ndka.to_numpy(), a.wfns.to_numpy(float); assert len(a) == 113 and y.sum() == 41
+    auc = lambda m, o: (rankdata(m)[o == 1].sum() - o.sum() * (o.sum() + 1) / 2) / (o.sum() * (len(o) - o.sum())); assert np.isclose(p46.roc(s, y)[2], auc(s, y)) and 0.7 < auc(s, y) < 0.76 and auc(k, y) < auc(s, y) < auc(w, y)
     r = np.random.default_rng(0); b = np.array([(auc(s[i], y[i]), auc(k[i], y[i])) for i in (r.integers(0, 113, 113) for _ in range(600))]); d = b[:, 0] - b[:, 1]; assert np.quantile(d, 0.025) < 0 < np.quantile(d, 0.975) and np.quantile(b[:, 0], 0.975) - np.quantile(b[:, 0], 0.025) > 0.12
-    cand = np.unique(s); J = [sum(p45.sens_spec(s, y, t)) - 1 for t in cand]; best = cand[int(np.argmax(J))]; se, sp = p45.sens_spec(s, y, best); assert abs(best - 0.22) < 1e-9 and 0.6 < se < 0.68 and 0.78 < sp < 0.84
-    assert p45.predictive_values(se, sp, 0.02)[0] < 0.1 < 0.55 < p45.predictive_values(se, sp, y.mean())[0] and np.isclose(p45.predictive_values(0.9, 0.9, 0.01)[0], 9 / 108)
-    dev, val = p45.load_pima(); assert (len(dev), len(val)) == (200, 332); beta = p45.logistic(dev[p45.PIMA], dev.diabetes); assert np.allclose(beta, sm.Logit(dev.diabetes, sm.add_constant(dev[p45.PIMA])).fit(disp=0).params, atol=1e-6)
-    p = p45.predict(beta, val[p45.PIMA]); yv = val.diabetes.to_numpy(); slope = p45.logistic(np.log(p / (1 - p))[:, None], yv)[1]; assert auc(p, yv) > 0.83 and 0.8 < slope < 1.15 and np.mean((p - yv) ** 2) < 0.16 and auc(p, yv) > auc(val.glu.to_numpy(float), yv)
-    Xd = np.c_[dev[p45.PIMA].to_numpy(float), r.normal(0, 1, (200, 25))]; Xv = np.c_[val[p45.PIMA].to_numpy(float), r.normal(0, 1, (332, 25))]; big = p45.logistic(Xd, dev.diabetes); pb = np.clip(p45.predict(big, Xv), 1e-6, 1 - 1e-6)
-    assert auc(p45.predict(big, Xd), dev.diabetes.to_numpy()) > auc(p45.predict(beta, dev[p45.PIMA]), dev.diabetes.to_numpy()) and auc(pb, yv) < auc(p, yv) and p45.logistic(np.log(pb / (1 - pb))[:, None], yv)[1] < 0.7
-    wgt = np.where(yv == 1, 0.08 / yv.mean(), 0.92 / (1 - yv.mean())); assert np.average(p, weights=wgt) > 0.2 and abs(np.average(p45.shift_prevalence(p, dev.diabetes.mean(), 0.08), weights=wgt) - 0.08) < 0.03
-    assert p45.net_benefit(p, yv, 0.2) > p45.net_benefit(np.ones(len(yv)), yv, 0.2) > 0 and p45.net_benefit(np.ones(len(yv)), yv, 0.5) < 0 < p45.net_benefit(p, yv, 0.5)
+    cand = np.unique(s); J = [sum(p46.sens_spec(s, y, t)) - 1 for t in cand]; best = cand[int(np.argmax(J))]; se, sp = p46.sens_spec(s, y, best); assert abs(best - 0.22) < 1e-9 and 0.6 < se < 0.68 and 0.78 < sp < 0.84
+    assert p46.predictive_values(se, sp, 0.02)[0] < 0.1 < 0.55 < p46.predictive_values(se, sp, y.mean())[0] and np.isclose(p46.predictive_values(0.9, 0.9, 0.01)[0], 9 / 108)
+    dev, val = p46.load_pima(); assert (len(dev), len(val)) == (200, 332); beta = p46.logistic(dev[p46.PIMA], dev.diabetes); assert np.allclose(beta, sm.Logit(dev.diabetes, sm.add_constant(dev[p46.PIMA])).fit(disp=0).params, atol=1e-6)
+    p = p46.predict(beta, val[p46.PIMA]); yv = val.diabetes.to_numpy(); slope = p46.logistic(np.log(p / (1 - p))[:, None], yv)[1]; assert auc(p, yv) > 0.83 and 0.8 < slope < 1.15 and np.mean((p - yv) ** 2) < 0.16 and auc(p, yv) > auc(val.glu.to_numpy(float), yv)
+    Xd = np.c_[dev[p46.PIMA].to_numpy(float), r.normal(0, 1, (200, 25))]; Xv = np.c_[val[p46.PIMA].to_numpy(float), r.normal(0, 1, (332, 25))]; big = p46.logistic(Xd, dev.diabetes); pb = np.clip(p46.predict(big, Xv), 1e-6, 1 - 1e-6)
+    assert auc(p46.predict(big, Xd), dev.diabetes.to_numpy()) > auc(p46.predict(beta, dev[p46.PIMA]), dev.diabetes.to_numpy()) and auc(pb, yv) < auc(p, yv) and p46.logistic(np.log(pb / (1 - pb))[:, None], yv)[1] < 0.7
+    wgt = np.where(yv == 1, 0.08 / yv.mean(), 0.92 / (1 - yv.mean())); assert np.average(p, weights=wgt) > 0.2 and abs(np.average(p46.shift_prevalence(p, dev.diabetes.mean(), 0.08), weights=wgt) - 0.08) < 0.03
+    assert p46.net_benefit(p, yv, 0.2) > p46.net_benefit(np.ones(len(yv)), yv, 0.2) > 0 and p46.net_benefit(np.ones(len(yv)), yv, 0.5) < 0 < p46.net_benefit(p, yv, 0.5)
 
 
-def test_notebook_46_claims_on_real_data():
+def test_notebook_47_claims_on_real_data():
     """The trial's overall effect, the discordant subgroups without any interaction, and how often null trials produce subgroup findings."""
     from scipy import stats
     from statsmodels.stats.multitest import multipletests
-    from seqlab.projects import p46
-    t, y, S = p46.load_trial(); assert len(t) == 602 and t.sum() == 295 and y[t == 0].sum() == 52 and y[t == 1].sum() == 27 and S.shape[1] == 16
-    rd, se = p46.risk_difference(t, y); rr, lo, hi = p46.relative_risk(t, y); assert abs(rd + 0.078) < 0.002 and rd + 1.96 * se < 0 and 0.5 < rr < 0.58 and hi < 1 and 11 < 1 / abs(rd) < 14
-    assert max(abs(p46.standardised_difference(t, S[c])) for c in S) < 0.2
-    def row(g): d1, s1 = p46.risk_difference(t[g == 1], y[g == 1]); d0, s0 = p46.risk_difference(t[g == 0], y[g == 0]); return d1, 2 * stats.norm.sf(abs(d1 / s1)), d0, 2 * stats.norm.sf(abs(d0 / s0)), p46.interaction(t, y, g)[1]
+    from seqlab.projects import p47
+    t, y, S = p47.load_trial(); assert len(t) == 602 and t.sum() == 295 and y[t == 0].sum() == 52 and y[t == 1].sum() == 27 and S.shape[1] == 16
+    rd, se = p47.risk_difference(t, y); rr, lo, hi = p47.relative_risk(t, y); assert abs(rd + 0.078) < 0.002 and rd + 1.96 * se < 0 and 0.5 < rr < 0.58 and hi < 1 and 11 < 1 / abs(rd) < 14
+    assert max(abs(p47.standardised_difference(t, S[c])) for c in S) < 0.2
+    def row(g): d1, s1 = p47.risk_difference(t[g == 1], y[g == 1]); d0, s0 = p47.risk_difference(t[g == 0], y[g == 0]); return d1, 2 * stats.norm.sf(abs(d1 / s1)), d0, 2 * stats.norm.sf(abs(d0 / s0)), p47.interaction(t, y, g)[1]
     R = np.array([row(S[c].to_numpy()) for c in S]); assert (R[:, [0, 2]] < 0).all() and ((R[:, 1] < 0.05) != (R[:, 3] < 0.05)).sum() >= 10 and (R[:, 4] < 0.05).sum() == 0
-    male = row(S["Male"].to_numpy()); assert male[1] > 0.3 and male[3] < 0.01 and male[4] > 0.4 and np.allclose(p46.holm(R[:, 4]), multipletests(R[:, 4], method="holm")[1])
+    male = row(S["Male"].to_numpy()); assert male[1] > 0.3 and male[3] < 0.01 and male[4] > 0.4 and np.allclose(p47.holm(R[:, 4]), multipletests(R[:, 4], method="holm")[1])
     r = np.random.default_rng(2); G = S.to_numpy(); hits = []
     for _ in range(150):
         tp = r.permutation(t); ben = inter = False
         for j in range(16):
-            g = G[:, j]; d1, s1 = p46.risk_difference(tp[g == 1], y[g == 1]); d0, s0 = p46.risk_difference(tp[g == 0], y[g == 0]); ben |= (d1 / s1 < -1.96) or (d0 / s0 < -1.96); inter |= abs((d1 - d0) / np.hypot(s1, s0)) > 1.96
+            g = G[:, j]; d1, s1 = p47.risk_difference(tp[g == 1], y[g == 1]); d0, s0 = p47.risk_difference(tp[g == 0], y[g == 0]); ben |= (d1 / s1 < -1.96) or (d0 / s0 < -1.96); inter |= abs((d1 - d0) / np.hypot(s1, s0)) > 1.96
         hits.append((ben, inter))
     hits = np.array(hits); assert 0.15 < hits[:, 0].mean() < 0.45 and 0.4 < hits[:, 1].mean() < 0.7
 
 
-def test_notebook_48_claims_on_real_data():
+def test_notebook_49_claims_on_real_data():
     """Virtual screening: similarity enriches the top of the library, varies widely with the query set, and finds fewer scaffolds than compounds."""
     from scipy.stats import rankdata
-    from seqlab.projects import p48
-    d = p48.load_assay("MUV-846"); y, F, sc = d["active"], d["fingerprints"], d["scaffold"]; assert len(y) == 14714 and y.sum() == 30 and F.shape[1] == 2048 and y.mean() < 0.003
-    assert len(set(sc[y == 1])) < int(y.sum()) and p48.scaffold_hits(np.ones(len(y)), y, sc, 1.0) == (len(set(sc[y == 1])), len(set(sc[y == 1])))
-    runs = p48.similarity_runs("MUV-846", 5, 20); assert len(runs) == 20 and runs.ef_1.mean() > 10 and runs.ef_1.max() > 3 * runs.ef_1.min() and runs.ef_01.mean() > runs.ef_1.mean() > runs.ef_5.mean()
-    q = np.random.default_rng(0).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = p48.similarity_search(F[rest], F[q]); yr = y[rest]
-    curve = p48.hit_curve(s, yr); assert curve[0] == 0 and curve[-1] == yr.sum() and len(curve) == len(rest) + 1 and curve[int(0.01 * len(rest))] >= 5
-    auc = lambda v, l: (rankdata(v)[l == 1].sum() - l.sum() * (l.sum() + 1) / 2) / (l.sum() * (len(l) - l.sum()))
-    assert 0.7 < auc(s, yr) < 0.95 and p48.enrichment(s, yr, 0.01) > 10 and p48.bedroc(s, yr, 20.0) > 3
-    r = np.random.default_rng(3).random(len(rest)); assert abs(p48.bedroc(r, yr, 20.0) - 1) < 1.2 and p48.enrichment(r, yr, 1.0) == 1
-    found, total = p48.scaffold_hits(s, yr, sc[rest], 0.01); assert found < total and found <= int(yr[np.argsort(-s, kind="stable")[:int(round(0.01 * len(rest)))]].sum())
-    for name in ("MUV-846", "NR-AR"):
-        p = p48.model_scores(name); yy = p48.load_assay(name)["active"]; assert len(p) == len(yy) and p48.enrichment(p, yy, 0.01) > p48.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
-    tox = p48.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p48.enrichment(p48.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15
-
-
-def test_notebook_49_claims_on_real_data():
-    """Dose-response: the profile interval is asymmetric, fixing an asymptote moves EC50, the S. alba curves are not parallel, the budworm sexes differ, and the same assay gives six different EC50s."""
     from seqlab.projects import p49
-    x, y = p49.load_ryegrass(); assert len(x) == 24 and (x == 0).sum() == 6 and len(set(x)) == 7
-    top, bottom, ec50, hill = p49.fit_four_pl(x, y)
-    assert 7.5 < top < 8.1 and 0.3 < bottom < 0.7 and 2.9 < ec50 < 3.2 and 2.5 < hill < 3.4
-    assert abs(p49.four_pl(np.array([0.0]), top, bottom, ec50, hill)[0] - top) < 1e-12 and abs(p49.four_pl(np.array([ec50]), top, bottom, ec50, hill)[0] - (top + bottom) / 2) < 1e-12
-    assert p49.four_pl(np.array([1e12]), top, bottom, ec50, hill)[0] == pytest.approx(bottom, abs=1e-6)
-    lo, hi = p49.ec50_interval(x, y); assert lo < ec50 < hi and (hi - ec50) > 1.1 * (ec50 - lo)  # longer on the flat side
-    assert p49.fit_fixed_bottom(x, y)[1] > ec50 * 1.04  # fixing the bottom at zero moves EC50 by more than 4%
+    d = p49.load_assay("MUV-846"); y, F, sc = d["active"], d["fingerprints"], d["scaffold"]; assert len(y) == 14714 and y.sum() == 30 and F.shape[1] == 2048 and y.mean() < 0.003
+    assert len(set(sc[y == 1])) < int(y.sum()) and p49.scaffold_hits(np.ones(len(y)), y, sc, 1.0) == (len(set(sc[y == 1])), len(set(sc[y == 1])))
+    runs = p49.similarity_runs("MUV-846", 5, 20); assert len(runs) == 20 and runs.ef_1.mean() > 10 and runs.ef_1.max() > 3 * runs.ef_1.min() and runs.ef_01.mean() > runs.ef_1.mean() > runs.ef_5.mean()
+    q = np.random.default_rng(0).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = p49.similarity_search(F[rest], F[q]); yr = y[rest]
+    curve = p49.hit_curve(s, yr); assert curve[0] == 0 and curve[-1] == yr.sum() and len(curve) == len(rest) + 1 and curve[int(0.01 * len(rest))] >= 5
+    auc = lambda v, l: (rankdata(v)[l == 1].sum() - l.sum() * (l.sum() + 1) / 2) / (l.sum() * (len(l) - l.sum()))
+    assert 0.7 < auc(s, yr) < 0.95 and p49.enrichment(s, yr, 0.01) > 10 and p49.bedroc(s, yr, 20.0) > 3
+    r = np.random.default_rng(3).random(len(rest)); assert abs(p49.bedroc(r, yr, 20.0) - 1) < 1.2 and p49.enrichment(r, yr, 1.0) == 1
+    found, total = p49.scaffold_hits(s, yr, sc[rest], 0.01); assert found < total and found <= int(yr[np.argsort(-s, kind="stable")[:int(round(0.01 * len(rest)))]].sum())
+    for name in ("MUV-846", "NR-AR"):
+        p = p49.model_scores(name); yy = p49.load_assay(name)["active"]; assert len(p) == len(yy) and p49.enrichment(p, yy, 0.01) > p49.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
+    tox = p49.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p49.enrichment(p49.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15
 
-    sa = p49.load_salba(); names = sorted(sa); free = {k: p49.fit_four_pl(*sa[k]) for k in names}
+
+def test_notebook_50_claims_on_real_data():
+    """Dose-response: the profile interval is asymmetric, fixing an asymptote moves EC50, the S. alba curves are not parallel, the budworm sexes differ, and the same assay gives six different EC50s."""
+    from seqlab.projects import p50
+    x, y = p50.load_ryegrass(); assert len(x) == 24 and (x == 0).sum() == 6 and len(set(x)) == 7
+    top, bottom, ec50, hill = p50.fit_four_pl(x, y)
+    assert 7.5 < top < 8.1 and 0.3 < bottom < 0.7 and 2.9 < ec50 < 3.2 and 2.5 < hill < 3.4
+    assert abs(p50.four_pl(np.array([0.0]), top, bottom, ec50, hill)[0] - top) < 1e-12 and abs(p50.four_pl(np.array([ec50]), top, bottom, ec50, hill)[0] - (top + bottom) / 2) < 1e-12
+    assert p50.four_pl(np.array([1e12]), top, bottom, ec50, hill)[0] == pytest.approx(bottom, abs=1e-6)
+    lo, hi = p50.ec50_interval(x, y); assert lo < ec50 < hi and (hi - ec50) > 1.1 * (ec50 - lo)  # longer on the flat side
+    assert p50.fit_fixed_bottom(x, y)[1] > ec50 * 1.04  # fixing the bottom at zero moves EC50 by more than 4%
+
+    sa = p50.load_salba(); names = sorted(sa); free = {k: p50.fit_four_pl(*sa[k]) for k in names}
     assert names == ["Bentazone", "Glyphosate"] and free["Bentazone"][2] < free["Glyphosate"][2] and free["Bentazone"][3] > 1.7 * free["Glyphosate"][3]
-    shared = p49.shared_curve(*sa[names[0]], *sa[names[1]]); f, p, rss_shared, rss_free = p49.parallel_test(*sa[names[0]], *sa[names[1]])
+    shared = p50.shared_curve(*sa[names[0]], *sa[names[1]]); f, p, rss_shared, rss_free = p50.parallel_test(*sa[names[0]], *sa[names[1]])
     assert rss_shared > rss_free and f > 2 and p < 0.1 and min(free[k][3] for k in names) < shared[4] < max(free[k][3] for k in names)
     at90 = {k: free[k][2] * 9 ** (1 / free[k][3]) for k in names}
     assert abs(at90[names[0]] / at90[names[1]] - shared[2] / shared[3]) > 0.05  # the ratio depends on where it is read
 
-    bud = p49.load_budworm(); assert set(bud) == {"male", "female"} and all(t.sum() == 120 for _, _, t in bud.values())
-    (m, ms), (fm, fs) = p49.ld50(*bud["male"]), p49.ld50(*bud["female"]); assert 4 < m < 5.5 and 9 < fm < 11 and fm > 1.8 * m and ms > fs > 1
+    bud = p50.load_budworm(); assert set(bud) == {"male", "female"} and all(t.sum() == 120 for _, _, t in bud.values())
+    (m, ms), (fm, fs) = p50.ld50(*bud["male"]), p50.ld50(*bud["female"]); assert 4 < m < 5.5 and 9 < fm < 11 and fm > 1.8 * m and ms > fs > 1
     d, dead, tot = bud["male"]; pred = 1 / (1 + np.exp(-(ms * np.log(d) - ms * np.log(m)))); assert np.abs(pred - dead / tot).max() < 0.2
 
-    runs = p49.between_run_ec50(); assert len(runs) == 6 and runs.ec50.max() / runs.ec50.min() > 8 and np.isinf(runs.high).sum() >= 2 and (runs.low < runs.ec50).all()
+    runs = p50.between_run_ec50(); assert len(runs) == 6 and runs.ec50.max() / runs.ec50.min() > 8 and np.isinf(runs.high).sum() >= 2 and (runs.low < runs.ec50).all()
     spread = float(np.std(np.log(runs.ec50), ddof=1)); within = float(np.median(np.log(runs.high.replace(np.inf, np.nan) / runs.low).dropna()) / 3.92)
     assert spread > within  # between runs beats within a run
 
-    g = p49.hormesis_gain(); assert g["low_dose"] > g["control"] > 0 and g["control"] < g["fitted_top"] < g["low_dose"]
+    g = p50.hormesis_gain(); assert g["low_dose"] > g["control"] > 0 and g["control"] < g["fitted_top"] < g["low_dose"]
+
+
+def test_notebook_38_claims_on_real_data():
+    """Protein structures: the file parses by column, the contact map shows the fold, dihedrals cannot call a sheet, Kabsch recovers a known rotation, and the two flexibility measures agree only on the tail."""
+    from seqlab.projects import p38
+    text = p38.pdb_text("ubiquitin_xray"); xray = p38.parse_pdb(text)
+    assert len(xray) == 683 and int((xray.record == "ATOM").sum()) == 602 and int((xray.resname == "HOH").sum()) == 81 and xray.model.nunique() == 1
+    assert sum(int(l[13:17]) for l in text.splitlines() if l.startswith("SEQRES   1")) == 76
+    ca, res = p38.ca_coords(xray); assert ca.shape == (76, 3) and res[0] == 1 and res[-1] == 76
+    assert p38.sequence(xray).startswith("MQIFVKTLTGK") and p38.sequence(xray).endswith("LRLRGG")
+
+    caps = p38.parse_pdb(p38.pdb_text("hiv_capsid_ctd")); caps_ca, _ = p38.ca_coords(caps)
+    cu, cc = p38.contact_map(ca, 8.0), p38.contact_map(caps_ca, 8.0)
+    assert not cu.diagonal().any() and (cu == cu.T).all() and 7 < cu.sum(1).mean() < 10
+    far = lambda m: m[np.abs(np.subtract.outer(np.arange(len(m)), np.arange(len(m)))) > 6].mean()
+    assert far(cu) > 1.6 * far(cc)  # the beta sheet makes long-range contacts; an all-helical domain barely has any
+    assert p38.contact_map(ca, 14.0).sum(1).mean() > 3 * cu.sum(1).mean()
+
+    assert abs(p38.dihedral([1, 0, 0], [0, 0, 0], [0, 1, 0], [0, 1, 1]) + 90) < 1e-9   # the IUPAC sign, as in the standard formula
+    assert abs(p38.dihedral([1, 0, 0], [0, 0, 0], [0, 1, 0], [0, 1, -1]) - 90) < 1e-9
+    assert abs(p38.dihedral([1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0])) < 1e-9                        # eclipsed
+    assert abs(abs(p38.dihedral([1, 0, 0], [0, 0, 0], [0, 1, 0], [-1, 1, 0])) - 180) < 1e-9              # trans
+    for k in range(3):  # reversing the four atoms keeps the angle; mirroring the coordinates flips its sign
+        q = np.random.default_rng(k).normal(size=(4, 3))
+        assert abs(p38.dihedral(*q) - p38.dihedral(*q[::-1])) < 1e-9 and abs(p38.dihedral(*q) + p38.dihedral(*(q * [1, 1, -1]))) < 1e-9
+    d = p38.phi_psi(xray); assert len(d) == 76 and np.isnan(d.phi.iloc[0]) and np.isnan(d.psi.iloc[-1]) and d.phi[1:].notna().all()
+    assert (d.phi[1:] < 0).mean() > 0.85  # with the sign convention right, almost every residue has a negative phi
+    called = p38.assign_secondary(d.phi, d.psi); said = np.array([p38.helix_sheet(text).get(r, "-") for r in d.resseq])
+    assert 0.6 < (called == said).mean() < 0.8 and ((said == "-") & (called == "E")).sum() > 2 * ((said == "E") & (called == "-")).sum()
+
+    r = np.array([[0.0, -1, 0], [1, 0, 0], [0, 0, 1]])  # a known 90 degree turn
+    rot, rms = p38.kabsch(ca @ r.T + 17.0, ca); assert rms < 1e-8 and np.allclose(rot, r.T, atol=1e-8) and abs(np.linalg.det(rot) - 1) < 1e-9
+    assert np.allclose(p38.superpose(ca @ r.T + 17.0, ca), ca, atol=1e-8)
+    nmr = p38.parse_pdb(p38.pdb_text("ubiquitin_nmr")); models, nres = p38.nmr_models(nmr)
+    assert models.shape == (15, 76, 3) and (nres == res).all()
+    fit = np.array([p38.kabsch(m, ca)[1] for m in models]); assert 1.2 < fit.min() < 1.8 and 3 < fit.max() < 4.5
+
+    f = p38.rmsf(models); b = p38.bfactor_rmsf(p38.protein_atoms(xray).query("name == 'CA'").drop_duplicates("resseq").bfactor.to_numpy())
+    assert abs(p38.bfactor_rmsf(np.array([20.0]))[0] - 0.871) < 0.002 and len(f) == len(b) == 76
+    assert f.mean() > 1.8 * b.mean() and 0.1 < stats.spearmanr(f, b).statistic < 0.6
+    tail = set(range(72, 77)); assert len(tail & set(nres[np.argsort(-f)[:5]])) >= 3 and len(tail & set(res[np.argsort(-b)[:5]])) >= 3
+    assert set(nres[np.argsort(-f)[:6]]) - tail  # the ensemble also moves somewhere the crystal does not

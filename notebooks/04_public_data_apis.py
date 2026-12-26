@@ -406,7 +406,7 @@ def _(api, mo, pd):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    MTBLS79 is the study analysed in notebook 38. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). Both answered from an ordinary network in December 2026 (`pixi run test-live`).
+    MTBLS79 is the study analysed in notebook 39. Both archives have web APIs (`https://www.ebi.ac.uk/pride/ws/archive/v2/projects/PXD000001` and `https://www.ebi.ac.uk/metabolights/ws/studies/MTBLS79`). Both answered from an ordinary network in December 2026 (`pixi run test-live`).
 
     **How these calls were tested.** Every service in this notebook, UCSC's `list/chromosomes` call included, answered as expected from an ordinary network in December 2026. `pixi run test-live` repeats that check, and `pixi run test-data` asks each address whether it still answers.
 

@@ -75,7 +75,7 @@ def _(mo):
 def _(ui):
     ui.derivation("One formula, three familiar measures", [
         (r"D_0 = \sum_i p_i^{0} = S", "q = 0 counts every clone once: the richness."),
-        (r"D_1 = \lim_{q\to1} D_q = \exp\!\Big(-\sum_i p_i\ln p_i\Big)", "At q = 1 the exponent 1/(1−q) has no value; the limit is the exponential of the Shannon index of notebook 40."),
+        (r"D_1 = \lim_{q\to1} D_q = \exp\!\Big(-\sum_i p_i\ln p_i\Big)", "At q = 1 the exponent 1/(1−q) has no value; the limit is the exponential of the Shannon index of notebook 41."),
         (r"D_2 = \frac{1}{\sum_i p_i^2}", "q = 2 is the inverse of the chance that two reads drawn at random belong to the same clone (Simpson)."),
         (r"p_i = \tfrac1S \;\Rightarrow\; D_q = S \text{ for every } q", "For equally large clones all orders agree. The faster the curve falls with q, the more uneven the repertoire."),
     ])
@@ -300,7 +300,7 @@ def _(
     mo.md(f"Always answering the commonest epitope would be right {majority:.0%} of the time (dashed line). The nearest neighbour by both CDR3s is right **{accuracy.any_neighbour['Both CDR3s']:.0%}** of the time, and adding the V genes brings it to {accuracy.any_neighbour['Both CDR3s and both V genes']:.0%}. "
           f"Two details matter.\n\n"
           f"- **Whose neighbour?** A receptor's nearest neighbour comes from the same mouse {nearest_is_same_mouse:.0%} of the time, against {chance_same_mouse:.0%} if mice did not matter: the receptors of one animal resemble each other, and some recur exactly. "
-          f"Allowing only neighbours from another mouse is the fair test. Here it costs little ({accuracy.other_mouse['Both CDR3s']:.0%} against {accuracy.any_neighbour['Both CDR3s']:.0%}), because these responses are public: different mice answer the same peptide with similar receptors. That is a finding about these epitopes, not a rule. Notebook 40 showed a case where the same check changed everything.\n"
+          f"Allowing only neighbours from another mouse is the fair test. Here it costs little ({accuracy.other_mouse['Both CDR3s']:.0%} against {accuracy.any_neighbour['Both CDR3s']:.0%}), because these responses are public: different mice answer the same peptide with similar receptors. That is a finding about these epitopes, not a rule. Notebook 41 showed a case where the same check changed everything.\n"
           f"- **Which epitope?** The share predicted correctly ranges from {recall.other_mouse.min():.0%} ({recall.other_mouse.astype(float).idxmin()}) to {recall.other_mouse.max():.0%} ({recall.other_mouse.astype(float).idxmax()}). Some epitopes select a narrow family of receptors, others are recognised by many unrelated ones, and for those sequence similarity says little.\n\n"
           f"The V genes alone reach {accuracy.other_mouse['V genes only']:.0%}: much of the signal is in which gene segments a response prefers, before any CDR3 detail.")
 

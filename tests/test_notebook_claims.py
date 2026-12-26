@@ -1,11 +1,11 @@
-"""Numbers quoted in the prose of notebooks 04, 08, 28, 35, 38 and 42. If data or code change, these fail and the text must be revisited.
+"""Numbers quoted in the prose of notebooks 04, 08, 28, 35, 39 and 43. If data or code change, these fail and the text must be revisited.
 Notebooks 04 and 08 read web services whose databases are updated: their numbers are checked as ranges."""
 import numpy as np
 import pandas as pd
 from scipy import stats
 
 from seqlab import api, omics, ui
-from seqlab.projects import p04, p08, p28, p35, p38, p42
+from seqlab.projects import p04, p08, p28, p35, p39, p43
 
 
 def test_notebook_04_haem_contacts():
@@ -58,21 +58,21 @@ def test_notebook_35_numbers():
     assert abs(p35.peptide_mass("LVNELTEFAK") - 1162.6234) < 1e-3
 
 
-def test_notebook_38_numbers():
+def test_notebook_39_numbers():
     raw, meta = omics.load_mtbls79(); qc = (meta.group == "QC").to_numpy(); b = meta.batch.to_numpy()
-    pq = p38.pqn(raw, raw[qc].median()); co = p38.batch_correct(pq, b, qc)
-    med = [round(float(p38.rsd(X[qc]).median()), 1) for X in (raw, pq, co)]; n20 = [int((p38.rsd(X[qc]) < 20).sum()) for X in (raw, pq, co)]
+    pq = p39.pqn(raw, raw[qc].median()); co = p39.batch_correct(pq, b, qc)
+    med = [round(float(p39.rsd(X[qc]).median()), 1) for X in (raw, pq, co)]; n20 = [int((p39.rsd(X[qc]) < 20).sum()) for X in (raw, pq, co)]
     assert med == [24.2, 18.5, 10.5] and n20 == [855, 1372, 2114]
-    X, m = p38.cleaned(); bio = (m.group != "QC").to_numpy()
-    assert int((p38.species_test(X[bio], m[bio]) < 0.05).sum()) == 987
+    X, m = p39.cleaned(); bio = (m.group != "QC").to_numpy()
+    assert int((p39.species_test(X[bio], m[bio]) < 0.05).sum()) == 987
 
 
-def test_notebook_42_numbers():
+def test_notebook_43_numbers():
     (blocks, sub), (tb, tsub) = omics.load_breast_tcga(); B = {k: v.to_numpy() for k, v in blocks.items()}; y = sub.to_numpy(); z = lambda X: (X - X.mean(0)) / X.std(0)
-    assert round(p42.rv_coefficient(z(B["mrna"]), z(B["mirna"])), 2) == 0.58 and round(p42.rv_coefficient(z(B["mrna"]), z(B["protein"])), 2) == 0.45
+    assert round(p43.rv_coefficient(z(B["mrna"]), z(B["mirna"])), 2) == 0.58 and round(p43.rv_coefficient(z(B["mrna"]), z(B["protein"])), 2) == 0.45
     C = z(B["mirna"]).T @ z(B["mrna"]) / 150; assert int((np.abs(C) > 0.5).sum()) == 458
-    pred = lambda keys: (p42.nearest_centroid(*(lambda tr, te: ((tr - tr.mean(0)) / tr.std(0), y, (te - tr.mean(0)) / tr.std(0)))(np.hstack([B[k] for k in keys]), np.hstack([tb[k].to_numpy() for k in keys]))) == tsub.to_numpy()).mean()
+    pred = lambda keys: (p43.nearest_centroid(*(lambda tr, te: ((tr - tr.mean(0)) / tr.std(0), y, (te - tr.mean(0)) / tr.std(0)))(np.hstack([B[k] for k in keys]), np.hstack([tb[k].to_numpy() for k in keys]))) == tsub.to_numpy()).mean()
     assert round(pred(["mrna"]), 3) == 0.971 and round(pred(["mrna", "mirna"]), 3) == 0.943 and round(pred(["mirna"]), 3) == 0.814
-    gene, lipid, mice = omics.load_nutrimouse(); P = np.array([p42.two_way_anova(gene[c].to_numpy(), mice.genotype.to_numpy(), mice.diet.to_numpy()) for c in gene])
+    gene, lipid, mice = omics.load_nutrimouse(); P = np.array([p43.two_way_anova(gene[c].to_numpy(), mice.genotype.to_numpy(), mice.diet.to_numpy()) for c in gene])
     assert [int((ui.bh(P[:, k]) < 0.05).sum()) for k in range(3)] == [44, 22, 14] and list(gene.columns[np.argsort(P[:, 2])[:2]]) == ["CYP4A14", "CYP4A10"]
     r = z(gene.to_numpy()).T @ z(lipid.to_numpy()) / 40; assert round(float(np.abs(r).max()), 2) == 0.78 and int((np.abs(r) > 0.7).sum()) == 11

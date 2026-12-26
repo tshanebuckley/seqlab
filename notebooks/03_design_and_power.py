@@ -152,7 +152,7 @@ def _(mo, ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Technical replicates are worth it when measurement noise dominates and biological units are scarce or expensive. They never replace biological replicates, and they must never be counted as samples (notebook 38 showed what happens when they are).
+    Technical replicates are worth it when measurement noise dominates and biological units are scarce or expensive. They never replace biological replicates, and they must never be counted as samples (notebook 39 showed what happens when they are).
 
     ## 4. Pairing and blocking: remove the variation you do not care about
 
@@ -245,7 +245,7 @@ def _(mo):
 
     | Decision | Rule of thumb | Why |
     |---|---|---|
-    | Unit of replication | The thing treated independently (animal, donor, culture), not the measurement | Sections 3 and notebook 38 |
+    | Unit of replication | The thing treated independently (animal, donor, culture), not the measurement | Sections 3 and notebook 39 |
     | Number of units | From a power calculation with a realistic effect and the multiple-testing threshold; rarely below 5 or 6 per group | Sections 1 and 6 |
     | Depth | Enough reads for the genes you care about, then stop | Section 2 |
     | Pairing and blocks | One of each condition per donor, litter, day, lane | Section 4 |

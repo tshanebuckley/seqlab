@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebook 41 covered pooled CRISPR screens, where the readout is one number per guide (how many cells survive), and worked out the power of a single-cell screen on simulated data. Here is a real one.
+    Notebook 42 covered pooled CRISPR screens, where the readout is one number per guide (how many cells survive), and worked out the power of a single-cell screen on simulated data. Here is a real one.
 
     In **Perturb-seq** a pool of cells is infected with a library of guide RNAs so that most cells receive one guide. Each cell is then sequenced: its transcriptome, and the guide it carries. Every cell is a small experiment, and the cells with non-targeting guides are the controls, grown in the same dish.
 

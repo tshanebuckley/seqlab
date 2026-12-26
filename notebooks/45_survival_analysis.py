@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("44 · Survival analysis with clinical and omics predictors", 60, [
+    ui.header("45 · Survival analysis with clinical and omics predictors", 60, [
         "estimate survival when many patients have not had the event by the end of follow-up",
         "compare groups with the log-rank test and adjust for covariates with Cox regression",
         "see how searching for the best cut-off manufactures significance",
@@ -41,10 +41,10 @@ def _(mo):
 
 @app.cell
 def _(np):
-    from seqlab.projects import p44
+    from seqlab.projects import p45
 
-    clinical, expression = p44.load_breast(); years = clinical.years.to_numpy(); event = clinical.event.to_numpy(); naive = dict(events=int(event.sum()), share=event.mean(), mean_time_events=years[event == 1].mean(), median_followup=np.median(years))
-    return clinical, event, expression, naive, p44, years
+    clinical, expression = p45.load_breast(); years = clinical.years.to_numpy(); event = clinical.event.to_numpy(); naive = dict(events=int(event.sum()), share=event.mean(), mean_time_events=years[event == 1].mean(), median_followup=np.median(years))
+    return clinical, event, expression, naive, p45, years
 
 
 @app.cell(hide_code=True)
@@ -82,9 +82,9 @@ def _(mo):
 
 
 @app.cell
-def _(clinical, event, p44, split_ui, years):
+def _(clinical, event, p45, split_ui, years):
     in_group = {"er_positive": clinical.er_positive == 1, "grade3": clinical.grade3 == 1, "size": clinical["size"] > 2, "age": clinical.age > 50}[split_ui.value].to_numpy().astype(int)
-    km_all = p44.kaplan_meier(years, event); km_groups = [p44.kaplan_meier(years[in_group == k], event[in_group == k]) for k in (0, 1)]; chi_split, p_split = p44.logrank(years, event, in_group)
+    km_all = p45.kaplan_meier(years, event); km_groups = [p45.kaplan_meier(years[in_group == k], event[in_group == k]) for k in (0, 1)]; chi_split, p_split = p45.logrank(years, event, in_group)
     def survival_at(km, t): return km[1][km[0] <= t][-1] if (km[0] <= t).any() else 1.0
 
     return chi_split, in_group, km_all, km_groups, p_split, survival_at
@@ -137,10 +137,10 @@ def _(ui):
 
 
 @app.cell
-def _(clinical, event, np, p44, pd, stats, years):
-    X_clinical = np.c_[clinical.age / 10, clinical["size"], clinical.grade3, clinical.er_positive].astype(float); beta_clinical, se_clinical = p44.cox_fit(X_clinical, years, event)
+def _(clinical, event, np, p45, pd, stats, years):
+    X_clinical = np.c_[clinical.age / 10, clinical["size"], clinical.grade3, clinical.er_positive].astype(float); beta_clinical, se_clinical = p45.cox_fit(X_clinical, years, event)
     cox_table = pd.DataFrame(dict(variable=["Age (per 10 years)", "Tumour size (per cm)", "Grade 3", "Oestrogen receptor positive"], hazard_ratio=np.exp(beta_clinical), low=np.exp(beta_clinical - 1.96 * se_clinical), high=np.exp(beta_clinical + 1.96 * se_clinical), p=2 * stats.norm.sf(np.abs(beta_clinical / se_clinical))))
-    c_clinical = p44.concordance(X_clinical @ beta_clinical, years, event); _grade_alone = p44.cox_fit(clinical.grade3.to_numpy(float), years, event); grade_alone = np.exp(_grade_alone[0][0])
+    c_clinical = p45.concordance(X_clinical @ beta_clinical, years, event); _grade_alone = p45.cox_fit(clinical.grade3.to_numpy(float), years, event); grade_alone = np.exp(_grade_alone[0][0])
     return X_clinical, c_clinical, cox_table, grade_alone
 
 
@@ -162,12 +162,12 @@ def _(mo):
 
 
 @app.cell
-def _(event, expression, np, p44, stats, years):
-    Z = ((expression - expression.mean()) / expression.std()).to_numpy(); gene_p = np.array([2 * stats.norm.sf(abs(b[0] / s[0])) for b, s in (p44.cox_fit(Z[:, [j]], years, event) for j in range(Z.shape[1]))])
-    dull_index = int(np.argsort(np.abs(gene_p - 0.5))[2]); dull = expression.iloc[:, dull_index].to_numpy(); cuts = np.quantile(dull, np.linspace(0.2, 0.8, 25)); scan = np.array([p44.logrank(years, event, (dull > c).astype(int))[1] for c in cuts])
-    _r = np.random.default_rng(0); null_best = np.array([p44.smallest_p(_r.permutation(dull), years, event, cuts) for _ in range(200)])
-    median_calls = int(sum(p44.logrank(years, event, (expression.iloc[:, j] > expression.iloc[:, j].median()).to_numpy().astype(int))[1] < 0.05 for j in range(Z.shape[1])))
-    best_calls = int(sum(p44.smallest_p(expression.iloc[:, j].to_numpy(), years, event, np.quantile(expression.iloc[:, j], np.linspace(0.2, 0.8, 25))) < 0.05 for j in range(Z.shape[1])))
+def _(event, expression, np, p45, stats, years):
+    Z = ((expression - expression.mean()) / expression.std()).to_numpy(); gene_p = np.array([2 * stats.norm.sf(abs(b[0] / s[0])) for b, s in (p45.cox_fit(Z[:, [j]], years, event) for j in range(Z.shape[1]))])
+    dull_index = int(np.argsort(np.abs(gene_p - 0.5))[2]); dull = expression.iloc[:, dull_index].to_numpy(); cuts = np.quantile(dull, np.linspace(0.2, 0.8, 25)); scan = np.array([p45.logrank(years, event, (dull > c).astype(int))[1] for c in cuts])
+    _r = np.random.default_rng(0); null_best = np.array([p45.smallest_p(_r.permutation(dull), years, event, cuts) for _ in range(200)])
+    median_calls = int(sum(p45.logrank(years, event, (expression.iloc[:, j] > expression.iloc[:, j].median()).to_numpy().astype(int))[1] < 0.05 for j in range(Z.shape[1])))
+    best_calls = int(sum(p45.smallest_p(expression.iloc[:, j].to_numpy(), years, event, np.quantile(expression.iloc[:, j], np.linspace(0.2, 0.8, 25))) < 0.05 for j in range(Z.shape[1])))
     return (
         Z,
         best_calls,
@@ -193,14 +193,14 @@ def _(
     mo,
     np,
     null_best,
-    p44,
+    p45,
     plt,
     scan,
     years,
 ):
     _fig, _ax = plt.subplots(1, 2, figsize=(10.5, 3.5)); _ax[0].plot(np.linspace(20, 80, 25), scan, "o-", color=C["blue"], ms=4); _ax[0].axhline(0.05, color=C["orange"], ls="--"); _ax[0].set(yscale="log", xlabel="Threshold (percentile of the gene's expression)", ylabel="Log-rank p", title=f"Probe {expression.columns[dull_index]}: one gene, 25 thresholds")
     _ax[1].hist(null_best, bins=np.linspace(0, 1, 21), color=C["grey"]); _ax[1].axvline(0.05, color=C["orange"], ls="--"); _ax[1].set(xlabel="Smallest p over the 25 thresholds, expression shuffled", ylabel="Shuffles", title="What the search finds when there is nothing")
-    mo.vstack([_fig, mo.md(f"As a continuous variable this gene has p = {gene_p[dull_index]:.2f} in a Cox model, and split at its median p = {p44.logrank(years, event, (dull > np.median(dull)).astype(int))[1]:.2f}. Scanning 25 thresholds finds one with **p = {scan.min():.3f}**. "
+    mo.vstack([_fig, mo.md(f"As a continuous variable this gene has p = {gene_p[dull_index]:.2f} in a Cox model, and split at its median p = {p45.logrank(years, event, (dull > np.median(dull)).astype(int))[1]:.2f}. Scanning 25 thresholds finds one with **p = {scan.min():.3f}**. "
                            f"To see how much the search alone is worth, shuffle the gene's values between patients (so that it cannot carry information) and search again: the smallest p falls below 0.05 in **{(null_best < 0.05).mean():.0%}** of 200 shuffles, not 5%. "
                            f"Across the 76 genes, {median_calls} are significant at the median split and {best_calls} at their best threshold. "
                            "A threshold has to be fixed before looking at the outcome, or the p-value has to come from a procedure that repeats the search, as the shuffle does. Better still, keep the variable continuous: dichotomising throws information away.")])
@@ -230,17 +230,17 @@ def _(
     expression,
     gene_p,
     np,
-    p44,
+    p45,
     pd,
     ridge_ui,
     ui,
     years,
 ):
-    n_nominal = int((gene_p < 0.05).sum()); n_fdr = int((ui.bh(gene_p) < 0.05).sum()); beta_free, _se = p44.cox_fit(Z, years, event); c_free = p44.concordance(Z @ beta_free, years, event) if np.isfinite(beta_free).all() else np.nan
-    beta_ridge, _se = p44.cox_fit(Z, years, event, ridge_ui.value); c_inside = p44.concordance(Z @ beta_ridge, years, event)
-    def honest(X, ridge): return float(np.mean([p44.concordance(p44.cross_validated_risk(X, years, event, ridge, seed=s), years, event) for s in range(5)]))
+    n_nominal = int((gene_p < 0.05).sum()); n_fdr = int((ui.bh(gene_p) < 0.05).sum()); beta_free, _se = p45.cox_fit(Z, years, event); c_free = p45.concordance(Z @ beta_free, years, event) if np.isfinite(beta_free).all() else np.nan
+    beta_ridge, _se = p45.cox_fit(Z, years, event, ridge_ui.value); c_inside = p45.concordance(Z @ beta_ridge, years, event)
+    def honest(X, ridge): return float(np.mean([p45.concordance(p45.cross_validated_risk(X, years, event, ridge, seed=s), years, event) for s in range(5)]))
     c_genes = honest(expression.to_numpy(), ridge_ui.value); c_clin_cv = honest(X_clinical, 0.0); c_both = honest(np.c_[X_clinical, expression.to_numpy()], ridge_ui.value)
-    ladder = pd.DataFrame([dict(penalty=r, fitted_and_tested_on_the_same_patients=p44.concordance(Z @ p44.cox_fit(Z, years, event, r)[0], years, event), cross_validated=honest(expression.to_numpy(), r)) for r in (1, 10, 100, 1000)])
+    ladder = pd.DataFrame([dict(penalty=r, fitted_and_tested_on_the_same_patients=p45.concordance(Z @ p45.cox_fit(Z, years, event, r)[0], years, event), cross_validated=honest(expression.to_numpy(), r)) for r in (1, 10, 100, 1000)])
     return (
         c_both,
         c_clin_cv,
@@ -291,11 +291,11 @@ def _(mo):
 
 
 @app.cell
-def _(clinical, event, expression, np, p44, pd, years):
+def _(clinical, event, expression, np, p45, pd, years):
     def early_late(x, cut=5.0):
-        b1, s1 = p44.cox_fit(x, np.minimum(years, cut), event * (years <= cut)); later = years > cut; b2, s2 = p44.cox_fit(x[later], years[later], event[later])
+        b1, s1 = p45.cox_fit(x, np.minimum(years, cut), event * (years <= cut)); later = years > cut; b2, s2 = p45.cox_fit(x[later], years[later], event[later])
         return dict(early=np.exp(b1[0]), early_low=np.exp(b1[0] - 1.96 * s1[0]), early_high=np.exp(b1[0] + 1.96 * s1[0]), late=np.exp(b2[0]), late_low=np.exp(b2[0] - 1.96 * s2[0]), late_high=np.exp(b2[0] + 1.96 * s2[0]), z=(b1[0] - b2[0]) / np.hypot(s1[0], s2[0]))
-    signature_risk = p44.cross_validated_risk(expression.to_numpy(), years, event, 30.0); signature_risk = (signature_risk - signature_risk.mean()) / signature_risk.std()
+    signature_risk = p45.cross_validated_risk(expression.to_numpy(), years, event, 30.0); signature_risk = (signature_risk - signature_risk.mean()) / signature_risk.std()
     periods = pd.DataFrame({"Oestrogen receptor positive": early_late(clinical.er_positive.to_numpy(float)), "Grade 3": early_late(clinical.grade3.to_numpy(float)), "Signature score (per SD, cross-validated)": early_late(signature_risk)}).T
     events_early, events_late = int((event * (years <= 5)).sum()), int(event[years > 5].sum())
     return events_early, events_late, periods
@@ -330,7 +330,7 @@ def _(mo, ui):
         ui.quiz("A hazard ratio of 0.4 in the first five years and about 0.9 afterwards means that",
                 ["the Cox model is wrong and useless", "the proportional-hazards assumption fails, and a single hazard ratio for the whole follow-up hides a time-dependent effect", "the late data are unreliable", "the variable should be dichotomised"], 1,
                 "The model is still useful with time-dependent effects or separate periods. One overall number is the misleading part."),
-        mo.md("## Limits"), ui.limitations("44"),
+        mo.md("## Limits"), ui.limitations("45"),
         mo.accordion({"Exercises": mo.md("""
     1. Add Greenwood's formula for the variance of the Kaplan-Meier estimate and draw 95% bands. How wide are they at 15 years?
     2. Stratify the log-rank test for receptor status by grade (sum observed − expected and the variances within each grade). Does the conclusion change?
@@ -350,14 +350,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form44, view44 = panel.editor("P44")
-    view44
-    return (form44,)
+    form45, view45 = panel.editor("P45")
+    view45
+    return (form45,)
 
 
 @app.cell(hide_code=True)
-def _(form44, panel):
-    panel.result("P44", form44)
+def _(form45, panel):
+    panel.result("P45", form45)
 
 
 if __name__ == "__main__":

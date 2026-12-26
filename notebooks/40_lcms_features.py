@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("39 · LC-MS feature finding and run alignment", 60, [
+    ui.header("40 · LC-MS feature finding and run alignment", 60, [
         "turn the peaks of an LC-MS run into mass traces and features",
         "measure a chromatographic peak: apex, width, area",
         "compare your feature list with an established tool, and explain the differences",
@@ -33,7 +33,7 @@ def _(ui):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Notebooks 35 and 38 started from tables that software had already made. This notebook makes such a table. An LC-MS run is a stack of spectra, one every second or so. A compound appears as a peak at one $m/z$ that rises and falls over a few scans. **Feature finding** means: find those three-dimensional bumps (mass, time, intensity) and report each as one row. Every later number depends on it, and it is the step most people never look at.
+    Notebooks 35 and 39 started from tables that software had already made. This notebook makes such a table. An LC-MS run is a stack of spectra, one every second or so. A compound appears as a peak at one $m/z$ that rises and falls over a few scans. **Feature finding** means: find those three-dimensional bumps (mass, time, intensity) and report each as one row. Every later number depends on it, and it is the step most people never look at.
 
     The data are two short runs from the OpenMS teaching material, with the feature lists that OpenMS itself produced, which we use as a reference.
     """)
@@ -41,13 +41,13 @@ def _(mo):
 
 @app.cell
 def _(mo, np):
-    from seqlab.projects import p39
+    from seqlab.projects import p40
 
-    scans, rt = p39.load_run("metab_mzml")
-    reference = p39.openms_features("metab_features_1")
+    scans, rt = p40.load_run("metab_mzml")
+    reference = p40.openms_features("metab_features_1")
     n_peaks = sum(len(s["mz"]) for s in scans)
     mo.md(f"{len(scans)} MS1 scans, one every {np.median(np.diff(rt)):.1f} s, with **{n_peaks:,}** centroided peaks in all. OpenMS reports **{len(reference)}** features for this run.")
-    return p39, reference, rt, scans
+    return p40, reference, rt, scans
 
 
 @app.cell(hide_code=True)
@@ -71,10 +71,10 @@ def _(mo):
 
 
 @app.cell
-def _(np, p39, reference, rt, scans, trace_ui):
-    traces = p39.build_traces(scans, ppm=trace_ui.value["ppm"], min_scans=trace_ui.value["scans"], min_height=10 ** trace_ui.value["height"])
+def _(np, p40, reference, rt, scans, trace_ui):
+    traces = p40.build_traces(scans, ppm=trace_ui.value["ppm"], min_scans=trace_ui.value["scans"], min_height=10 ** trace_ui.value["height"])
     found = np.array([(np.average(a["mz"], weights=a["intensity"]), rt[a["scans"][int(np.argmax(a["intensity"]))]], max(a["intensity"])) for a in traces]).reshape(-1, 3)
-    found_recall = p39.recall(found, reference) if len(found) else 0.0
+    found_recall = p40.recall(found, reference) if len(found) else 0.0
     return found, found_recall, traces
 
 
@@ -105,12 +105,12 @@ def _(mo):
 
 
 @app.cell(hide_code=True)
-def _(C, found, mo, np, p39, plt, rt, scans, trace_pick, traces):
-    _order = np.argsort(-found[:, 2])[:41]; _a = traces[_order[min(trace_pick.value, len(_order) - 1)]]; _mz = np.average(_a["mz"], weights=_a["intensity"]); _x = p39.extract_chromatogram(scans, _mz, 10); _ap = _a["scans"][int(np.argmax(_a["intensity"]))]
-    _lo, _hi = p39.half_height_bounds(_x, _ap); _w = slice(max(_ap - 25, 0), _ap + 26); _base = np.median(_x[_w]); _fig, _ax = plt.subplots(1, 2, figsize=(11, 3.3))
+def _(C, found, mo, np, p40, plt, rt, scans, trace_pick, traces):
+    _order = np.argsort(-found[:, 2])[:41]; _a = traces[_order[min(trace_pick.value, len(_order) - 1)]]; _mz = np.average(_a["mz"], weights=_a["intensity"]); _x = p40.extract_chromatogram(scans, _mz, 10); _ap = _a["scans"][int(np.argmax(_a["intensity"]))]
+    _lo, _hi = p40.half_height_bounds(_x, _ap); _w = slice(max(_ap - 25, 0), _ap + 26); _base = np.median(_x[_w]); _fig, _ax = plt.subplots(1, 2, figsize=(11, 3.3))
     _ax[0].plot(rt[_w], _x[_w], "o-", color=C["blue"], ms=3); _ax[0].fill_between(rt[_lo:_hi + 1], _x[_lo:_hi + 1], color=C["sky"], alpha=0.6); _ax[0].axhline(_x[_ap] / 2, color="k", ls=":", lw=0.8); _ax[0].set(xlabel="Retention time (s)", ylabel="Intensity", title=f"m/z {_mz:.4f}")
     _ax[1].plot(rt[_a["scans"]], (np.array(_a["mz"]) - _mz) / _mz * 1e6, "o", color=C["purple"], ms=3); _ax[1].axhline(0, color="k", lw=0.6); _ax[1].set(xlabel="Retention time (s)", ylabel="Mass error of each point (ppm)", title="The mass wanders a little from scan to scan")
-    mo.vstack([_fig, mo.hstack([mo.stat(f"{rt[_ap]:.0f} s", label="Apex"), mo.stat(f"{_x[_ap]:.2e}", label="Height"), mo.stat(f"{rt[_hi] - rt[_lo]:.1f} s", label="Width at half height", caption=f"{_hi - _lo + 1} scans"), mo.stat(f"{p39.peak_area(rt, _x, _lo, _hi):.2e}", label="Area at half height"), mo.stat(f"{np.std((np.array(_a['mz']) - _mz) / _mz * 1e6):.1f} ppm", label="Mass spread")], justify="start", gap=2)])
+    mo.vstack([_fig, mo.hstack([mo.stat(f"{rt[_ap]:.0f} s", label="Apex"), mo.stat(f"{_x[_ap]:.2e}", label="Height"), mo.stat(f"{rt[_hi] - rt[_lo]:.1f} s", label="Width at half height", caption=f"{_hi - _lo + 1} scans"), mo.stat(f"{p40.peak_area(rt, _x, _lo, _hi):.2e}", label="Area at half height"), mo.stat(f"{np.std((np.array(_a['mz']) - _mz) / _mz * 1e6):.1f} ppm", label="Mass spread")], justify="start", gap=2)])
 
 
 @app.cell(hide_code=True)
@@ -123,8 +123,8 @@ def _(mo):
 
 
 @app.cell
-def _(np, p39, reference, rt, scans):
-    default_features = p39.find_features(scans, rt)
+def _(np, p40, reference, rt, scans):
+    default_features = p40.find_features(scans, rt)
     hit = np.array([np.any((np.abs(default_features[:, 0] - m) / m * 1e6 <= 10) & (np.abs(default_features[:, 1] - t) <= 20)) for m, t in reference[:, :2]])
     is_isotope = np.array([np.any((np.abs(default_features[:, 0] - (m - 1.00335)) < 0.005) & (np.abs(default_features[:, 1] - t) <= 5) & (default_features[:, 2] > h)) for m, t, h in default_features])
     ours_in_reference = np.array([np.any((np.abs(reference[:, 0] - m) / m * 1e6 <= 10) & (np.abs(reference[:, 1] - t) <= 20)) for m, t in default_features[:, :2]])
@@ -164,9 +164,9 @@ def _(mo):
 
 
 @app.cell
-def _(default_features, mo, np, p39):
-    scans2, rt2 = p39.load_run("metab_mzml_2")
-    features2 = p39.find_features(scans2, rt2)
+def _(default_features, mo, np, p40):
+    scans2, rt2 = p40.load_run("metab_mzml_2")
+    features2 = p40.find_features(scans2, rt2)
 
     def pair_by_mass(A, B, ppm=5, window=60):
         """Pairs of retention times of features with the same mass, where exactly one partner lies within the time window."""
@@ -185,10 +185,10 @@ def _(default_features, mo, np, p39):
 
 
 @app.cell
-def _(default_features, features2, np, p39, pair_by_mass, warp):
+def _(default_features, features2, np, p40, pair_by_mass, warp):
     warped = features2.copy(); warped[:, 1] = warp.value["stretch"] * features2[:, 1] + warp.value["shift"]
     pairs = pair_by_mass(default_features, warped, window=90)
-    ols = np.polyfit(pairs[:, 0], pairs[:, 1], 1); robust = p39.fit_alignment(pairs[:, 0], pairs[:, 1])
+    ols = np.polyfit(pairs[:, 0], pairs[:, 1], 1); robust = p40.fit_alignment(pairs[:, 0], pairs[:, 1])
     return ols, pairs, robust
 
 
@@ -232,7 +232,7 @@ def _(mo, ui):
         ui.quiz("Why is peak area usually preferred over peak height as a measure of amount?", ["It is larger", "It depends less on where the scans happened to fall on the peak and on peak broadening", "It needs no baseline", "It is faster to compute"], 1, "Height changes with peak width and with scan timing; area is conserved."),
         ui.quiz("Our trace list is 20 times longer than the OpenMS feature list for the same run. The main reason is", ["OpenMS misses most compounds", "Traces are not compounds: isotope peaks, background ions and noise all form traces", "Our mass tolerance is too tight", "The runs differ"], 1, "Grouping and filtering turn traces into features."),
         ui.quiz("Features paired by mass show a dense diagonal band and a scatter of points far from it. For the alignment you should", ["Fit all points by least squares", "Fit the band robustly; the scatter is mismatched pairs", "Discard the run", "Widen the mass tolerance"], 1, "Mismatches are not noise around the line; they are a different population."),
-        mo.md("## Limits"), ui.limitations("39"),
+        mo.md("## Limits"), ui.limitations("40"),
         mo.accordion({"Exercises": mo.md(r"""
     1. Set the mass tolerance to 2 ppm. Do traces split? Look at the right panel of section 2 to see why.
     2. Group traces into isotope patterns: for each trace, look for partners at +1.00335 and +2.0067 with the same apex time. How many groups remain, and how does that compare with OpenMS's number?
@@ -252,14 +252,14 @@ def _():
 
 @app.cell(hide_code=True)
 def _(panel):
-    form39, view39 = panel.editor("P39")
-    view39
-    return (form39,)
+    form40, view40 = panel.editor("P40")
+    view40
+    return (form40,)
 
 
 @app.cell(hide_code=True)
-def _(form39, panel):
-    panel.result("P39", form39)
+def _(form40, panel):
+    panel.result("P40", form40)
 
 
 if __name__ == "__main__":
