@@ -1,368 +1,281 @@
 {
-"bits": [
+"X": [
 "array",
 [
-1128,
-2048
+1595,
+7
 ],
-2310144,
-0.01049501676,
-0.1019061891
+11165,
+4.151338653,
+11.78141975
 ],
-"by_similarity": [
+"cohort": [
 "table",
 [
-6,
-3
+1595,
+17
 ],
-635636.859,
+128913.6243,
 [
-"similarity",
-"pairs",
-"median_difference"
+"ID",
+"site",
+"age",
+"diagnosis",
+"subject",
+"antibiotics",
+"dysbiosis_binary",
+"dysbiosis",
+"dysbiosisnonIBD",
+"dysbiosisUC",
+"dysbiosisCD",
+"collection"
 ]
 ],
-"cliff_table": [
+"control_effect": [
+"number",
+0.07014527222
+],
+"e_curve": [
+"array",
+[
+100
+],
+100,
+4.420703699,
+1.798838828
+],
+"effective_n": [
+"number",
+371.0114276
+],
+"estimates": [
 "table",
 [
 5,
-5
-],
-63.55,
-[
-"first",
-"log_s_first",
-"second",
-"log_s_second",
-"similarity"
-]
-],
-"coefficients": [
-"array",
-[
-5
-],
-5,
-0.2863468347,
-0.3552141847
-],
-"domain": [
-"table",
-[
-8,
-5
-],
-469.8252617,
-[
-"split",
-"nearest training similarity",
-"molecules",
-"forest, fingerprints",
-"forest, 7 descriptors"
-]
-],
-"edges": [
-"array",
-[
-7
-],
-7,
-0.4428714286,
-0.3458435431
-],
-"esol": [
-"table",
-[
-1128,
 3
 ],
-3518.195,
+0.5135080855,
 [
-"name",
-"smiles",
-"logS"
+"method",
+"estimate",
+"note"
 ]
 ],
-"features": [
+"forward_effect": [
+"number",
+0.135191018
+],
+"naive": [
+"number",
+0.1338671459
+],
+"observed_e": [
+"number",
+3.106447628
+],
+"outcome": [
+"array",
+[
+1595
+],
+1595,
+0.1705329154,
+0.376100306
+],
+"pairs": [
 "table",
 [
-1128,
-7
+1465,
+17
 ],
-278319.6866,
+119878.9975,
 [
-"logp",
-"mw",
-"rotatable",
-"aromatic_share",
-"donors",
-"acceptors",
-"tpsa"
+"ID",
+"site",
+"age",
+"diagnosis",
+"subject",
+"antibiotics",
+"dysbiosis_binary",
+"dysbiosis",
+"dysbiosisnonIBD",
+"dysbiosisUC",
+"dysbiosisCD",
+"collection"
 ]
 ],
-"fitted": [
+"people": [
+"number",
+47.0
+],
+"risk_ratio": [
+"number",
+1.851181808
+],
+"rr_grid": [
 "array",
 [
-1128
+100
 ],
-1128,
-3.096922294,
-1.836391795
+100,
+2.505,
+0.8718136307
 ],
-"log_s": [
+"scores": [
 "array",
 [
-1128
+1595
 ],
-1128,
-3.118967199,
-2.09551173
+1595,
+0.0990469472,
+0.06258660548
 ],
-"n_cliffs": [
-"number",
-62.0
-],
-"n_similar": [
-"number",
-224.0
-],
-"neighbours": [
+"sim": [
 "table",
 [
-6,
-4
+4,
+2
 ],
-11.5432068,
+0.6357189244,
 [
-"name",
-"smiles",
-"similarity",
-"logS"
+"estimate",
+"value"
 ]
 ],
-"pair_difference": [
+"sim_scores": [
 "array",
 [
-635628
+8000
 ],
-635628,
-2.348900028,
-1.80908821
+8000,
+0.303499946,
+0.1873947696
 ],
-"pair_i": [
+"sim_t": [
 "array",
 [
-635628
+8000
 ],
-635628,
-375.3333333,
-265.7540634
+8000,
+0.3035,
+0.4597692356
 ],
-"pair_j": [
+"sim_x": [
 "array",
 [
-635628
+8000,
+2
 ],
-635628,
-751.6666667,
-265.7540634
+16000,
+0.7906512521,
+0.9913971118
 ],
-"pair_similarity": [
+"sim_y": [
 "array",
 [
-635628
+8000
 ],
-635628,
-0.07865940615,
-0.07533219754
+8000,
+0.3623120458,
+0.287496584
 ],
-"query": [
-"text",
-"Cn1cnc2c1c(=O)n(C)c(=O)n2C"
-],
-"query_bits": [
-"array",
-[
-1,
-2048
-],
-2048,
-0.01220703125,
-0.1098090144
-],
-"query_environments": [
-"table",
-[
-25,
-5
-],
-25238.0,
-[
-"bit",
-"radius",
-"centre",
-"times",
-"fragment"
-]
-],
-"query_features": [
-"array",
-[
-7
-],
-7,
-37.24087959,
-67.59969961
-],
-"query_nearest": [
-"number",
-1.0
-],
-"query_ok": [
-"bool",
-true
-],
-"query_prediction": [
-"number",
--0.5183987784
-],
-"query_similarity": [
-"array",
-[
-1128
-],
-1128,
-0.06779388334,
-0.04992326839
-],
-"query_violations": [
-"number",
-0.0
-],
-"r2_linear": [
-"number",
-0.7679810336
-],
-"r_logp": [
-"number",
--0.8279178849
-],
-"results": [
-"table",
-[
-2,
-6
-],
-464.1775835,
-[
-"test molecules",
-"median similarity to nearest training molecule",
-"always the training mean",
-"linear, 4 descriptors",
-"forest, 7 descriptors",
-"forest, fingerprints"
-]
-],
-"scaffold_sizes": [
-"array",
-[
-269
-],
-269,
-4.19330855,
-24.75154968
-],
-"similarity": [
-"array",
-[
-1128,
-1128
-],
-1272384,
-0.07947619746,
-0.08013603965
-],
-"text: 1,128 molecules. Solubility runs from -1": [
-"numbers in text",
-[
-"1,128",
-"-11.6",
-"1.6",
-"-2.86"
-]
-],
-"text: 1. A molecule is a graph A SMILES string": [
+"text: 1. What confounding is, exactly A confou": [
 "numbers in text",
 [
 "1."
 ]
 ],
-"text: 3. Fingerprints and similarity Descripto": [
+"text: 2. Do the estimators work? Check on data": [
+"numbers in text",
+[
+"2.",
+"0.10"
+]
+],
+"text: 3. The real question, four ways Now the ": [
 "numbers in text",
 [
 "3."
 ]
 ],
-"text: 4. Which model, and tested how? Three mo": [
+"text: 4. A negative control: measuring what th": [
 "numbers in text",
 [
-"4."
+"4.",
+"0.13",
+"0.04"
 ]
 ],
-"text: 5. How far from the training set? A mode": [
+"text: 5. How much unmeasured confounding would": [
 "numbers in text",
 [
 "5."
 ]
 ],
-"text: One more limit sits in the data, not the": [
+"text: 6. What an observational analysis can an": [
 "numbers in text",
 [
-"0.6"
+"6.",
+"2"
 ]
 ],
-"text: The omics notebooks measure what cells d": [
+"text: Over the 1,465 samples that have a previ": [
 "numbers in text",
 [
-"08",
-"2004",
-"1,128",
-"10"
+"1,465",
+"0.070",
+"0.070",
+"0.108",
+"0.037",
+"0.040"
 ]
 ],
-"text: These numbers are descriptors : properti": [
+"text: The naive difference is 0.311 , three ti": [
 "numbers in text",
 [
-"500,",
-"5,",
-"5",
-"10",
-"2."
+"0.311",
+"0.103",
+"0.121"
 ]
 ],
-"text: log S = 0.25 -0.75·logP -0.0065·weight +": [
+"text: The naive risk ratio of 1.85 has an E-va": [
 "numbers in text",
 [
-"0.25",
-"-0.75",
-"-0.0065",
-"0.003",
-"-0.42",
-"-0.83",
-"77%",
-"1.01",
-"10",
-"-0.52",
-"90%"
+"1.85",
+"3.11",
+"3.1",
+"1.25",
+"1.81"
 ]
 ],
-"violations": [
+"text: The previous notebook asked whether a mo": [
+"numbers in text",
+[
+"1,595",
+"130",
+"158"
+]
+],
+"treated": [
 "array",
 [
-1128
+1595
 ],
-1128,
-0.109929078,
-0.3552653517
+1595,
+0.09905956113,
+0.2987419697
+],
+"weights": [
+"array",
+[
+1595
+],
+1595,
+2.000083648,
+3.632814292
+],
+"within": [
+"number",
+0.03951397723
 ]
 }

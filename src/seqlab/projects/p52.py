@@ -1,122 +1,122 @@
-"""P52: chemoinformatics: molecules as graphs, descriptors, fingerprints, similarity, and what a property model is worth on new chemistry."""
+"""P52: causal inference from observational data: propensity scores, weighting, a within-person design, a negative control and a sensitivity bound."""
 import numpy as np
 import pandas as pd
 
 from .. import data
-from .core import cases, project
+from .core import cases, close, project
 
-P = project("P52", "Molecules as data",
-            "1,128 small molecules with measured water solubility. Count rule-of-five violations, compare fingerprints, fit a property model by least squares, find pairs of near-identical molecules that behave differently, "
-            "and split the data so that the test set holds chemistry the model has not seen.", "52_chemoinformatics")
+P = project("P52", "Does an exposure cause the outcome?",
+            "1,595 stool samples from 130 people in the HMP2 cohort, 158 of them taken while the person was on antibiotics. "
+            "Estimate the effect of antibiotics on gut dysbiosis four ways, and use a negative control to measure how much confounding each one leaves behind.",
+            "52_causal_inference")
 
-DESCRIPTORS = ["logp", "mw", "rotatable", "aromatic_share", "donors", "acceptors", "tpsa"]
-
-
-def _quiet():
-    from rdkit import RDLogger
-    RDLogger.DisableLog("rdApp.*")
+SOFT = dict(same=lambda a, b: close(a, b, 0.01))
 
 
-def load_esol():
-    """The ESOL set (Delaney 2004): `name`, `smiles` and `logS`, the measured solubility in water as log10 of mol per litre."""
-    d = pd.read_csv(data.fetch("esol_solubility")); return pd.DataFrame(dict(name=d["Compound ID"], smiles=d["smiles"].str.strip(), logS=d["measured log solubility in mols per litre"]))
+def load_cohort():
+    """One row per stool sample, with the exposure, the outcome, the measured confounders and the person it came from, ordered in time within each person."""
+    taxa = pd.read_csv(data.fetch("hmp2_taxonomy"), sep=None, engine="python", index_col=0)
+    meta = pd.read_csv(data.fetch("hmp2_metadata"), sep=None, engine="python")
+    share = taxa.to_numpy(float); share = share / share.sum(1, keepdims=True)
+    out = meta.assign(shannon=shannon(share), richness=(share > 1e-5).sum(1),
+                      antibiotic=(meta.antibiotics == "Yes").astype(int),
+                      dysbiosis=(meta.dysbiosis_binary == "Yes").astype(int))
+    out = out.sort_values(["subject", "collection"]).reset_index(drop=True)
+    out["previous_dysbiosis"] = out.groupby("subject").dysbiosis.shift(1)
+    out["previous_antibiotic"] = out.groupby("subject").antibiotic.shift(1)
+    return out
 
 
-def molecule(smiles):
-    """An RDKit molecule from a SMILES string, or None if the string is not valid."""
-    from rdkit import Chem
-    _quiet(); return Chem.MolFromSmiles(str(smiles).strip())
+def confounders(cohort):
+    """The measured confounders as a numeric matrix: diagnosis and clinical centre as indicators, plus age."""
+    X = pd.get_dummies(cohort[["diagnosis", "site"]], drop_first=True).astype(float)
+    X["age"] = cohort.age.fillna(cohort.age.mean()).to_numpy()
+    return X.to_numpy(float)
 
 
-def describe(smiles):
-    """A table of descriptors computed from structure alone (one row per SMILES): `logp` (Crippen's estimate of the octanol-water partition coefficient), `mw`, `rotatable` bonds,
-    `aromatic_share` (aromatic atoms / heavy atoms), hydrogen-bond `donors` and `acceptors`, and `tpsa` (polar surface area)."""
-    from rdkit.Chem import Crippen, Descriptors, Lipinski, rdMolDescriptors
-    rows = []
-    for s in smiles:
-        m = molecule(s); rows.append(dict(logp=Crippen.MolLogP(m), mw=Descriptors.MolWt(m), rotatable=Lipinski.NumRotatableBonds(m), aromatic_share=sum(a.GetIsAromatic() for a in m.GetAtoms()) / m.GetNumHeavyAtoms(),
-                                          donors=Lipinski.NumHDonors(m), acceptors=Lipinski.NumHAcceptors(m), tpsa=rdMolDescriptors.CalcTPSA(m)))
-    return pd.DataFrame(rows)
+def _toy(seed=0, n=400):
+    """A made-up cohort where the truth is known: the confounder raises both the chance of treatment and the outcome, and the treatment itself adds 0.1."""
+    r = np.random.default_rng(seed)
+    u = r.normal(size=n)
+    treated = (r.random(n) < 1 / (1 + np.exp(-(u - 1)))).astype(int)
+    y = 0.3 + 0.1 * treated + 0.25 * u + r.normal(scale=0.1, size=n)
+    return np.column_stack([u, r.normal(size=n)]), treated, y
 
 
-def fingerprints(smiles, radius=2, size=2048):
-    """Morgan (circular) fingerprints as a molecules × `size` array of 0 and 1."""
-    from rdkit.Chem import AllChem
-    generator = AllChem.GetMorganGenerator(radius=radius, fpSize=size)
-    return np.array([np.frombuffer(generator.GetFingerprint(molecule(s)).ToBitString().encode(), "u1") - 48 for s in smiles], dtype=np.uint8)
+# ------------------------------------------------------------------ tasks
+@P.task(3, "The Shannon diversity of each sample. Given an array of relative abundances with one row per sample, return -sum(p log p) per row, counting only the entries above zero. "
+           "It is the entropy of the community: 0 when one organism takes everything, log(k) when k organisms are equally common.",
+        "np.where(p > 0, p * np.log(p), 0).sum(1) with a minus sign.",
+        cases(lambda p: shannon(p), lambda: [(np.array([[0.5, 0.5], [1.0, 0.0], [0.25, 0.75]]),), (np.full((2, 4), 0.25),),
+                                             (np.random.default_rng(0).dirichlet(np.ones(6), size=5),)],
+              label=lambda a: f"{a[0].shape[0]} samples of {a[0].shape[1]} taxa", **SOFT))
+def shannon(p):
+    p = np.asarray(p, float)
+    return -np.where(p > 0, p * np.log(np.where(p > 0, p, 1)), 0.0).sum(1)
 
 
-def environments(smiles, radius=2, size=2048):
-    """What is behind each bit of one molecule's fingerprint: a table with `bit`, `radius`, `centre` atom index and the `fragment` (the atoms within that many bonds of the centre, as SMILES)."""
-    from rdkit import Chem
-    from rdkit.Chem import AllChem
-    m = molecule(smiles); generator = AllChem.GetMorganGenerator(radius=radius, fpSize=size); extra = AllChem.AdditionalOutput(); extra.AllocateBitInfoMap(); generator.GetFingerprint(m, additionalOutput=extra); rows = []
-    for bit, hits in sorted(extra.GetBitInfoMap().items()):
-        centre, r = hits[0]
-        if r == 0: fragment = m.GetAtomWithIdx(centre).GetSymbol() + (" (aromatic)" if m.GetAtomWithIdx(centre).GetIsAromatic() else "")
-        else: bonds = Chem.FindAtomEnvironmentOfRadiusN(m, r, centre); fragment = Chem.MolToSmiles(Chem.PathToSubmol(m, bonds)) if len(bonds) else ""
-        rows.append(dict(bit=bit, radius=r, centre=centre, times=len(hits), fragment=fragment))
-    return pd.DataFrame(rows)
+@P.task(4, "The propensity score: the probability of being treated given the measured confounders. Fit a logistic regression of `treated` on X with LogisticRegression(alpha=1.0, max_iter=2000) and return the fitted probabilities. "
+           "Rosenbaum and Rubin's result is that if the confounders are enough to make treatment ignorable, then matching or weighting on this single number is enough too: a many-dimensional adjustment collapses to one dimension.",
+        "model.predict_proba(X)[:, 1].",
+        cases(lambda X, t: propensity_scores(X, t), lambda: [(_toy()[0], _toy()[1]), (_toy(2, 150)[0], _toy(2, 150)[1])],
+              label=lambda a: f"{len(a[1])} samples, {int(a[1].sum())} treated", **SOFT))
+def propensity_scores(X, treated):
+    from sklearn.linear_model import LogisticRegression
+    return LogisticRegression(alpha=1.0, max_iter=2000).fit(np.asarray(X, float), np.asarray(treated)).predict_proba(np.asarray(X, float))[:, 1]
 
 
-def scaffolds(smiles):
-    """The Bemis-Murcko scaffold of each molecule (its ring systems and the chains linking them, as SMILES); the empty string for molecules without rings."""
-    from rdkit.Chem.Scaffolds import MurckoScaffold
-    return np.array([MurckoScaffold.MurckoScaffoldSmiles(mol=molecule(s)) for s in smiles])
+@P.task(5, "Inverse probability weighting. Weight each treated sample by 1/e and each untreated one by 1/(1-e), so that each stands for the people like it who went the other way, then take the difference of the weighted means "
+           "(the Hajek form, dividing by the sum of the weights rather than by n). With `truncate` set, clip the scores into [truncate, 1-truncate] first, because a score near 0 or 1 produces an enormous weight and a very noisy estimate. "
+           "Return the estimated average treatment effect.",
+        "(y * t / e).sum() / (t / e).sum() minus the same with (1 - t) and (1 - e).",
+        cases(lambda y, t, e, c: ipw_ate(y, t, e, c), lambda: [(_toy()[2], _toy()[1], propensity_scores(_toy()[0], _toy()[1]), None),
+                                                               (_toy()[2], _toy()[1], propensity_scores(_toy()[0], _toy()[1]), 0.1),
+                                                               (_toy(3, 200)[2], _toy(3, 200)[1], propensity_scores(_toy(3, 200)[0], _toy(3, 200)[1]), 0.05)],
+              label=lambda a: f"{len(a[0])} samples, truncation {a[3]}", **SOFT))
+def ipw_ate(y, treated, scores, truncate=None):
+    y = np.asarray(y, float); t = np.asarray(treated, float); e = np.asarray(scores, float)
+    if truncate is not None: e = np.clip(e, truncate, 1 - truncate)
+    return float((y * t / e).sum() / (t / e).sum() - (y * (1 - t) / (1 - e)).sum() / ((1 - t) / (1 - e)).sum())
 
 
-def drawing(smiles, width=260, height=200):
-    """The molecule as an SVG string."""
-    from rdkit.Chem.Draw import rdMolDraw2D
-    d = rdMolDraw2D.MolDraw2DSVG(width, height); d.DrawMolecule(molecule(smiles)); d.FinishDrawing(); return d.GetDrawingText()
+@P.task(4, "Standardisation, the other classical adjustment. Within each stratum take the difference in means between treated and untreated, then average those differences weighting each stratum by how many samples it holds. "
+           "Strata with no treated or no untreated samples carry no information about the effect and are left out, which is the positivity condition made concrete. Return the estimate.",
+        "Loop over np.unique(strata), skipping any stratum missing one of the two groups.",
+        cases(lambda y, t, s: stratified_ate(y, t, s), lambda: [(_toy()[2], _toy()[1], (_toy()[0][:, 0] > 0).astype(int)),
+                                                                (_toy()[2], _toy()[1], np.digitize(_toy()[0][:, 0], [-1, 0, 1]))],
+              label=lambda a: f"{len(set(a[2]))} strata", **SOFT))
+def stratified_ate(y, treated, strata):
+    y = np.asarray(y, float); t = np.asarray(treated); s = np.asarray(strata)
+    diffs, sizes = [], []
+    for level in np.unique(s):
+        here = s == level
+        if t[here].sum() == 0 or (1 - t[here]).sum() == 0: continue
+        diffs.append(y[here][t[here] == 1].mean() - y[here][t[here] == 0].mean()); sizes.append(here.sum())
+    if not diffs: return float("nan")
+    return float(np.average(diffs, weights=sizes))
 
 
-def _bits(seed, n=30, m=64, p=0.2): return (np.random.default_rng(seed).random((n, m)) < p).astype(np.uint8)
+@P.task(4, "Each person as their own control. For every person who has samples both on and off the exposure, take the difference between their own two means, then average those differences over people. "
+           "Every characteristic of a person that does not change over the study, their genetics, their diet, their disease, cancels in the subtraction, whether or not it was measured. Return (estimate, people_used).",
+        "Group by subject, keep those with both groups present.",
+        cases(lambda y, t, g: within_person_ate(y, t, g), lambda: [(_toy()[2], _toy()[1], np.repeat(np.arange(80), 5)), (_toy(5, 300)[2], _toy(5, 300)[1], np.repeat(np.arange(60), 5))],
+              label=lambda a: f"{len(set(a[2]))} people", **SOFT))
+def within_person_ate(y, treated, group):
+    y = np.asarray(y, float); t = np.asarray(treated); g = np.asarray(group)
+    diffs = []
+    for person in np.unique(g):
+        here = g == person
+        if t[here].sum() == 0 or (1 - t[here]).sum() == 0: continue
+        diffs.append(y[here][t[here] == 1].mean() - y[here][t[here] == 0].mean())
+    return (float(np.mean(diffs)) if diffs else float("nan")), len(diffs)
 
 
-@P.task(2, "Lipinski's rule of five. Given arrays of molecular weight, logP, hydrogen-bond donors and acceptors, return for each molecule the number of violated rules: weight above 500, logP above 5, more than 5 donors, more than 10 acceptors.",
-        "Four boolean arrays added together.", cases(lambda *a: rule_of_five(*a), lambda: [(np.array([180.0, 501, 900, 500]), np.array([1.2, 5.1, 7, 5]), np.array([1, 6, 9, 5]), np.array([3, 4, 15, 10])), (lambda r: (r.uniform(100, 800, 50), r.normal(3, 2, 50), r.integers(0, 9, 50), r.integers(0, 14, 50)))(np.random.default_rng(0))], label=lambda a: f"{len(a[0])} molecules"))
-def rule_of_five(mw, logp, donors, acceptors):
-    return (np.asarray(mw) > 500).astype(int) + (np.asarray(logp) > 5) + (np.asarray(donors) > 5) + (np.asarray(acceptors) > 10)
-
-
-@P.task(3, "Tanimoto similarity between fingerprints. `A` (n × bits) and `B` (m × bits) hold 0 and 1. Return the n × m array of |a ∩ b| / |a ∪ b|: bits set in both, divided by bits set in either. Two empty fingerprints have similarity 0.",
-        "both = A @ B.T (as floats); either = A.sum(1)[:, None] + B.sum(1)[None, :] − both. Guard division by zero.",
-        cases(lambda A, B: tanimoto(A, B), lambda: [(_bits(0), _bits(1, 12)), (_bits(2, 5), _bits(2, 5)), (np.array([[1, 1, 0, 0], [0, 0, 0, 0]], np.uint8), np.array([[1, 0, 1, 0], [0, 0, 0, 0], [1, 1, 0, 0]], np.uint8))], label=lambda a: f"{len(a[0])} × {len(a[1])} fingerprints"))
-def tanimoto(A, B):
-    A, B = np.asarray(A, np.float32), np.asarray(B, np.float32); both = A @ B.T; either = A.sum(1)[:, None] + B.sum(1)[None, :] - both
-    return np.where(either > 0, both / np.where(either > 0, either, 1), 0.0)
-
-
-def _regression(seed, n=80, k=3): r = np.random.default_rng(seed); X = r.normal(0, 1, (n, k)) * r.uniform(0.5, 50, k); return X, 1.5 + X @ r.normal(0, 1, k) / 10 + r.normal(0, 0.3, n)
-
-
-@P.task(3, "Least squares with an intercept. Return the coefficient vector (intercept first, then one coefficient per column of `X`) that minimises the squared error of predicting `y`.",
-        "Put a column of ones in front of X and call np.linalg.lstsq(…, rcond=None)[0].", cases(lambda X, y: least_squares(X, y), lambda: [_regression(0), _regression(1, 30, 1), (np.array([[0.0], [1], [2]]), np.array([1.0, 3, 5]))], label=lambda a: f"{a[0].shape[0]} molecules, {a[0].shape[1]} descriptors"))
-def least_squares(X, y):
-    X = np.asarray(X, float); return np.linalg.lstsq(np.c_[np.ones(len(X)), X], np.asarray(y, float), rcond=None)[0]
-
-
-def _cliff_case(seed, n=40): r = np.random.default_rng(seed); F = _bits(seed, n, 32, 0.4); F[1] = F[0]; F[3] = F[2]; return tanimoto(F, F), r.normal(0, 1.5, n)
-
-
-@P.task(3, "Activity cliffs. `S` is a symmetric molecules × molecules similarity matrix and `y` the measured property. Return the number of pairs (i < j) whose similarity is at least `min_similarity` and whose values differ by at least `min_difference`.",
-        "np.triu_indices(len(y), 1) picks every pair once.", cases(lambda S, y, a, b: count_cliffs(S, y, a, b), lambda: [(*_cliff_case(0), 0.5, 1.0), (*_cliff_case(1), 0.99, 0.5), (*_cliff_case(2, 12), 0.0, 0.0)], label=lambda a: f"{len(a[1])} molecules, similarity ≥ {a[2]}, difference ≥ {a[3]}"))
-def count_cliffs(S, y, min_similarity, min_difference):
-    i, j = np.triu_indices(len(y), 1); y = np.asarray(y, float)
-    return int(((np.asarray(S)[i, j] >= min_similarity) & (np.abs(y[i] - y[j]) >= min_difference)).sum())
-
-
-def _scaffold_case(seed, n=60): r = np.random.default_rng(seed); return np.array(list("abcdefghij"))[np.minimum(r.geometric(0.3, n) - 1, 9)], 0.2
-
-
-@P.task(4, "A scaffold split. `scaffold` gives a label for every molecule. Molecules with the same label must end up on the same side. Sort the groups by size, largest first (ties: the group whose first member has the lower index first). "
-           "Go through them in that order and put a whole group into the training set if it still fits within (1 − test_share) × n molecules; otherwise into the test set. Return (train indices, test indices), each sorted.",
-        "Build {label: [indices]}, sort with key=lambda g: (−len(g), g[0]), keep a running count of the training set.",
-        cases(lambda s, t: scaffold_split(s, t), lambda: [_scaffold_case(0), _scaffold_case(1, 200), (np.array(["x", "y", "x", "z", "y", "x"]), 0.5), (np.array(["a", "b", "c", "d"]), 0.25)], label=lambda a: f"{len(a[0])} molecules, {len(set(a[0]))} scaffolds"))
-def scaffold_split(scaffold, test_share=0.2):
-    groups = {}
-    for i, s in enumerate(scaffold): groups.setdefault(s, []).append(i)
-    train, test = [], []; room = (1 - test_share) * len(scaffold)
-    for g in sorted(groups.values(), key=lambda g: (-len(g), g[0])): (train if len(train) + len(g) <= room else test).extend(g)
-    return np.array(sorted(train), dtype=int), np.array(sorted(test), dtype=int)
+@P.task(4, "The E-value: how strong an unmeasured confounder would have to be to explain away the result. For a risk ratio RR of at least 1 it is RR + sqrt(RR (RR - 1)), and for a ratio below 1 the same formula applied to 1/RR. "
+           "It is the minimum association, on the risk-ratio scale, that the confounder would need with both the exposure and the outcome, over and above everything already adjusted for. A risk ratio of 2 gives 3.4, which is a strong confounder; "
+           "a risk ratio of 1.2 gives 1.7, which is the sort of thing that goes unmeasured all the time.",
+        "One line, after flipping any ratio below 1.",
+        cases(lambda rr: e_value(rr), lambda: [(2.0,), (1.2,), (1.0,), (0.5,), (5.0,)], label=lambda a: f"risk ratio {a[0]:g}", **SOFT))
+def e_value(risk_ratio):
+    rr = float(risk_ratio)
+    if rr < 1: rr = 1 / rr
+    return rr + np.sqrt(rr * (rr - 1))

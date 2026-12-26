@@ -1,177 +1,139 @@
-"""P54: dose-response curves: the four-parameter logistic, EC50 with an honest interval, a shared slope for relative potency, and LD50 from counts."""
+"""P54: virtual screening: ranking a library by similarity or by a model, and measuring what the ranking is worth."""
+import warnings
+
 import numpy as np
 import pandas as pd
-from scipy import optimize, stats
 
 from .. import data
-from .core import cases, close, project
+from . import p53
+from .core import cases, project, threshold
 
-P = project("P54", "Reading a dose-response curve",
-            "Five real assays: ryegrass roots under ferulic acid, two herbicides on Sinapis alba, tobacco budworms counted dead, an androgen-receptor assay repeated six times, and lettuce that grows faster at low doses. "
-            "Fit the four-parameter logistic curve, put an honest interval on EC50, hold the slope in common to compare two compounds, and fit LD50 from counts with the binomial likelihood.", "54_dose_response")
+P = project("P54", "Ranking a compound library",
+            "Real high-throughput screens with a handful of actives among fifteen thousand molecules. Rank a library from known actives, measure enrichment at the top of a ranking, "
+            "build a model that uses the inactives too, and keep the evaluation honest when the actives come in families.", "54_virtual_screening")
 
-SOFT = dict(same=lambda a, b: close(a, b, 0.01))
-
-
-def load_ryegrass():
-    """Root length (cm) against the concentration of ferulic acid (mM). Returns (conc, length)."""
-    d = pd.read_csv(data.fetch("ryegrass_roots")); return d.conc.to_numpy(float), d.rootl.to_numpy(float)
+MUV_ASSAYS = ["MUV-466", "MUV-548", "MUV-600", "MUV-644", "MUV-652", "MUV-689", "MUV-692", "MUV-712", "MUV-713", "MUV-733", "MUV-737", "MUV-810", "MUV-832", "MUV-846", "MUV-852", "MUV-858", "MUV-859"]
+TOX21_ASSAYS = ["NR-AR", "NR-AR-LBD", "NR-AhR", "NR-Aromatase", "NR-ER", "NR-ER-LBD", "NR-PPAR-gamma", "SR-ARE", "SR-ATAD5", "SR-HSE", "SR-MMP", "SR-p53"]
 
 
-def load_salba():
-    """Dry matter against dose (g/ha) for two herbicides. Returns {herbicide: (dose, dry_matter)}."""
-    d = pd.read_csv(data.fetch("salba_herbicides"))
-    return {h: (g.Dose.to_numpy(float), g.DryMatter.to_numpy(float)) for h, g in d.groupby("Herbicide")}
+def load_assay(assay="MUV-846"):
+    """One screen. Returns a dictionary: `smiles`, `active` (0 or 1), `fingerprints` (molecules × 2048), `scaffold` and `assay`.
+    MUV assays (Rohrer and Baumann 2009) are PubChem screens whose decoys were chosen to make the task hard; Tox21 assays are toxicity screens with far more actives. Built once and kept next to the downloads."""
+    cache = data.DATA_DIR / "chem" / f"{assay}.npz"
+    if not cache.exists():
+        table = pd.read_csv(data.fetch("muv_screens" if assay.startswith("MUV") else "tox21_screens")); d = table[table[assay].notna()].reset_index(drop=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore"); keep = [i for i, s in enumerate(d.smiles) if p53.molecule(s) is not None]
+        smiles = [d.smiles[i] for i in keep]
+        np.savez_compressed(cache, smiles=np.array(smiles), active=d[assay].to_numpy()[keep].astype(np.int8), fingerprints=p53.fingerprints(smiles), scaffold=p53.scaffolds(smiles))
+    z = np.load(cache, allow_pickle=False); return dict(smiles=z["smiles"].astype(str), active=z["active"].astype(int), fingerprints=z["fingerprints"], scaffold=z["scaffold"].astype(str), assay=assay)
 
 
-def load_budworm():
-    """Tobacco budworms dead out of 20 at six doses. Returns {sex: (dose, dead, total)}."""
-    d = pd.read_csv(data.fetch("budworm_mortality"))
-    return {{"M": "male", "F": "female"}[s]: (g.dose.to_numpy(float), g.numdead.to_numpy(int), g.total.to_numpy(int)) for s, g in d.groupby("sex")}
+def forest(F_train, y_train, F_test, trees=300, seed=0):
+    """A random forest on fingerprints, weighted to compensate for the rarity of actives. Returns the predicted probability of being active for the test molecules."""
+    from sklearn.ensemble import RandomForestClassifier
+    return RandomForestClassifier(trees, n_jobs=2, random_state=seed, class_weight="balanced_subsample").fit(F_train, y_train).predict_proba(F_test)[:, 1]
 
 
-def load_vinclozolin():
-    """The same androgen-receptor assay run six times. Returns {experiment: (conc, effect)}."""
-    d = pd.read_csv(data.fetch("vinclozolin_ar"))
-    return {int(e): (g.conc.to_numpy(float), g.effect.to_numpy(float)) for e, g in d.groupby("exper")}
+def model_scores(assay="MUV-846", folds=5, seed=0):
+    """Cross-validated predictions for a whole assay: every molecule scored by a forest fitted on the other folds. Computed once and kept next to the downloads."""
+    from sklearn.model_selection import StratifiedKFold
+    cache = data.DATA_DIR / "chem" / f"{assay}_cv{folds}_{seed}.npy"
+    if not cache.exists():
+        d = load_assay(assay); F, y = d["fingerprints"], d["active"]; out = np.zeros(len(y))
+        for train, test in StratifiedKFold(folds, shuffle=True, random_state=seed).split(F, y): out[test] = forest(F[train], y[train], F[test], seed=seed)
+        np.save(cache, out)
+    return np.load(cache)
 
 
-def load_lettuce():
-    """Lettuce weight against dose, where the lowest doses raise growth. Returns (conc, weight)."""
-    d = pd.read_csv(data.fetch("lettuce_hormesis")); return d.conc.to_numpy(float), d.weight.to_numpy(float)
+def similarity_runs(assay="MUV-846", n_queries=5, repeats=20):
+    """Enrichment and related measures from `repeats` different query sets of `n_queries` known actives. Returns a table. Computed once and kept."""
+    cache = data.DATA_DIR / "chem" / f"{assay}_sim{n_queries}_{repeats}.csv"
+    if not cache.exists():
+        d = load_assay(assay); F, y, sc = d["fingerprints"], d["active"], d["scaffold"]; acts = np.flatnonzero(y == 1); rows = []
+        for k in range(repeats):
+            q = np.random.default_rng(k).choice(acts, n_queries, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = similarity_search(F[rest], F[q])
+            rows.append(dict(ef_01=enrichment(s, y[rest], 0.001), ef_1=enrichment(s, y[rest], 0.01), ef_5=enrichment(s, y[rest], 0.05), bedroc=bedroc(s, y[rest], 20.0), scaffolds=scaffold_hits(s, y[rest], sc[rest], 0.01)[0]))
+        pd.DataFrame(rows).to_csv(cache, index=False)
+    return pd.read_csv(cache)
 
 
-def start_values(x, y):
-    """Sensible starting values (top, bottom, ec50, hill) for a decreasing curve: the response at zero dose, the response at the highest doses, the geometric mean of the positive doses, and a slope of 2."""
-    x, y = np.asarray(x, float), np.asarray(y, float); pos = x > 0
-    top = float(np.median(y[x == 0])) if (x == 0).any() else float(np.max(y))
-    bottom = float(np.median(y[x >= np.quantile(x[pos], 0.8)]))
-    return top, bottom, float(np.exp(np.mean(np.log(x[pos])))), 2.0
+def _scores(seed, n=2000, rate=0.01, lift=1.2):
+    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y * lift, 1), 3), y
 
 
-# ------------------------------------------------------------------ tasks
-_PARAMS = [(10.0, 1.0, 5.0, 2.0), (1.0, 0.0, 0.3, 1.0), (4.0, 0.5, 60.0, 4.0)]
+@P.task(3, "Enrichment at the top of a ranking. Rank the molecules by `score`, highest first, and take the top `fraction` of the library (at least one molecule, rounded to the nearest whole number). "
+           "Return the share of actives in that slice divided by the share of actives in the whole library: how many times better than picking at random.",
+        "k = max(1, round(fraction * len(y))); top = np.argsort(-score, kind='stable')[:k]; y[top].mean() / y.mean().",
+        cases(lambda s, y, f: enrichment(s, y, f), lambda: [(*_scores(0), 0.01), (*_scores(1, 5000, 0.004, 2.0), 0.05), (*_scores(2), 1.0), (np.array([5.0, 4, 3, 2, 1]), np.array([1, 0, 0, 0, 1]), 0.2)], label=lambda a: f"{len(a[0])} molecules, top {a[2]:.0%}"))
+def enrichment(score, active, fraction=0.01):
+    active = np.asarray(active, float); k = max(1, int(round(fraction * len(active))))
+    return float(active[np.argsort(-np.asarray(score), kind="stable")[:k]].mean() / active.mean())
 
 
-@P.task(3, "The four-parameter logistic curve. For a dose `x` (an array, zero allowed) return bottom + (top − bottom) / (1 + (x / ec50)^hill). "
-           "At a dose of zero the answer is `top`, at a very large dose it approaches `bottom`, and at x = ec50 it is exactly halfway between them.",
-        "np.where(x > 0, ..., top) keeps the zero dose out of the power.",
-        cases(lambda x, t, b, e, h: four_pl(x, t, b, e, h), lambda: [(np.array([0.0, 1.0, 5.0, 25.0, 1e4]), *_PARAMS[0]), (np.linspace(0, 2, 7), *_PARAMS[1]), (np.array([0.0, 10.0, 60.0, 300.0]), *_PARAMS[2])],
-              label=lambda a: f"{len(a[0])} doses, EC50 {a[3]:g}, Hill {a[4]:g}"))
-def four_pl(x, top, bottom, ec50, hill):
-    x = np.asarray(x, float)
-    with np.errstate(divide="ignore", over="ignore", invalid="ignore"): ratio = np.where(x > 0, np.power(np.where(x > 0, x, 1.0) / ec50, hill), 0.0)
-    ratio = np.where(np.isfinite(ratio), ratio, np.inf)
-    return bottom + (top - bottom) / (1.0 + ratio)
+@P.task(3, "The ranking a chemist would start from: score every molecule by its **largest** Tanimoto similarity to any of the query molecules. `F` is the library's fingerprints and `queries` the fingerprints of the known actives. "
+           "Return one score per library molecule.",
+        "p53.tanimoto(F, queries) gives a library × queries matrix; take the maximum along axis 1.",
+        cases(lambda F, q: similarity_search(F, q), lambda: [(lambda r: (r.integers(0, 2, (60, 128)).astype(np.uint8), r.integers(0, 2, (4, 128)).astype(np.uint8)))(np.random.default_rng(0)), (lambda r: (r.integers(0, 2, (30, 64)).astype(np.uint8), r.integers(0, 2, (1, 64)).astype(np.uint8)))(np.random.default_rng(1))], label=lambda a: f"{len(a[0])} molecules, {len(a[1])} queries"))
+def similarity_search(F, queries):
+    return p53.tanimoto(np.asarray(F), np.asarray(queries)).max(1)
 
 
-def _fit_cases():
-    sa = load_salba(); return [load_ryegrass(), sa["Glyphosate"], sa["Bentazone"], load_lettuce()]
+def _ranked(seed, n=3000, rate=0.01):
+    r = np.random.default_rng(seed); y = (r.random(n) < rate).astype(int); return np.round(r.normal(y, 1), 3), y
 
 
-@P.task(4, "Fit the curve by least squares. Return (top, bottom, ec50, hill) that minimise the sum of squared differences between the measured response and your `four_pl`. "
-           "Start from `start_values(x, y)` and use `scipy.optimize.least_squares` on the residuals; no bounds are needed.",
-        "optimize.least_squares(lambda p: four_pl(x, *p) - y, start_values(x, y), x_scale='jac', max_nfev=20000).x",
-        cases(lambda x, y: fit_four_pl(x, y), _fit_cases, label=lambda a: f"{len(a[0])} measurements at {len(set(a[0]))} doses", **SOFT))
-def fit_four_pl(x, y):
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    r = optimize.least_squares(lambda p: four_pl(x, *p) - y, start_values(x, y), x_scale="jac", max_nfev=20000)
-    return tuple(float(v) for v in r.x)
+@P.task(4, "The hit curve. For every number of molecules screened from the top of the ranking, from 0 to all of them, return the number of actives found by then: an array of length len(score) + 1 starting at 0.",
+        "order = np.argsort(-score, kind='stable'); np.r_[0, np.cumsum(active[order])].",
+        cases(lambda s, y: hit_curve(s, y), lambda: [_ranked(0), _ranked(1, 500, 0.05), (np.array([3.0, 1, 2]), np.array([0, 1, 1]))], label=lambda a: f"{len(a[0])} molecules"))
+def hit_curve(score, active):
+    return np.r_[0, np.cumsum(np.asarray(active)[np.argsort(-np.asarray(score), kind="stable")])]
 
 
-def rss_at(x, y, log_ec50):
-    """The smallest residual sum of squares when EC50 is held at exp(log_ec50) and the other three parameters are free."""
-    t, b, _, h = start_values(x, y)
-    r = optimize.least_squares(lambda p: four_pl(x, p[0], p[1], np.exp(log_ec50), p[2]) - y, [t, b, h], x_scale="jac", max_nfev=20000)
-    return float((r.fun ** 2).sum())
+@P.task(3, "The Boltzmann-enhanced discrimination of ROC (BEDROC) in its simplest useful form: a weighted count of where the actives sit. With ranks r₁ … r_m of the actives (1 = best) among n molecules, "
+           "return (Σ exp(−alpha·rᵢ/n)) / m, divided by the value the same sum would have if the actives were spread evenly, that is by (1 − exp(−alpha))/(alpha·m/n) ÷ (m/n) = (1 − exp(−alpha))/alpha. "
+           "A value of 1 means no better than chance; larger means actives concentrated at the top.",
+        "ranks = np.argsort(np.argsort(-score, kind='stable'), kind='stable') + 1 gives each molecule's rank; take ranks[active == 1].",
+        cases(lambda s, y, a: bedroc(s, y, a), lambda: [(*_ranked(0), 20.0), (*_ranked(1, 500, 0.05), 20.0), (*_ranked(2), 100.0), (np.array([3.0, 2, 1]), np.array([1, 0, 0]), 10.0)], label=lambda a: f"{len(a[0])} molecules, alpha = {a[2]}"))
+def bedroc(score, active, alpha=20.0):
+    active = np.asarray(active); n = len(active); ranks = np.argsort(np.argsort(-np.asarray(score), kind="stable"), kind="stable") + 1
+    return float(np.exp(-alpha * ranks[active == 1] / n).mean() / ((1 - np.exp(-alpha)) / alpha))
 
 
-@P.task(4, "An honest interval for EC50. The least-squares interval is the set of EC50 values whose best residual sum of squares stays below RSS_min · (1 + F / (n − 4)), with F the 0.95 quantile of the F distribution "
-           "with 1 and n − 4 degrees of freedom. Search on the log scale with `rss_at(x, y, log_ec50)` (given) and return (low, high). This interval is not symmetric around the estimate; the usual ± 1.96 standard errors is.",
-        "Two calls to scipy.optimize.brentq, one each side of log(ec50), on rss_at(...) - threshold.",
-        cases(lambda x, y: ec50_interval(x, y), lambda: _fit_cases()[:3], label=lambda a: f"{len(a[0])} measurements", **SOFT))
-def ec50_interval(x, y, level=0.95):
-    x, y = np.asarray(x, float), np.asarray(y, float); n = len(x)
-    centre = np.log(fit_four_pl(x, y)[2]); best = rss_at(x, y, centre)
-    limit = best * (1.0 + stats.f.ppf(level, 1, n - 4) / (n - 4))
-    return interval_edge(x, y, centre, limit, -1), interval_edge(x, y, centre, limit, +1)
+def _groups(seed, n=400, k=60): r = np.random.default_rng(seed); return r.integers(0, k, n).astype(str), (r.random(n) < 0.08).astype(int)
 
 
-def interval_edge(x, y, centre, limit, direction, reach=8.0):
-    """Walk out from the estimate until the residual sum of squares passes the limit, then bisect. Returns 0 or infinity when it never passes: the data do not bound EC50 on that side."""
-    step = 0.5
-    while step <= reach:
-        if rss_at(x, y, centre + direction * step) > limit:
-            e = optimize.brentq(lambda v: rss_at(x, y, v) - limit, centre, centre + direction * step); return float(np.exp(e))
-        step *= 2
-    return 0.0 if direction < 0 else float("inf")
+@P.task(4, "Honest counting when actives come in families. `scaffold` gives each molecule's scaffold. Return the number of **distinct scaffolds** among the actives found in the top `fraction` of the ranking, "
+           "and the number among all actives, as a pair. Finding ten analogues of one compound is one discovery, not ten.",
+        "Take the same top slice as in your enrichment function, keep the actives in it, and count distinct scaffolds with len(set(...)).",
+        cases(lambda s, y, sc, f: scaffold_hits(s, y, sc, f), lambda: [(lambda sc, y: (np.random.default_rng(9).random(len(y)), y, sc, 0.05))(*_groups(0, 2000)), (lambda sc, y: (np.random.default_rng(3).random(400), y, sc, 0.1))(*_groups(1)),
+            (np.array([4.0, 3, 2, 1]), np.array([1, 1, 0, 1]), np.array(["a", "a", "b", "c"]), 0.5)], label=lambda a: f"{len(a[0])} molecules, top {a[3]:.0%}"))
+def scaffold_hits(score, active, scaffold, fraction=0.01):
+    active, scaffold = np.asarray(active), np.asarray(scaffold); k = max(1, int(round(fraction * len(active)))); top = np.argsort(-np.asarray(score), kind="stable")[:k]
+    return len(set(scaffold[top][active[top] == 1])), len(set(scaffold[active == 1]))
 
 
-@P.task(3, "LD50 from counts. `dead` out of `total` animals died at each dose. Fit log(p / (1 − p)) = a + b·log(dose) by maximising the binomial log-likelihood Σ dead·log p + (total − dead)·log(1 − p), "
-           "and return (ld50, b): the dose where half die, exp(−a / b), and the slope. Fitting the observed fractions by least squares instead would weight a dose with one death like a dose with nineteen.",
-        "optimize.minimize on the negative log-likelihood, starting from [0, 1]; p = 1 / (1 + exp(-(a + b*log(dose)))).",
-        cases(lambda d, k, n: ld50(d, k, n), lambda: [*load_budworm().values(), (np.array([1.0, 2, 4, 8, 16]), np.array([0, 3, 9, 16, 19]), np.full(5, 20))],
-              label=lambda a: f"{len(a[0])} doses, {int(a[1].sum())} of {int(a[2].sum())} dead", **SOFT))
-def ld50(dose, dead, total):
-    dose, dead, total = np.asarray(dose, float), np.asarray(dead, float), np.asarray(total, float); lx = np.log(dose)
-
-    def neg(p):
-        z = p[0] + p[1] * lx; lp = -np.logaddexp(0.0, -z); lq = -np.logaddexp(0.0, z)
-        return -float(dead @ lp + (total - dead) @ lq)
-    r = optimize.minimize(neg, [0.0, 1.0], method="Nelder-Mead", options=dict(xatol=1e-10, fatol=1e-12, maxiter=20000))
-    r = optimize.minimize(neg, r.x, method="Nelder-Mead", options=dict(xatol=1e-12, fatol=1e-14, maxiter=20000))
-    return float(np.exp(-r.x[0] / r.x[1])), float(r.x[1])
+def _library(seed=0):
+    d = load_assay("MUV-846"); r = np.random.default_rng(seed); keep = np.r_[np.flatnonzero(d["active"] == 1), r.choice(np.flatnonzero(d["active"] == 0), 3000, replace=False)]
+    return d["fingerprints"][keep], d["active"][keep], d["scaffold"][keep]
 
 
-@P.task(3, "A slope held in common. Two compounds measured on the same plate share a top, a bottom and a Hill slope, and differ only in EC50. Fit the five parameters to both curves at once "
-           "(stack the residuals of the two datasets) and return (ec50_1, ec50_2, hill). Only with a shared slope does one potency ratio describe the whole curve.",
-        "Five parameters: top, bottom, ec50_1, ec50_2, hill. np.concatenate the two residual vectors.",
-        cases(lambda a, b, c, d: shared_hill(a, b, c, d), lambda: [(*load_salba()["Glyphosate"], *load_salba()["Bentazone"]), (*load_ryegrass(), *load_lettuce())],
-              label=lambda a: f"{len(a[0])} and {len(a[2])} measurements", **SOFT))
-def shared_hill(x1, y1, x2, y2):
-    x1, y1, x2, y2 = (np.asarray(v, float) for v in (x1, y1, x2, y2))
-    t, b, e, h = start_values(np.concatenate([x1, x2]), np.concatenate([y1, y2]))
-
-    def resid(p): return np.concatenate([four_pl(x1, p[0], p[1], p[2], p[4]) - y1, four_pl(x2, p[0], p[1], p[3], p[4]) - y2])
-    r = optimize.least_squares(resid, [t, b, e, e, h], x_scale="jac", max_nfev=20000)
-    return float(r.x[2]), float(r.x[3]), float(r.x[4])
+def _ranking_quality(fn):
+    F, y, sc = _library(); r = np.random.default_rng(1); out = []
+    for seed in range(6):
+        q = np.random.default_rng(seed).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = np.asarray(fn(F[rest], F[q], y[rest]))
+        if s.shape != (len(rest),): return 0.0
+        out.append(enrichment(s, y[rest], 0.01))
+    return float(np.mean(out))
 
 
-# ------------------------------------------------------------------ helpers the notebook uses
-def between_run_ec50():
-    """Fit each of the six androgen-receptor experiments on its own. Returns a table with the EC50, its 95% interval and the number of measurements."""
-    rows = []
-    for e, (x, y) in load_vinclozolin().items():
-        p = fit_four_pl(x, y); lo, hi = ec50_interval(x, y); rows.append(dict(experiment=e, n=len(x), ec50=p[2], low=lo, high=hi))
-    return pd.DataFrame(rows)
-
-
-def hormesis_gain():
-    """The lettuce assay: the mean weight in the controls, at the two lowest positive doses, and what the fitted curve says the top is."""
-    x, y = load_lettuce(); low = (x > 0) & (x <= np.sort(np.unique(x[x > 0]))[1])
-    return dict(control=float(y[x == 0].mean()), low_dose=float(y[low].mean()), fitted_top=float(fit_four_pl(x, y)[0]))
-
-
-def fit_fixed_bottom(x, y, bottom=0.0):
-    """Fit with the bottom held at a value instead of estimated. Returns (top, ec50, hill)."""
-    x, y = np.asarray(x, float), np.asarray(y, float); t, _, e, h = start_values(x, y)
-    r = optimize.least_squares(lambda p: four_pl(x, p[0], bottom, p[1], p[2]) - y, [t, e, h], x_scale="jac", max_nfev=20000)
-    return tuple(float(v) for v in r.x)
-
-
-def shared_curve(x1, y1, x2, y2):
-    """Fit two datasets with a common top, bottom and Hill slope. Returns (top, bottom, ec50_1, ec50_2, hill, rss)."""
-    x1, y1, x2, y2 = (np.asarray(v, float) for v in (x1, y1, x2, y2))
-    t, b, e, h = start_values(np.concatenate([x1, x2]), np.concatenate([y1, y2]))
-
-    def resid(p): return np.concatenate([four_pl(x1, p[0], p[1], p[2], p[4]) - y1, four_pl(x2, p[0], p[1], p[3], p[4]) - y2])
-    r = optimize.least_squares(resid, [t, b, e, e, h], x_scale="jac", max_nfev=20000)
-    return (*(float(v) for v in r.x), float((r.fun ** 2).sum()))
-
-
-def parallel_test(x1, y1, x2, y2):
-    """Compare the parallel fit (one top, bottom and slope for both) with two free curves. Returns (f, p, rss_shared, rss_free)."""
-    free = sum(float(((np.asarray(y, float) - four_pl(np.asarray(x, float), *fit_four_pl(x, y))) ** 2).sum()) for x, y in ((x1, y1), (x2, y2)))
-    shared = shared_curve(x1, y1, x2, y2)[5]; n = len(x1) + len(x2)
-    f = ((shared - free) / 3) / (free / (n - 8))
-    return float(f), float(stats.f.sf(f, 3, n - 8)), shared, free
+@P.task(6, "Put it together: a scoring function for a real screen. Given the library's fingerprints `F`, the fingerprints `queries` of five known actives, and `labels` (0 or 1) for the library molecules **excluding** the queries, "
+           "return one score per library molecule. You may use similarity to the queries, a model trained on `labels` (the inactives are informative), or both. Graded on the mean enrichment in the top 1% over six choices of query, "
+           "on a real assay with 30 actives among 3,030 molecules; a similarity search alone scores about 17 and random order about 3.",
+        "p54.forest(F, labels, F) would be circular. Train on part and predict the rest, or combine a model trained on the labelled molecules with the similarity score.",
+        threshold(_ranking_quality, 30.0, 18.0, text="mean enrichment at 1% of {:.1f}", better="higher"))
+def rank_library(F, queries, labels):
+    from sklearn.model_selection import StratifiedKFold
+    out = np.zeros(len(F))
+    for train, test in StratifiedKFold(3, shuffle=True, random_state=0).split(F, labels): out[test] = forest(F[train], labels[train], F[test])
+    return out + 0.3 * similarity_search(F, queries)

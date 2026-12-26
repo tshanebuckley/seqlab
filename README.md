@@ -1,8 +1,8 @@
 # Seqlab: learn sequencing analysis and the maths behind it
 
-Fifty-four interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
+Fifty-five interactive [marimo](https://marimo.io) notebooks, plus twelve on the algorithms behind them. Each one downloads a small dataset, preprocesses it, takes the
 mathematics apart with sliders and step-through widgets, runs the analysis, and draws the figures you would see in a paper.
-Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 54 and A01 to A11 each end with a small graded project.
+Every notebook ends with limitations, a quiz and exercises, and notebooks 01 to 55 and A01 to A11 each end with a small graded project.
 
 The key algorithms are written out in short, readable code. They are for learning: use established tools for real projects.
 
@@ -121,6 +121,11 @@ internet connection to draw; without one, open the text version below each.
 | 42 | [Screens, eQTL, multi-omics](notebooks/42_functional_multiomics.py) | Bayes factors, drift, permutation, beta-binomial | HAP1 CRISPR screen, GEUVADIS |
 | 43 | [Multi-omics](notebooks/43_multi_omics.py) | RV coefficient, MFA, confounded correlation, leakage, interaction | Breast tumours (TCGA subset), nutrimouse |
 | 44 | [Co-expression networks](notebooks/44_coexpression_networks.py) | Gene-gene correlation against chance, known complexes as a yardstick, what removing broad components gains and destroys, soft thresholds and topological overlap, modules and their stability | GEUVADIS expression, 445 lymphoblastoid cell lines |
+
+### Machine learning
+
+| | Notebook | Maths you can play with | Data |
+|---|---|---|---|
 | 45 | [Machine learning on omics data](notebooks/45_learning_and_leakage.py) | Why an in-sample fit is vacuous when p > n, AUC as a rank sum, feature selection inside against outside the folds measured on shuffled labels, the tuning leak, learning curves, balanced accuracy against the right baseline | TCGA breast cohort: 150 training and 70 held-out samples, mRNA, miRNA and protein |
 | 46 | [Regularised regression](notebooks/46_regularised_regression.py) | Ridge in closed form and its shrinkage from the SVD, effective degrees of freedom, soft thresholding and the lasso by coordinate descent, the elastic net, bootstrap stability of a signature, predicting protein from mRNA | TCGA breast cohort: 200 mRNA and 142 proteins on 150 tumours |
 | 47 | [Trees, forests and importance](notebooks/47_trees_and_importance.py) | Gini impurity and the split rule, depth and interactions, bagging and out-of-bag samples, boosting as stagewise fitting, impurity against permutation importance with a noise control, validation by person and by centre | HMP2 inflammatory bowel disease: 1,158 stool samples from 92 people, 87 species |
@@ -133,9 +138,10 @@ internet connection to draw; without one, open the text version below each.
 | 49 | [Survival analysis](notebooks/49_survival_analysis.py) | Censoring and Kaplan-Meier, log-rank test, Cox regression, the best-cut-off trap, a 76-gene signature judged by cross-validation, effects that change over follow-up | Breast cancer series with time to metastasis (Desmedt et al. 2007) |
 | 50 | [Diagnostic tests](notebooks/50_diagnostic_tests.py) | Thresholds, ROC curves, bootstrap intervals and paired comparison of markers, optimism of a chosen threshold, predictive values and prevalence, calibration in new patients, overfitting, decision curves | S100B and NDKA after brain haemorrhage (Turck et al. 2010); diabetes in Pima women (Smith et al. 1988) |
 | 51 | [Trials and subgroups](notebooks/51_trials_and_subgroups.py) | What randomisation buys, absolute and relative effects, re-randomisation test, forest plot of subgroups, interaction tests, how often chance produces a subgroup finding, baseline risk, predictive biomarkers | Randomised trial of indomethacin to prevent pancreatitis after ERCP (Elmunzer et al. 2012) |
-| 52 | [Chemoinformatics](notebooks/52_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
-| 53 | [Virtual screening](notebooks/53_virtual_screening.py) | Ranking a library by similarity or by a model, enrichment and BEDROC against AUC, how much the query set matters, discoveries counted by scaffold, turning a ranking into a testing budget | MUV screens (Rohrer and Baumann 2009) and Tox21 assays |
-| 54 | [Dose-response curves](notebooks/54_dose_response.py) | The four-parameter logistic from mass action, profile against standard-error intervals for EC50, what fixing an asymptote costs, relative potency and parallelism, LD50 from counts by the binomial likelihood, EC50 between runs of one assay, hormesis | Ryegrass roots, two herbicides on *Sinapis alba*, budworm mortality, an androgen-receptor assay run six times, lettuce (drc package datasets) |
+| 52 | [Causal inference from observational data](notebooks/52_causal_inference.py) | Confounding and the propensity score derived, standardisation, inverse probability weighting with positivity and effective sample size, each person as their own control, a negative control outcome that measures residual bias, the E-value | HMP2: 1,595 stool samples from 130 people, antibiotic use against dysbiosis |
+| 53 | [Chemoinformatics](notebooks/53_chemoinformatics.py) | SMILES and molecular graphs, descriptors and the rule of five, Morgan fingerprints, Tanimoto similarity, activity cliffs, property models, random against scaffold split, distance to the training set | Measured water solubility of 1,128 compounds (ESOL, Delaney 2004) |
+| 54 | [Virtual screening](notebooks/54_virtual_screening.py) | Ranking a library by similarity or by a model, enrichment and BEDROC against AUC, how much the query set matters, discoveries counted by scaffold, turning a ranking into a testing budget | MUV screens (Rohrer and Baumann 2009) and Tox21 assays |
+| 55 | [Dose-response curves](notebooks/55_dose_response.py) | The four-parameter logistic from mass action, profile against standard-error intervals for EC50, what fixing an asymptote costs, relative potency and parallelism, LD50 from counts by the binomial likelihood, EC50 between runs of one assay, hormesis | Ryegrass roots, two herbicides on *Sinapis alba*, budworm mortality, an androgen-receptor assay run six times, lettuce (drc package datasets) |
 
 ## Algorithms: the textbook track
 
@@ -167,7 +173,7 @@ pixi run solve BA1A ~/Downloads/rosalind_ba1a.txt
 
 ## Graded projects
 
-Notebooks 01 to 54 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
+Notebooks 01 to 55 each end with a project: four to seven functions to write, with an autograder. Small functions are checked
 against a reference on several inputs. The larger tasks are graded on real data or against a known truth (ClinVar's own
 annotations, published cell types, planted doublets, spiked-in proteins, simulated effects) rather than against one "right"
 implementation, so a different but sound method earns full marks.
@@ -225,9 +231,10 @@ implementation, so a different but sound method earns full marks.
 | P49 Survival analysis with omics predictors | Kaplan-Meier, log-rank test, Cox partial likelihood, concordance index, the cut-point search | 198 breast cancer patients with follow-up, clinical variables and 76 genes |
 | P50 Is this test any good? | Sensitivity and specificity, ROC curve and AUC, predictive values, calibration table, prevalence shift, net benefit | Blood biomarkers in 113 patients; a diabetes model developed in 200 women and validated in 332 |
 | P51 Reading a randomised trial | Risk difference, relative risk with interval, standardised difference, interaction test, Holm correction | Indomethacin against placebo in 602 patients (Elmunzer et al. 2012) |
-| P52 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
-| P53 Ranking a compound library | Enrichment factor, similarity search, hit curve, BEDROC, scaffold counts, and a scoring function graded on a real screen | MUV and Tox21 screens with 30 actives among 15,000 molecules |
-| P54 Reading a dose-response curve | The four-parameter logistic, a least-squares fit, a profile interval for EC50, a shared Hill slope for two compounds, and LD50 from counts | Five real assays: ryegrass, Sinapis alba, budworms, an androgen-receptor assay, lettuce |
+| P52 Does an exposure cause the outcome? | Shannon diversity, propensity scores, inverse probability weighting, standardisation over strata, a within-person estimate and the E-value | HMP2 antibiotic use and gut dysbiosis |
+| P53 Molecules as data | Rule of five, Tanimoto similarity, least squares, activity cliffs, scaffold split | 1,128 molecules with measured solubility (ESOL) |
+| P54 Ranking a compound library | Enrichment factor, similarity search, hit curve, BEDROC, scaffold counts, and a scoring function graded on a real screen | MUV and Tox21 screens with 30 actives among 15,000 molecules |
+| P55 Reading a dose-response curve | The four-parameter logistic, a least-squares fit, a profile interval for EC50, a shared Hill slope for two compounds, and LD50 from counts | Five real assays: ryegrass, Sinapis alba, budworms, an androgen-receptor assay, lettuce |
 | A01 Find where a genome starts to copy itself | Skew minimum, frequent words with mismatches on both strands, clumps | The whole H. influenzae genome |
 | A02 Find a motif nobody told you about | Profile, most probable word, motif search | Planted motifs: share of copies found |
 | A03 Assemble a genome from its words | De Bruijn graph, Eulerian path, contigs | 30,000 letters of a real genome |
@@ -249,7 +256,7 @@ pixi run grade P35          # runs the checks and prints marks and feedback per 
 
 Hints and reference solutions are in the notebook panel. Your files in `solutions/` are ignored by git.
 
-**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 135 analyses with best data, notes, limitations, and how deeply each is covered
+**[docs/ANALYSES.md](docs/ANALYSES.md)** lists all 136 analyses with best data, notes, limitations, and how deeply each is covered
 (real data, simulation, or concept only).
 
 ## Real command-line tools (optional)
@@ -288,10 +295,10 @@ pixi run -e cli variants    # bwa, samtools, bcftools, scored against Genome in 
 ## Layout
 
 ```
-notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-54 analysis, A00-A11 algorithms
+notebooks/   the notebooks (plain Python files, so git diffs are readable): 00-55 analysis, A00-A11 algorithms
 src/seqlab/  downloads (data.py), file readers (io.py), a small read mapper (align.py), quiz widget and plot style (ui.py)
 src/seqlab/algo/  124 reference solutions, the practice bench and its runner
-src/seqlab/projects/  the 65 graded projects (p01.py to p54.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
+src/seqlab/projects/  the 66 graded projects (p01.py to p55.py, a01.py to a11.py), the autograder (core.py) and the notebook panel
 src/seqlab/api.py, api_requests.json  polite web requests cached in data/api_cache/, and the list of requests the course makes
 src/seqlab/omics.py  loaders for the proteomics, metabolomics and multi-omics tables
 pipelines/   real-tool shell scripts

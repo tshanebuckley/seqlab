@@ -148,9 +148,10 @@ def _(mo):
       N43 --> N49[49 Survival analysis]
       N49 --> N50[50 Diagnostic tests]
       N50 --> N51[51 Trials and subgroups]
-      N08 --> N52[52 Chemoinformatics]
-      N52 --> N53[53 Virtual screening]
-      N52 --> N54[54 Dose-response curves]
+      N51 --> N52[52 Causal inference]
+      N08 --> N53[53 Chemoinformatics]
+      N53 --> N54[54 Virtual screening]
+      N53 --> N55[55 Dose-response curves]
     """)
     return
 

@@ -388,18 +388,18 @@ def test_notebook_49_claims_on_real_data():
     er = c.er_positive.to_numpy(float); early = p49.cox_fit(er, np.minimum(t, 5), e * (t <= 5)); late = p49.cox_fit(er[t > 5], t[t > 5], e[t > 5]); assert np.exp(early[0][0]) < 0.55 and np.exp(late[0][0] + 1.96 * late[1][0]) > 1 and early[0][0] + 1.96 * early[1][0] < 0
 
 
-def test_notebook_52_claims_on_real_data():
+def test_notebook_53_claims_on_real_data():
     """Chemoinformatics: logP tracks solubility, similar molecules are more alike on average with many cliffs, descriptors beat fingerprints, scaffold splits are harder."""
     from sklearn.ensemble import RandomForestRegressor
-    from seqlab.projects import p52
-    d = p52.load_esol(); y = d.logS.to_numpy(); assert len(d) == 1128 and all(p52.molecule(s) is not None for s in d.smiles[:50]) and p52.molecule("C1CC") is None
-    X = p52.describe(d.smiles); cols = ["logp", "mw", "rotatable", "aromatic_share"]; assert np.corrcoef(X.logp, y)[0, 1] < -0.75; b = p52.least_squares(X[cols].to_numpy(), y); fit = b[0] + X[cols].to_numpy() @ b[1:]; assert 0.7 < 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum() < 0.85 and b[1] < 0
-    caffeine = p52.describe(["Cn1cnc2c1c(=O)n(C)c(=O)n2C"]).iloc[0]; assert abs(caffeine.mw - 194.2) < 0.1 and caffeine.donors == 0
-    F = p52.fingerprints(d.smiles); S = p52.tanimoto(F, F); i, j = np.triu_indices(len(d), 1); s, dy = S[i, j], np.abs(y[i] - y[j]); assert np.allclose(np.diag(S), 1) and np.median(dy[s < 0.1]) > 1.5 * np.median(dy[(s >= 0.6) & (s < 0.8)])
-    assert p52.count_cliffs(S, y, 0.8, 2.0) > 30 and S[list(d.name).index("Tetradecane"), list(d.name).index("Nonane")] == 1
-    rmse = lambda a, c: float(np.sqrt(np.mean((a - c) ** 2))); order = np.random.default_rng(0).permutation(len(d)); cut = int(0.8 * len(d)); sc = p52.scaffolds(d.smiles); out = {}
-    for name, (tr, te) in dict(random=(order[:cut], order[cut:]), scaffold=p52.scaffold_split(sc, 0.2)).items():
-        lin = p52.least_squares(X.iloc[tr][cols].to_numpy(), y[tr]); out[name] = dict(lin=rmse(lin[0] + X.iloc[te][cols].to_numpy() @ lin[1:], y[te]), desc=rmse(RandomForestRegressor(200, random_state=0, n_jobs=2).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]), y[te]),
+    from seqlab.projects import p53
+    d = p53.load_esol(); y = d.logS.to_numpy(); assert len(d) == 1128 and all(p53.molecule(s) is not None for s in d.smiles[:50]) and p53.molecule("C1CC") is None
+    X = p53.describe(d.smiles); cols = ["logp", "mw", "rotatable", "aromatic_share"]; assert np.corrcoef(X.logp, y)[0, 1] < -0.75; b = p53.least_squares(X[cols].to_numpy(), y); fit = b[0] + X[cols].to_numpy() @ b[1:]; assert 0.7 < 1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum() < 0.85 and b[1] < 0
+    caffeine = p53.describe(["Cn1cnc2c1c(=O)n(C)c(=O)n2C"]).iloc[0]; assert abs(caffeine.mw - 194.2) < 0.1 and caffeine.donors == 0
+    F = p53.fingerprints(d.smiles); S = p53.tanimoto(F, F); i, j = np.triu_indices(len(d), 1); s, dy = S[i, j], np.abs(y[i] - y[j]); assert np.allclose(np.diag(S), 1) and np.median(dy[s < 0.1]) > 1.5 * np.median(dy[(s >= 0.6) & (s < 0.8)])
+    assert p53.count_cliffs(S, y, 0.8, 2.0) > 30 and S[list(d.name).index("Tetradecane"), list(d.name).index("Nonane")] == 1
+    rmse = lambda a, c: float(np.sqrt(np.mean((a - c) ** 2))); order = np.random.default_rng(0).permutation(len(d)); cut = int(0.8 * len(d)); sc = p53.scaffolds(d.smiles); out = {}
+    for name, (tr, te) in dict(random=(order[:cut], order[cut:]), scaffold=p53.scaffold_split(sc, 0.2)).items():
+        lin = p53.least_squares(X.iloc[tr][cols].to_numpy(), y[tr]); out[name] = dict(lin=rmse(lin[0] + X.iloc[te][cols].to_numpy() @ lin[1:], y[te]), desc=rmse(RandomForestRegressor(200, random_state=0, n_jobs=2).fit(X.iloc[tr], y[tr]).predict(X.iloc[te]), y[te]),
                                                                                  bits=rmse(RandomForestRegressor(100, random_state=0, n_jobs=2).fit(F[tr], y[tr]).predict(F[te]), y[te]), near=np.median(S[np.ix_(te, tr)].max(1)))
         assert not set(sc[tr]) & set(sc[te]) if name == "scaffold" else True
     assert out["random"]["desc"] < out["random"]["lin"] < out["random"]["bits"] and all(out["scaffold"][k] > out["random"][k] for k in ("lin", "desc", "bits")) and out["scaffold"]["near"] < out["random"]["near"]
@@ -489,51 +489,51 @@ def test_notebook_51_claims_on_real_data():
     hits = np.array(hits); assert 0.15 < hits[:, 0].mean() < 0.45 and 0.4 < hits[:, 1].mean() < 0.7
 
 
-def test_notebook_53_claims_on_real_data():
+def test_notebook_54_claims_on_real_data():
     """Virtual screening: similarity enriches the top of the library, varies widely with the query set, and finds fewer scaffolds than compounds."""
     from scipy.stats import rankdata
-    from seqlab.projects import p53
-    d = p53.load_assay("MUV-846"); y, F, sc = d["active"], d["fingerprints"], d["scaffold"]; assert len(y) == 14714 and y.sum() == 30 and F.shape[1] == 2048 and y.mean() < 0.003
-    assert len(set(sc[y == 1])) < int(y.sum()) and p53.scaffold_hits(np.ones(len(y)), y, sc, 1.0) == (len(set(sc[y == 1])), len(set(sc[y == 1])))
-    runs = p53.similarity_runs("MUV-846", 5, 20); assert len(runs) == 20 and runs.ef_1.mean() > 10 and runs.ef_1.max() > 3 * runs.ef_1.min() and runs.ef_01.mean() > runs.ef_1.mean() > runs.ef_5.mean()
-    q = np.random.default_rng(0).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = p53.similarity_search(F[rest], F[q]); yr = y[rest]
-    curve = p53.hit_curve(s, yr); assert curve[0] == 0 and curve[-1] == yr.sum() and len(curve) == len(rest) + 1 and curve[int(0.01 * len(rest))] >= 5
-    auc = lambda v, l: (rankdata(v)[l == 1].sum() - l.sum() * (l.sum() + 1) / 2) / (l.sum() * (len(l) - l.sum()))
-    assert 0.7 < auc(s, yr) < 0.95 and p53.enrichment(s, yr, 0.01) > 10 and p53.bedroc(s, yr, 20.0) > 3
-    r = np.random.default_rng(3).random(len(rest)); assert abs(p53.bedroc(r, yr, 20.0) - 1) < 1.2 and p53.enrichment(r, yr, 1.0) == 1
-    found, total = p53.scaffold_hits(s, yr, sc[rest], 0.01); assert found < total and found <= int(yr[np.argsort(-s, kind="stable")[:int(round(0.01 * len(rest)))]].sum())
-    for name in ("MUV-846", "NR-AR"):
-        p = p53.model_scores(name); yy = p53.load_assay(name)["active"]; assert len(p) == len(yy) and p53.enrichment(p, yy, 0.01) > p53.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
-    tox = p53.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p53.enrichment(p53.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15
-
-
-def test_notebook_54_claims_on_real_data():
-    """Dose-response: the profile interval is asymmetric, fixing an asymptote moves EC50, the S. alba curves are not parallel, the budworm sexes differ, and the same assay gives six different EC50s."""
     from seqlab.projects import p54
-    x, y = p54.load_ryegrass(); assert len(x) == 24 and (x == 0).sum() == 6 and len(set(x)) == 7
-    top, bottom, ec50, hill = p54.fit_four_pl(x, y)
-    assert 7.5 < top < 8.1 and 0.3 < bottom < 0.7 and 2.9 < ec50 < 3.2 and 2.5 < hill < 3.4
-    assert abs(p54.four_pl(np.array([0.0]), top, bottom, ec50, hill)[0] - top) < 1e-12 and abs(p54.four_pl(np.array([ec50]), top, bottom, ec50, hill)[0] - (top + bottom) / 2) < 1e-12
-    assert p54.four_pl(np.array([1e12]), top, bottom, ec50, hill)[0] == pytest.approx(bottom, abs=1e-6)
-    lo, hi = p54.ec50_interval(x, y); assert lo < ec50 < hi and (hi - ec50) > 1.1 * (ec50 - lo)  # longer on the flat side
-    assert p54.fit_fixed_bottom(x, y)[1] > ec50 * 1.04  # fixing the bottom at zero moves EC50 by more than 4%
+    d = p54.load_assay("MUV-846"); y, F, sc = d["active"], d["fingerprints"], d["scaffold"]; assert len(y) == 14714 and y.sum() == 30 and F.shape[1] == 2048 and y.mean() < 0.003
+    assert len(set(sc[y == 1])) < int(y.sum()) and p54.scaffold_hits(np.ones(len(y)), y, sc, 1.0) == (len(set(sc[y == 1])), len(set(sc[y == 1])))
+    runs = p54.similarity_runs("MUV-846", 5, 20); assert len(runs) == 20 and runs.ef_1.mean() > 10 and runs.ef_1.max() > 3 * runs.ef_1.min() and runs.ef_01.mean() > runs.ef_1.mean() > runs.ef_5.mean()
+    q = np.random.default_rng(0).choice(np.flatnonzero(y == 1), 5, replace=False); rest = np.setdiff1d(np.arange(len(y)), q); s = p54.similarity_search(F[rest], F[q]); yr = y[rest]
+    curve = p54.hit_curve(s, yr); assert curve[0] == 0 and curve[-1] == yr.sum() and len(curve) == len(rest) + 1 and curve[int(0.01 * len(rest))] >= 5
+    auc = lambda v, l: (rankdata(v)[l == 1].sum() - l.sum() * (l.sum() + 1) / 2) / (l.sum() * (len(l) - l.sum()))
+    assert 0.7 < auc(s, yr) < 0.95 and p54.enrichment(s, yr, 0.01) > 10 and p54.bedroc(s, yr, 20.0) > 3
+    r = np.random.default_rng(3).random(len(rest)); assert abs(p54.bedroc(r, yr, 20.0) - 1) < 1.2 and p54.enrichment(r, yr, 1.0) == 1
+    found, total = p54.scaffold_hits(s, yr, sc[rest], 0.01); assert found < total and found <= int(yr[np.argsort(-s, kind="stable")[:int(round(0.01 * len(rest)))]].sum())
+    for name in ("MUV-846", "NR-AR"):
+        p = p54.model_scores(name); yy = p54.load_assay(name)["active"]; assert len(p) == len(yy) and p54.enrichment(p, yy, 0.01) > p54.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
+    tox = p54.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p54.enrichment(p54.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15
 
-    sa = p54.load_salba(); names = sorted(sa); free = {k: p54.fit_four_pl(*sa[k]) for k in names}
+
+def test_notebook_55_claims_on_real_data():
+    """Dose-response: the profile interval is asymmetric, fixing an asymptote moves EC50, the S. alba curves are not parallel, the budworm sexes differ, and the same assay gives six different EC50s."""
+    from seqlab.projects import p55
+    x, y = p55.load_ryegrass(); assert len(x) == 24 and (x == 0).sum() == 6 and len(set(x)) == 7
+    top, bottom, ec50, hill = p55.fit_four_pl(x, y)
+    assert 7.5 < top < 8.1 and 0.3 < bottom < 0.7 and 2.9 < ec50 < 3.2 and 2.5 < hill < 3.4
+    assert abs(p55.four_pl(np.array([0.0]), top, bottom, ec50, hill)[0] - top) < 1e-12 and abs(p55.four_pl(np.array([ec50]), top, bottom, ec50, hill)[0] - (top + bottom) / 2) < 1e-12
+    assert p55.four_pl(np.array([1e12]), top, bottom, ec50, hill)[0] == pytest.approx(bottom, abs=1e-6)
+    lo, hi = p55.ec50_interval(x, y); assert lo < ec50 < hi and (hi - ec50) > 1.1 * (ec50 - lo)  # longer on the flat side
+    assert p55.fit_fixed_bottom(x, y)[1] > ec50 * 1.04  # fixing the bottom at zero moves EC50 by more than 4%
+
+    sa = p55.load_salba(); names = sorted(sa); free = {k: p55.fit_four_pl(*sa[k]) for k in names}
     assert names == ["Bentazone", "Glyphosate"] and free["Bentazone"][2] < free["Glyphosate"][2] and free["Bentazone"][3] > 1.7 * free["Glyphosate"][3]
-    shared = p54.shared_curve(*sa[names[0]], *sa[names[1]]); f, p, rss_shared, rss_free = p54.parallel_test(*sa[names[0]], *sa[names[1]])
+    shared = p55.shared_curve(*sa[names[0]], *sa[names[1]]); f, p, rss_shared, rss_free = p55.parallel_test(*sa[names[0]], *sa[names[1]])
     assert rss_shared > rss_free and f > 2 and p < 0.1 and min(free[k][3] for k in names) < shared[4] < max(free[k][3] for k in names)
     at90 = {k: free[k][2] * 9 ** (1 / free[k][3]) for k in names}
     assert abs(at90[names[0]] / at90[names[1]] - shared[2] / shared[3]) > 0.05  # the ratio depends on where it is read
 
-    bud = p54.load_budworm(); assert set(bud) == {"male", "female"} and all(t.sum() == 120 for _, _, t in bud.values())
-    (m, ms), (fm, fs) = p54.ld50(*bud["male"]), p54.ld50(*bud["female"]); assert 4 < m < 5.5 and 9 < fm < 11 and fm > 1.8 * m and ms > fs > 1
+    bud = p55.load_budworm(); assert set(bud) == {"male", "female"} and all(t.sum() == 120 for _, _, t in bud.values())
+    (m, ms), (fm, fs) = p55.ld50(*bud["male"]), p55.ld50(*bud["female"]); assert 4 < m < 5.5 and 9 < fm < 11 and fm > 1.8 * m and ms > fs > 1
     d, dead, tot = bud["male"]; pred = 1 / (1 + np.exp(-(ms * np.log(d) - ms * np.log(m)))); assert np.abs(pred - dead / tot).max() < 0.2
 
-    runs = p54.between_run_ec50(); assert len(runs) == 6 and runs.ec50.max() / runs.ec50.min() > 8 and np.isinf(runs.high).sum() >= 2 and (runs.low < runs.ec50).all()
+    runs = p55.between_run_ec50(); assert len(runs) == 6 and runs.ec50.max() / runs.ec50.min() > 8 and np.isinf(runs.high).sum() >= 2 and (runs.low < runs.ec50).all()
     spread = float(np.std(np.log(runs.ec50), ddof=1)); within = float(np.median(np.log(runs.high.replace(np.inf, np.nan) / runs.low).dropna()) / 3.92)
     assert spread > within  # between runs beats within a run
 
-    g = p54.hormesis_gain(); assert g["low_dose"] > g["control"] > 0 and g["control"] < g["fitted_top"] < g["low_dose"]
+    g = p55.hormesis_gain(); assert g["low_dose"] > g["control"] > 0 and g["control"] < g["fitted_top"] < g["low_dose"]
 
 
 def test_notebook_38_claims_on_real_data():
@@ -739,3 +739,47 @@ def test_notebook_48_claims_on_real_data():
 
 def _unit(W, i, j):
     u = np.zeros_like(W); u[i, j] = 1.0; return u
+
+
+def test_notebook_52_claims_on_real_data():
+    """Causal inference: the estimators recover a known effect, adjustment barely moves the real estimate, the within-person design moves it a lot, and a negative control shows why."""
+    from seqlab.projects import p52
+    assert abs(p52.shannon(np.array([[0.5, 0.5]]))[0] - np.log(2)) < 1e-12
+    assert p52.shannon(np.array([[1.0, 0.0]]))[0] == 0.0
+    assert abs(p52.shannon(np.full((1, 4), 0.25))[0] - np.log(4)) < 1e-12
+
+    assert abs(p52.e_value(2.0) - (2 + np.sqrt(2))) < 1e-12 and p52.e_value(1.0) == 1.0
+    assert abs(p52.e_value(0.5) - p52.e_value(2.0)) < 1e-12                       # a protective ratio is flipped
+    assert p52.e_value(1.2) < 1.8 < p52.e_value(2.0)
+
+    X, t, y = p52._toy(1, 8000)                                                   # the truth is 0.100 by construction
+    e = p52.propensity_scores(X, t)
+    assert ((e > 0) & (e < 1)).all() and e[t == 1].mean() > e[t == 0].mean()
+    naive = y[t == 1].mean() - y[t == 0].mean()
+    assert naive > 0.25                                                           # confounding triples it
+    assert abs(p52.ipw_ate(y, t, e) - 0.1) < 0.02                                 # weighting recovers the truth
+    coarse = p52.stratified_ate(y, t, np.digitize(X[:, 0], [-1.5, -0.5, 0.5, 1.5]))
+    assert 0.1 < coarse < naive                                                   # coarse strata leave some behind
+    assert abs(p52.ipw_ate(y, t, e, 0.2) - p52.ipw_ate(y, t, e)) < 0.1            # truncation trades bias for noise
+    assert np.isnan(p52.stratified_ate(y, t, np.zeros(len(y)) + t))               # no stratum has both arms
+
+    cohort = p52.load_cohort()
+    assert len(cohort) == 1595 and cohort.subject.nunique() == 130 and cohort.antibiotic.sum() == 158
+    out = cohort.dysbiosis.to_numpy(float); tr = cohort.antibiotic.to_numpy()
+    naive = out[tr == 1].mean() - out[tr == 0].mean()
+    assert 0.12 < naive < 0.15 and 1.7 < out[tr == 1].mean() / out[tr == 0].mean() < 2.0
+    assert cohort[cohort.diagnosis == "CD"].antibiotic.mean() > 3 * cohort[cohort.diagnosis == "nonIBD"].antibiotic.mean()
+
+    scores = p52.propensity_scores(p52.confounders(cohort), tr)
+    assert scores.min() > 0.01 and scores.max() < 0.5                             # overlap: nobody was certain either way
+    weights = np.where(tr == 1, 1 / scores, 1 / (1 - scores))
+    assert weights.sum() ** 2 / (weights ** 2).sum() < 0.3 * len(tr)              # weighting costs most of the sample
+    adjusted = p52.ipw_ate(out, tr, scores)
+    assert 0.09 < adjusted < naive                                                # adjustment moves it only a little
+    within, people = p52.within_person_ate(out, tr, cohort.subject.to_numpy())
+    assert 30 < people < 60 and 0 < within < 0.5 * naive                          # the design moves it a lot
+
+    pairs = cohort.dropna(subset=["previous_dysbiosis"])
+    control = pairs[pairs.antibiotic == 1].previous_dysbiosis.mean() - pairs[pairs.antibiotic == 0].previous_dysbiosis.mean()
+    assert control > 0.5 * adjusted                                               # the future cannot cause the past
+    assert abs((adjusted - control) - within) < 0.05                              # two designs agree on what is left

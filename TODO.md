@@ -171,7 +171,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Eighteenth round
 
-- Done at the user's request (clinical and chemoinformatics): notebook 49 and project P49, survival analysis on the TRANSBIG breast cancer series; notebook 52 and project P52, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
+- Done at the user's request (clinical and chemoinformatics): notebook 49 and project P49, survival analysis on the TRANSBIG breast cancer series; notebook 53 and project P53, chemoinformatics on the ESOL solubility set. RDKit added to the environment.
 - Kept as found: best-of-25 cut-offs give p < 0.05 in about a quarter of shuffles; the 76-gene signature has a cross-validated concordance near 0.68 against about 0.9 in-sample; hazard ratios differ before and after five years; a fingerprint forest predicts solubility worse than four descriptors; every model is worse on a scaffold split.
 - Still open from the earlier list: co-expression networks, chromatin states, heritability from summary statistics, single-cell ATAC proper. Further clinical or chemical topics not yet covered: diagnostic test evaluation (ROC, calibration), trial design and subgroup analysis, virtual screening and docking, drug-target data (ChEMBL).
 
@@ -199,10 +199,10 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 
 ## Twenty-third round
 
-- Done: notebook 53 and project P53, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
+- Done: notebook 54 and project P54, virtual screening on the MUV and Tox21 screens. Kept as found: enrichment at 1% varies from 4 to 32 across query sets on one assay; the cross-validated model beats similarity by 1.7 to 2.8 times, and the notebook says why that comparison is not fair.
 - Model scores and similarity runs are cached under data/chem; the first run of the notebook takes a few minutes.
 - Still open: single-cell ATAC proper; ChEMBL drug-target data.
-- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 53 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
+- Audit of cross-references between notebooks (105 of them): two were wrong and are fixed. Notebook 33 said spatial data were in notebooks 21 and 31 (28 is long-read isoforms; now 09 and 35); notebook 54 said protein structures were in notebook 14 (now 18). A test now checks that every referenced notebook exists, though not that the topic matches.
 
 ## Twenty-fourth round
 
@@ -213,7 +213,7 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 ## Twenty-fifth round
 
 - Fixed what the renumbering missed: every notebook's own title still carried its old number, since `ui.header("NN · ...")` was not in the rule list. The rule is there now, and all 60 titles agree with their file names.
-- Notebook 54, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P54, five real datasets from the `drc` package.
+- Notebook 55, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P55, five real datasets from the `drc` package.
 - Still to add: protein structure analysis, observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.
 
 ## Twenty-sixth round
@@ -232,3 +232,12 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
   - **48 Sequence models.** A convolution over one-hot DNA is a PWM scan; the gradients through max pooling are derived and checked against finite differences; a filter trained from random noise becomes the CTCF motif and matches an EM-derived PWM to within 0.001 of AUC. GC content alone separates peaks from random background at 0.77 and from shuffled peaks at exactly 0.50.
 - `tools/renumber.py` was dry-run first, as it should be: the audit found the Tox21 assay name `SR-p53`, which the rules correctly leave alone.
 - Still to add: observational causal inference, meta-analysis across studies, selection and the molecular clock.
+
+## Twenty-eighth round
+
+- Notebook 52, causal inference from observational data, slotted after trials and subgroups. The question is whether antibiotics cause gut dysbiosis in the HMP2 cohort, and the same data give four answers: naive +0.134, standardised on diagnosis +0.108, inverse probability weighting +0.108, and each person as their own control +0.040.
+- The negative control outcome is the part worth keeping: antibiotics at a visit are associated with dysbiosis at the *previous* visit by +0.070, which cannot be causal, so more than half of the adjusted estimate is residual confounding. Subtracting it leaves about what the within-person design found by an unrelated route.
+- The estimators are checked first on a simulation whose effect is 0.100: weighting returns 0.103, coarse stratification 0.121, and the naive difference 0.311.
+- Weighting cost three quarters of the effective sample size (371 of 1,595), which the notebook reports rather than hiding.
+- The README's notebook tables were rebuilt by group, since the machine learning notebooks had been sorted into the integration group without a heading of their own.
+- Still to add: meta-analysis across studies, selection and the molecular clock.

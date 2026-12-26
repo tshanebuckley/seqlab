@@ -21,23 +21,6 @@
 6.5,
 4.031128874
 ],
-"search_summary": [
-"table",
-[
-1,
-7
-],
-3000.435,
-[
-"reads",
-"found",
-"unique",
-"repeated",
-"index search (s)",
-"scanning instead (s)",
-"speed-up"
-]
-],
 "suffix_frame": [
 "table",
 [
