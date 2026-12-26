@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="09 Single-cell, velocity and spatial",
+    app_title="18 Single-cell, velocity and spatial",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("09 · Single-cell RNA-seq, RNA velocity and spatial data", 75, [
+    ui.header("18 · Single-cell RNA-seq, RNA velocity and spatial data", 75, [
         "normalise droplet counts, pick variable genes and build a cell graph",
         "see how a resolution setting decides how many 'cell types' you find",
         "select cells on a UMAP and get their marker genes",

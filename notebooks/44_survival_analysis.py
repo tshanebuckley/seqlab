@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="41 Survival analysis")
+app = marimo.App(width="medium", app_title="44 Survival analysis")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("41 · Survival analysis with clinical and omics predictors", 60, [
+    ui.header("44 · Survival analysis with clinical and omics predictors", 60, [
         "estimate survival when many patients have not had the event by the end of follow-up",
         "compare groups with the log-rank test and adjust for covariates with Cox regression",
         "see how searching for the best cut-off manufactures significance",

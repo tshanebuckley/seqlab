@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="36 The gut microbiome")
+app = marimo.App(width="medium", app_title="40 The gut microbiome")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("36 · The gut microbiome: compositions, diversity, and many samples from few people", 55, [
+    ui.header("40 · The gut microbiome: compositions, diversity, and many samples from few people", 55, [
         "explain why a table of relative abundances cannot be analysed like a table of measurements",
         "compute diversity within a sample and distance between samples, and lay samples out by principal coordinates",
         "show that samples from one person resemble each other far more than samples from different people",

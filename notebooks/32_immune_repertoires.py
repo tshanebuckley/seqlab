@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="37 Immune repertoires")
+app = marimo.App(width="medium", app_title="32 Immune repertoires")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("37 · Immune repertoires: clones, sampling depth, public receptors and what a receptor sees", 55, [
+    ui.header("32 · Immune repertoires: clones, sampling depth, public receptors and what a receptor sees", 55, [
         "describe a repertoire by how unevenly its clones share the reads, and say which summaries survive a change of sequencing depth",
         "show why some receptor sequences turn up in many people",
         "measure how similar two receptors are and predict what a receptor recognises from its nearest neighbour",

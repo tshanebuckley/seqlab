@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="04 Copy number, structural variants, signatures",
+    app_title="07 Copy number, structural variants, signatures",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("04 · Copy number, structural variants and mutational signatures", 60, [
+    ui.header("07 · Copy number, structural variants and mutational signatures", 60, [
         "convert read depth to copy number and see why purity makes it ambiguous",
         "segment a real tumour exome with a hidden Markov model",
         "recognise structural variants from how read pairs map",

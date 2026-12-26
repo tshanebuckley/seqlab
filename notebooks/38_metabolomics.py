@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="22 Metabolomics")
+app = marimo.App(width="medium", app_title="38 Metabolomics")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("22 · Metabolomics: small molecules, quality control and honest statistics", 80, [
+    ui.header("38 · Metabolomics: small molecules, quality control and honest statistics", 80, [
         "say why identifying a metabolite is harder than identifying a peptide",
         "go from an accurate mass to candidate formulas, and count how many remain",
         "recognise isotopes, adducts and fragments of one compound in real LC-MS data",

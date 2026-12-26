@@ -247,11 +247,11 @@
 "numbers in text",
 [
 "5.",
-"16,",
-"39",
+"41,",
+"34",
 "1.",
 "200",
-"10"
+"22"
 ]
 ],
 "text: 672,261 bins of 200 bp per cell line (13": [
@@ -278,10 +278,10 @@
 "0.99"
 ]
 ],
-"text: Notebook 10 called peaks for one protein": [
+"text: Notebook 22 called peaks for one protein": [
 "numbers in text",
 [
-"10",
+"22",
 "11",
 "200",
 "1"

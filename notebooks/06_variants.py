@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="03 Germline and somatic variants")
+app = marimo.App(width="medium", app_title="06 Germline and somatic variants")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("03 · Calling germline and somatic variants", 60, [
+    ui.header("06 · Calling germline and somatic variants", 60, [
         "build a pileup from a BAM file",
         "derive the Bayesian genotype caller and run it on a real human genome region",
         "score calls against a truth set with precision and recall",

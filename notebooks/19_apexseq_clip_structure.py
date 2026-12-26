@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="14 APEX-seq, CLIP, RNA structure")
+app = marimo.App(width="medium", app_title="19 APEX-seq, CLIP, RNA structure")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("14 · Where RNA is, what binds it, how it folds", 70, [
+    ui.header("19 · Where RNA is, what binds it, how it folds", 70, [
         "explain what APEX-seq labels, using a reaction-diffusion model",
         "analyse an APEX-seq experiment: labelled against control, then across compartments",
         "find the binding motif of an RNA-binding protein from real eCLIP crosslinks",

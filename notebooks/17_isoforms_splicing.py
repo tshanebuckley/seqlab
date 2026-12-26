@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="08 Isoforms, splicing, fusions")
+app = marimo.App(width="medium", app_title="17 Isoforms, splicing, fusions")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("08 · Isoforms, splicing, polyadenylation, fusions and circRNA", 80, [
+    ui.header("17 · Isoforms, splicing, polyadenylation, fusions and circRNA", 80, [
         "resolve ambiguous reads with expectation-maximisation, the engine of Salmon, kallisto and RSEM",
         "draw a sashimi plot and estimate percent spliced in (PSI) with honest uncertainty",
         "recognise the five splicing event types, and test for differential splicing between groups",

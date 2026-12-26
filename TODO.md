@@ -209,3 +209,9 @@ Run on the user's own computer (Ubuntu 24.04 under WSL): all 18 checks passed, i
 - Renumbered every analysis notebook into the thematic order: Foundations 01-05, DNA 06-14, RNA 15-21, Chromatin 22-27, Single cell 28-34, Proteins/metabolites/microbes 35-40, Integration 41-43, Clinical and chemical 44-48. Projects, snapshots, tests, the analyses table, the README and the reading map follow the same numbers.
 - `tools/renumber.py` with `tools/order.json` does the whole job in one pass, so inserting a notebook later is one command. Two false positives it produced the first time (the colocalisation prior `p12` and a slider label) are fixed, and the tool now also remaps notebook ids passed to test helpers.
 - The craft notebooks were split, as asked: design and power, public data APIs and reproducible workflows sit in Foundations; "Can you trust this result?" moved to the end of the DNA group, after the variant notebooks it builds on.
+
+## Twenty-fifth round
+
+- Fixed what the renumbering missed: every notebook's own title still carried its old number, since `ui.header("NN · ...")` was not in the rule list. The rule is there now, and all 60 titles agree with their file names.
+- Notebook 49, dose-response curves, the first of the gaps from the overview: the four-parameter logistic derived from mass action, a profile interval for EC50 against the symmetric one, what fixing an asymptote costs, relative potency and the parallelism test, LD50 from counts by the binomial likelihood, EC50 across six runs of one assay, and hormesis as a case the model cannot represent. Project P49, five real datasets from the `drc` package.
+- Still to add: protein structure analysis, observational causal inference, meta-analysis across studies, selection and the molecular clock, a small sequence CNN compared honestly with a PWM.

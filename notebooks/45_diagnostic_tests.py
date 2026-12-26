@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="46 Diagnostic tests")
+app = marimo.App(width="medium", app_title="45 Diagnostic tests")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("46 · Is this test any good? Evaluating biomarkers and risk models", 55, [
+    ui.header("45 · Is this test any good? Evaluating biomarkers and risk models", 55, [
         "turn a marker and a threshold into sensitivity and specificity, and read a ROC curve",
         "put honest uncertainty on an AUC and on a difference between two markers",
         "see why a threshold chosen on the data looks better than it is",

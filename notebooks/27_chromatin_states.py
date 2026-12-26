@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="44 Chromatin states")
+app = marimo.App(width="medium", app_title="27 Chromatin states")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("44 · Chromatin states: reading combinations of marks with a hidden Markov model", 50, [
+    ui.header("27 · Chromatin states: reading combinations of marks with a hidden Markov model", 50, [
         "see why combinations of histone marks, not single marks, are the unit of interpretation",
         "write down a hidden Markov model with on/off emissions and fit it by expectation-maximisation",
         "name the learned states by what they overlap, and compare two cell types state by state",

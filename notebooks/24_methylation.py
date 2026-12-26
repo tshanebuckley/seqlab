@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="12 DNA methylation")
+app = marimo.App(width="medium", app_title="24 DNA methylation")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("12 · DNA methylation: bisulfite and enzymatic sequencing", 45, [
+    ui.header("24 · DNA methylation: bisulfite and enzymatic sequencing", 45, [
         "follow a sequence through bisulfite conversion and back",
         "estimate methylation with uncertainty, and correct for incomplete conversion",
         "explain why a beta-binomial test beats Fisher's exact test when replicates vary",

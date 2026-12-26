@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="13 Hi-C and genome folding")
+app = marimo.App(width="medium", app_title="25 Hi-C and genome folding")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("13 · Hi-C: how the genome folds", 50, [
+    ui.header("25 · Hi-C: how the genome folds", 50, [
         "balance a contact matrix with ICE and check it against published weights",
         "fit the contact-decay curve and relate it to polymer models",
         "find A/B compartments with an eigenvector and TADs with an insulation score",

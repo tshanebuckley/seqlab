@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="39 Perturb-seq")
+app = marimo.App(width="medium", app_title="34 Perturb-seq")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("39 · Perturb-seq: a CRISPR screen read out cell by cell", 55, [
+    ui.header("34 · Perturb-seq: a CRISPR screen read out cell by cell", 55, [
         "assign guide RNAs to cells and see what the threshold decides",
         "check whether a knockout shows in the target's own RNA",
         "use non-targeting guides to test the test before trusting any discovery",

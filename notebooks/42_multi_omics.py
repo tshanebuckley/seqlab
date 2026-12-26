@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="23 Multi-omics integration")
+app = marimo.App(width="medium", app_title="42 Multi-omics integration")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("23 · Multi-omics: combining layers measured on the same samples", 80, [
+    ui.header("42 · Multi-omics: combining layers measured on the same samples", 80, [
         "say what question an integration is meant to answer before choosing a method",
         "measure how much two layers agree, with the RV coefficient and a permutation test",
         "combine layers so that none wins by its size, and read joint factors",

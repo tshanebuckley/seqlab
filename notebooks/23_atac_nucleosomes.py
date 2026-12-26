@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="11 ATAC-seq, footprints, nucleosomes",
+    app_title="23 ATAC-seq, footprints, nucleosomes",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("11 · ATAC-seq: open chromatin, nucleosomes and footprints", 70, [
+    ui.header("23 · ATAC-seq: open chromatin, nucleosomes and footprints", 70, [
         "read nucleosomes out of a fragment-length histogram",
         "compute TSS enrichment, the main quality score",
         "draw a V-plot and find positioned nucleosomes",

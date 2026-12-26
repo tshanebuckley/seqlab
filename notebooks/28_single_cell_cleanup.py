@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="20 Single-cell clean-up")
+app = marimo.App(width="medium", app_title="28 Single-cell clean-up")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("20 · Single-cell clean-up: doublets and ambient RNA", 70, [
+    ui.header("28 · Single-cell clean-up: doublets and ambient RNA", 70, [
         "predict how many droplets hold two cells, and how many of those can be detected at all",
         "find doublets by simulating them from your own data",
         "understand ambient RNA as a mixture, and estimate its share from genes a cell cannot make",

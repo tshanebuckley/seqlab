@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="19 Variant interpretation")
+app = marimo.App(width="medium", app_title="08 Variant interpretation")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("19 · Variant interpretation: from a changed base to a consequence", 80, [
+    ui.header("08 · Variant interpretation: from a changed base to a consequence", 80, [
         "work out what a DNA change does to a transcript and a protein, by hand and in code",
         "name variants the standard way (HGVS) and avoid the numbering traps",
         "see which consequences are damaging in real ClinVar data, and why",

@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="16 Screens, eQTLs, multi-omics")
+app = marimo.App(width="medium", app_title="41 Screens, eQTLs, multi-omics")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("16 · Functional genomics and multi-omics", 60, [
+    ui.header("41 · Functional genomics and multi-omics", 60, [
         "analyse a real genome-wide CRISPR screen and score it with known essential genes",
         "map eQTLs in 445 people, with a permutation threshold",
         "test allelic imbalance without being fooled by reference bias",

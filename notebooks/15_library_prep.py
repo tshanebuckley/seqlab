@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="06 How RNA library prep shapes your data",
+    app_title="15 How RNA library prep shapes your data",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("06 · How RNA library prep shapes your data", 50, [
+    ui.header("15 · How RNA library prep shapes your data", 50, [
         "predict which RNAs and which parts of a transcript each prep will show",
         "choose between CPM, RPKM and TPM, and know when length correction is wrong",
         "see how a wrong strand setting destroys counts",

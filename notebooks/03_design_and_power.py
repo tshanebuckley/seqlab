@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="24 Experimental design and power")
+app = marimo.App(width="medium", app_title="03 Experimental design and power")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("24 · Experimental design and power: decisions before the first sample", 60, [
+    ui.header("03 · Experimental design and power: decisions before the first sample", 60, [
         "compute the power of a comparison and the sample size it needs",
         "see why sequencing depth stops helping and replicates do not",
         "say what technical replicates can and cannot buy",

@@ -1,4 +1,5 @@
 """Projects P03 to P05: reference solutions against other libraries, simulation or brute force, and the numbers quoted in notebooks 28 and 03 to 31."""
+import pytest
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -504,3 +505,32 @@ def test_notebook_48_claims_on_real_data():
     for name in ("MUV-846", "NR-AR"):
         p = p48.model_scores(name); yy = p48.load_assay(name)["active"]; assert len(p) == len(yy) and p48.enrichment(p, yy, 0.01) > p48.similarity_runs(name, 5, 20).ef_1.mean() and auc(p, yy) > 0.7
     tox = p48.load_assay("NR-AhR"); yt = tox["active"]; assert yt.mean() > 0.1 and p48.enrichment(p48.model_scores("NR-AhR"), yt, 0.01) < 1 / yt.mean() < 15
+
+
+def test_notebook_49_claims_on_real_data():
+    """Dose-response: the profile interval is asymmetric, fixing an asymptote moves EC50, the S. alba curves are not parallel, the budworm sexes differ, and the same assay gives six different EC50s."""
+    from seqlab.projects import p49
+    x, y = p49.load_ryegrass(); assert len(x) == 24 and (x == 0).sum() == 6 and len(set(x)) == 7
+    top, bottom, ec50, hill = p49.fit_four_pl(x, y)
+    assert 7.5 < top < 8.1 and 0.3 < bottom < 0.7 and 2.9 < ec50 < 3.2 and 2.5 < hill < 3.4
+    assert abs(p49.four_pl(np.array([0.0]), top, bottom, ec50, hill)[0] - top) < 1e-12 and abs(p49.four_pl(np.array([ec50]), top, bottom, ec50, hill)[0] - (top + bottom) / 2) < 1e-12
+    assert p49.four_pl(np.array([1e12]), top, bottom, ec50, hill)[0] == pytest.approx(bottom, abs=1e-6)
+    lo, hi = p49.ec50_interval(x, y); assert lo < ec50 < hi and (hi - ec50) > 1.1 * (ec50 - lo)  # longer on the flat side
+    assert p49.fit_fixed_bottom(x, y)[1] > ec50 * 1.04  # fixing the bottom at zero moves EC50 by more than 4%
+
+    sa = p49.load_salba(); names = sorted(sa); free = {k: p49.fit_four_pl(*sa[k]) for k in names}
+    assert names == ["Bentazone", "Glyphosate"] and free["Bentazone"][2] < free["Glyphosate"][2] and free["Bentazone"][3] > 1.7 * free["Glyphosate"][3]
+    shared = p49.shared_curve(*sa[names[0]], *sa[names[1]]); f, p, rss_shared, rss_free = p49.parallel_test(*sa[names[0]], *sa[names[1]])
+    assert rss_shared > rss_free and f > 2 and p < 0.1 and min(free[k][3] for k in names) < shared[4] < max(free[k][3] for k in names)
+    at90 = {k: free[k][2] * 9 ** (1 / free[k][3]) for k in names}
+    assert abs(at90[names[0]] / at90[names[1]] - shared[2] / shared[3]) > 0.05  # the ratio depends on where it is read
+
+    bud = p49.load_budworm(); assert set(bud) == {"male", "female"} and all(t.sum() == 120 for _, _, t in bud.values())
+    (m, ms), (fm, fs) = p49.ld50(*bud["male"]), p49.ld50(*bud["female"]); assert 4 < m < 5.5 and 9 < fm < 11 and fm > 1.8 * m and ms > fs > 1
+    d, dead, tot = bud["male"]; pred = 1 / (1 + np.exp(-(ms * np.log(d) - ms * np.log(m)))); assert np.abs(pred - dead / tot).max() < 0.2
+
+    runs = p49.between_run_ec50(); assert len(runs) == 6 and runs.ec50.max() / runs.ec50.min() > 8 and np.isinf(runs.high).sum() >= 2 and (runs.low < runs.ec50).all()
+    spread = float(np.std(np.log(runs.ec50), ddof=1)); within = float(np.median(np.log(runs.high.replace(np.inf, np.nan) / runs.low).dropna()) / 3.92)
+    assert spread > within  # between runs beats within a run
+
+    g = p49.hormesis_gain(); assert g["low_dose"] > g["control"] > 0 and g["control"] < g["fitted_top"] < g["low_dose"]

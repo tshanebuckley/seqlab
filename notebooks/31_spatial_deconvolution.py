@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="35 Spatial deconvolution")
+app = marimo.App(width="medium", app_title="31 Spatial deconvolution")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("35 · Spatial deconvolution: what is in each spot, and what if the reference is wrong?", 55, [
+    ui.header("31 · Spatial deconvolution: what is in each spot, and what if the reference is wrong?", 55, [
         "write down the mixture model that links a spatial spot to a single-cell reference",
         "fit it by least squares and by a Poisson model, and measure both where the truth is known",
         "see how accuracy depends on the number of counts per spot",

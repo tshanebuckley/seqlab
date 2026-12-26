@@ -259,10 +259,10 @@
 "0.5"
 ]
 ],
-"text: Notebook 25 fine-mapped a region under t": [
+"text: Notebook 11 fine-mapped a region under t": [
 "numbers in text",
 [
-"25",
+"11",
 "2020",
 "445",
 "18,"
@@ -294,11 +294,11 @@
 "numbers in text",
 [
 "1",
-"25.",
+"11.",
 "95%",
 "14",
 "0.13",
-"25",
+"11",
 "95%",
 "8",
 "5,"
@@ -322,7 +322,7 @@
 "1",
 "12",
 "0",
-"25"
+"11"
 ]
 ],
 "text: With a confounder, the ordinary regressi": [

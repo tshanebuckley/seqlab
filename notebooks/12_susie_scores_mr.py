@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="32 Several causal variants, polygenic scores and Mendelian randomisation",
+    app_title="12 Several causal variants, polygenic scores and Mendelian randomisation",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("32 · After the association: several causal variants, polygenic scores, Mendelian randomisation", 75, [
+    ui.header("12 · After the association: several causal variants, polygenic scores, Mendelian randomisation", 75, [
         "fine-map a region with more than one causal variant using the sum of single effects",
         "build a polygenic score and measure it honestly, in people it was not trained on",
         "see why a score trained in one population loses accuracy in another",

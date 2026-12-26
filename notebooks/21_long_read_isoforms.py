@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="28 Long-read isoforms")
+app = marimo.App(width="medium", app_title="21 Long-read isoforms")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("28 · Isoforms from long reads", 60, [
+    ui.header("21 · Isoforms from long reads", 60, [
         "say what a long read shows that short reads cannot, and what it costs",
         "summarise read lengths with the N50",
         "turn alignments into intron chains and compare them with an annotation",

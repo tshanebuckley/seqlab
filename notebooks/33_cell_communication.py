@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="38 Cell-cell communication")
+app = marimo.App(width="medium", app_title="33 Cell-cell communication")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("38 · Cell-cell communication: ligand-receptor scores, and what their p-values mean", 50, [
+    ui.header("33 · Cell-cell communication: ligand-receptor scores, and what their p-values mean", 50, [
         "score a ligand-receptor pair between two cell types and test it by shuffling cell labels",
         "say exactly which hypothesis that test rejects, using random gene pairs as a control",
         "measure how well the calls repeat in a second donor",

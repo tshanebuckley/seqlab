@@ -1,24 +1,24 @@
 {
 "n_locked": [
 "number",
-290.0
+304.0
 ],
 "pinned": [
 "array",
 [
-92
+123
 ],
-92,
-0.9782608696,
-0.1458305203
+123,
+0.9837398374,
+0.1264743836
 ],
 "registry": [
 "table",
 [
-92,
+123,
 6
 ],
-781.38,
+826.32,
 [
 "file",
 "url",
@@ -28,10 +28,10 @@
 "description"
 ]
 ],
-"text: 31 · Reproducible workflows: getting the": [
+"text: 05 · Reproducible workflows: getting the": [
 "numbers in text",
 [
-"31",
+"05",
 "50"
 ]
 ],
@@ -48,15 +48,15 @@
 "1976"
 ]
 ],
-"text: Data: 92 datasets, 781 MB, each with a S": [
+"text: Data: 123 datasets, 826 MB, each with a ": [
 "numbers in text",
 [
-"92",
-"781",
+"123",
+"826",
 "256",
-"90",
+"121",
 "2",
-"290"
+"304"
 ]
 ],
 "text: Grey: source files. Gold: changed. Orang": [
@@ -82,7 +82,7 @@
 "2",
 "3.",
 "0",
-"18"
+"04"
 ]
 ],
 "text: Two consequences that a shell script (wh": [
@@ -103,7 +103,7 @@
 "text: tests/snapshots/ holds one file of pinne": [
 "numbers in text",
 [
-"48"
+"62"
 ]
 ]
 }

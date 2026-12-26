@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="26 Structural variants")
+app = marimo.App(width="medium", app_title="09 Structural variants")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("26 · Structural variants: reading what they do", 60, [
+    ui.header("09 · Structural variants: reading what they do", 60, [
         "recognise deletions, duplications, inversions and translocations from the way reads map",
         "compare structural variant calls, which rarely agree to the base",
         "list what a variant removes or duplicates, including what lies outside genes",

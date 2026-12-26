@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="30 LC-MS feature finding")
+app = marimo.App(width="medium", app_title="39 LC-MS feature finding")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("30 · LC-MS feature finding and run alignment", 60, [
+    ui.header("39 · LC-MS feature finding and run alignment", 60, [
         "turn the peaks of an LC-MS run into mass traces and features",
         "measure a chromatographic peak: apex, width, area",
         "compare your feature list with an established tool, and explain the differences",

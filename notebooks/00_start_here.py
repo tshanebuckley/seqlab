@@ -144,6 +144,7 @@ def _(mo):
       N45 --> N46[46 Trials and subgroups]
       N08 --> N47[47 Chemoinformatics]
       N47 --> N48[48 Virtual screening]
+      N47 --> N49[49 Dose-response curves]
     """)
     return
 

@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="25 Fine-mapping and colocalisation",
+    app_title="11 Fine-mapping and colocalisation",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("25 · Fine-mapping and colocalisation: from a region to a variant", 70, [
+    ui.header("11 · Fine-mapping and colocalisation: from a region to a variant", 70, [
         "explain why an association signal belongs to a region and not to a variant",
         "turn effect estimates into Bayes factors and posterior probabilities",
         "build a credible set and check by simulation that it contains the causal variant as often as it claims",

@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="34 Protein inference")
+app = marimo.App(width="medium", app_title="37 Protein inference")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("34 · Protein inference: which proteins were in the sample?", 50, [
+    ui.header("37 · Protein inference: which proteins were in the sample?", 50, [
         "explain why a list of identified peptides does not determine a list of proteins",
         "group proteins that cannot be told apart and find a smallest set that explains the peptides",
         "show that the error rate of proteins is higher than that of the peptides they rest on",

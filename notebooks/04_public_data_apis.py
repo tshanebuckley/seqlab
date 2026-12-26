@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="18 Public data APIs")
+app = marimo.App(width="medium", app_title="04 Public data APIs")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("18 · Public data APIs: from an accession to data", 80, [
+    ui.header("04 · Public data APIs: from an accession to data", 80, [
         "read any web API as an address, a path and a list of parameters",
         "find the FASTQ files of a study at ENA, and records at NCBI with E-utilities",
         "query the UCSC Genome Browser for tracks, and convert between its coordinates and everyone else's",

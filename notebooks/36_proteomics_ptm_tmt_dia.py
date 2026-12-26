@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="29 Proteomics II")
+app = marimo.App(width="medium", app_title="36 Proteomics II")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("29 · Proteomics II: modifications, isobaric labels and data-independent acquisition", 70, [
+    ui.header("36 · Proteomics II: modifications, isobaric labels and data-independent acquisition", 70, [
         "say what a variable modification costs a database search",
         "find the fragment ions that tell two modification sites apart, and score the evidence",
         "explain isobaric labelling and why its ratios are compressed",

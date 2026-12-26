@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="47 Trials and subgroups")
+app = marimo.App(width="medium", app_title="46 Trials and subgroups")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("47 · A randomised trial and its subgroups", 50, [
+    ui.header("46 · A randomised trial and its subgroups", 50, [
         "say what randomisation buys, and check it on the baseline table",
         "express a treatment effect on the absolute and the relative scale, with its uncertainty",
         "see why 'significant in women, not in men' is not evidence that the effect differs",

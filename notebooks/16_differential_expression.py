@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="07 Differential expression and pathways",
+    app_title="16 Differential expression and pathways",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("07 · Differential expression, pathways, networks, deconvolution", 75, [
+    ui.header("16 · Differential expression, pathways, networks, deconvolution", 75, [
         "derive median-of-ratios size factors and the negative binomial GLM behind DESeq2",
         "explain why dispersions and fold changes are shrunk",
         "explore a volcano plot by selecting points",

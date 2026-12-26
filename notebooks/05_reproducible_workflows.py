@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="31 Reproducible workflows")
+app = marimo.App(width="medium", app_title="05 Reproducible workflows")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("31 · Reproducible workflows: getting the same answer again", 50, [
+    ui.header("05 · Reproducible workflows: getting the same answer again", 50, [
         "describe a pipeline as a graph of steps with inputs and outputs",
         "work out what has to be rerun when something changes, and what does not",
         "use checksums and lock files to know exactly what data and software produced a result",

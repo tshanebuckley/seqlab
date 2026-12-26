@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="10 ChIP-seq, peak calling and motifs",
+    app_title="22 ChIP-seq, peak calling and motifs",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("10 · ChIP-seq: from reads to peaks to motifs", 80, [
+    ui.header("22 · ChIP-seq: from reads to peaks to motifs", 80, [
         "estimate fragment length from the two strands",
         "derive a peak caller with a local Poisson background (the MACS idea)",
         "discover the CTCF motif from peak sequences with EM, and read a sequence logo",

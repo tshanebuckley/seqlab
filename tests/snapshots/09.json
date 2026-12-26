@@ -52,7 +52,7 @@
 "text: An equivalent way to see it: a deletion ": [
 "numbers in text",
 [
-"19",
+"08",
 "4.",
 "2019",
 "0.99",
@@ -67,35 +67,35 @@
 "2."
 ]
 ],
-"text: Notebook 04 detected copy-number changes": [
+"text: Notebook 07 detected copy-number changes": [
 "numbers in text",
 [
-"04",
-"19",
+"07",
+"08",
 "50",
 "42",
 "11",
 "75",
 "18",
 "1.",
-"04",
+"07",
 "1"
 ]
 ],
 "text: One odd pair proves nothing: chimeric mo": [
 "numbers in text",
 [
-"28"
+"21"
 ]
 ],
 "text: The small one lies directly upstream of ": [
 "numbers in text",
 [
-"13",
+"25",
 "10",
 "3.",
 "22",
-"28"
+"21"
 ]
 ]
 }

@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="27 Pseudotime")
+app = marimo.App(width="medium", app_title="29 Pseudotime")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("27 · Pseudotime: ordering cells along a process", 60, [
+    ui.header("29 · Pseudotime: ordering cells along a process", 60, [
         "say what a pseudotime is, and what it assumes",
         "compute one from a neighbour graph and a root cell",
         "check an ordering against known stages and marker genes",

@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="05 Populations, assembly, metagenomics",
+    app_title="10 Populations, assembly, metagenomics",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("05 · Population genetics, GWAS, assembly and metagenomics", 60, [
+    ui.header("10 · Population genetics, GWAS, assembly and metagenomics", 60, [
         "test Hardy-Weinberg equilibrium and measure linkage disequilibrium in real genotypes",
         "derive PCA and see ancestry structure appear",
         "run a GWAS, watch structure create false hits, and fix it",

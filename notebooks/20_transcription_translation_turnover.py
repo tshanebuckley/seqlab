@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="15 Transcription, translation, turnover",
+    app_title="20 Transcription, translation, turnover",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("15 · RNA dynamics: transcription, decay and translation", 80, [
+    ui.header("20 · RNA dynamics: transcription, decay and translation", 80, [
         "read polymerase pausing and speed out of PRO-seq profiles",
         "estimate new-RNA fractions with a binomial mixture and turn them into half-lives",
         "map ribosome footprints yourself and see the three-nucleotide rhythm",

@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="21 Proteomics by mass spectrometry",
+    app_title="35 Proteomics by mass spectrometry",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("21 · Proteomics: identifying and quantifying proteins by mass spectrometry", 90, [
+    ui.header("35 · Proteomics: identifying and quantifying proteins by mass spectrometry", 90, [
         "follow a protein from digestion to a spectrum, and compute every mass on the way",
         "read an mzML file and tell MS1 from MS2",
         "identify peptides by matching spectra to a sequence database",

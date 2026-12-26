@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="42 Chemoinformatics")
+app = marimo.App(width="medium", app_title="47 Chemoinformatics")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("42 · Chemoinformatics: molecules as data", 55, [
+    ui.header("47 · Chemoinformatics: molecules as data", 55, [
         "turn a structure into numbers: descriptors computed from the graph, and fingerprints of local environments",
         "measure how similar two molecules are, and test whether similar molecules have similar properties",
         "fit and compare property models, from four descriptors to a random forest on fingerprints",

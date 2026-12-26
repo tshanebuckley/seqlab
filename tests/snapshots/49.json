@@ -1,0 +1,256 @@
+{
+"fixed_bottom": [
+"number",
+3.263357877
+],
+"let_fit": [
+"array",
+[
+4
+],
+4,
+2.865873773,
+3.335010544
+],
+"let_x": [
+"array",
+[
+14
+],
+14,
+20.93142857,
+33.95053016
+],
+"let_y": [
+"array",
+[
+14
+],
+14,
+0.8260714286,
+0.304578975
+],
+"runs": [
+"table",
+[
+6,
+5
+],
+"inf",
+[
+"experiment",
+"n",
+"ec50",
+"low",
+"high"
+]
+],
+"runs_log_sd": [
+"number",
+0.9365478259
+],
+"runs_unbounded": [
+"number",
+3.0
+],
+"rye_ci": [
+"array",
+[
+2
+],
+2,
+3.083242611,
+0.3921442991
+],
+"rye_fit": [
+"array",
+[
+4
+],
+4,
+3.578638405,
+2.644814482
+],
+"rye_resid": [
+"array",
+[
+24
+],
+24,
+0.35861118,
+0.4743510755
+],
+"rye_se": [
+"number",
+0.1858290258
+],
+"rye_x": [
+"array",
+[
+24
+],
+24,
+7.38375,
+9.76967494
+],
+"rye_y": [
+"array",
+[
+24
+],
+24,
+4.327204034,
+3.216559704
+],
+"sa_df": [
+"number",
+60.0
+],
+"sa_f": [
+"number",
+2.747127537
+],
+"sa_p": [
+"number",
+0.05065651673
+],
+"sa_shared": [
+"array",
+[
+6
+],
+6,
+18.89604551,
+23.35344837
+],
+"text: 4. Two compounds: potency needs a common": [
+"numbers in text",
+[
+"4."
+]
+],
+"text: 6. The number nobody reports: between-ru": [
+"numbers in text",
+[
+"6."
+]
+],
+"text: 7. Where the model is simply wrong The f": [
+"numbers in text",
+[
+"7."
+]
+],
+"text: 8. What to report A dose-response result": [
+"numbers in text",
+[
+"8."
+]
+],
+"text: A dose-response curve is the most-fitted": [
+"numbers in text",
+[
+"48"
+]
+],
+"text: At h = 1.0 the curve covers the span fro": [
+"numbers in text",
+[
+"1.0",
+"10%",
+"90%",
+"81",
+"0.25",
+"3"
+]
+],
+"text: EC50 ranges from 0.017 to 0.200 µM , spa": [
+"numbers in text",
+[
+"0.017",
+"0.200",
+"11.6",
+"0.94",
+"2.6",
+"0.054",
+"3",
+"6",
+"7"
+]
+],
+"text: Females: LD50 9.88 µg, slope 1.31; fitti": [
+"numbers in text",
+[
+"9.88",
+"1.31",
+"9.83",
+"5",
+"6",
+"4.72",
+"1.82",
+"4.85",
+"5",
+"6",
+"2.1",
+"0",
+"100%"
+]
+],
+"text: Fitted freely, the Hill slopes are 5.1 a": [
+"numbers in text",
+[
+"5.1",
+"2.7",
+"0.47",
+"0.43",
+"3.9",
+"2.75",
+"3",
+"60",
+"0.0507",
+"1.9",
+"50%",
+"0.43",
+"90%",
+"0.32"
+]
+],
+"text: Profile interval 2.69 to 3.48 mM , again": [
+"numbers in text",
+[
+"2.69",
+"3.48",
+"2.69",
+"3.42",
+"0.42",
+"0.37",
+"24",
+"6",
+"3.06",
+"3.26",
+"7%",
+"0.48"
+]
+],
+"text: The controls average 0.98 g and the two ": [
+"numbers in text",
+[
+"0.98",
+"1.18",
+"20%",
+"1.10",
+"1989"
+]
+],
+"text: Top 7.79 cm, bottom 0.48 cm, EC50 3.06 m": [
+"numbers in text",
+[
+"7.79",
+"0.48",
+"3.06",
+"2.98",
+"0.52",
+"7%"
+]
+]
+}

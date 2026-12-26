@@ -25,6 +25,7 @@ def rules(m):
     """(name, compiled pattern, index of the group holding the old number, risky)."""
     o = alt(m)
     return [
+        ("header title", re.compile(rf'(ui\.header\(")({o})( · )'), 2, False),
         ("limitations", re.compile(rf'(ui\.limitations\(")({o})(")'), 2, False),
         ("notebook stem", re.compile(rf'(["\'])({o})(_[a-z0-9_]+\.(?:py|txt)["\'])'), 2, False),
         ("notebook stem bare", re.compile(rf'(["\'])({o})(_[a-z0-9_]+["\'])'), 2, False),

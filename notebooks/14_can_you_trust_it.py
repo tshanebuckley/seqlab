@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="17 Can you trust this result?")
+app = marimo.App(width="medium", app_title="14 Can you trust this result?")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("17 · Can you trust this result? Coverage, strand, batch and sample checks", 80, [
+    ui.header("14 · Can you trust this result? Coverage, strand, batch and sample checks", 80, [
         "downsample real data to see which conclusions survive",
         "measure how evenly a library covers its target",
         "recount one library under three strand settings, and spot strand-biased variants",

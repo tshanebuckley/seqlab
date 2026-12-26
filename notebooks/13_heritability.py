@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="45 Heritability")
+app = marimo.App(width="medium", app_title="13 Heritability")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("45 · Heritability: how much of a trait's variation do genotypes explain?", 55, [
+    ui.header("13 · Heritability: how much of a trait's variation do genotypes explain?", 55, [
         "define heritability as a ratio of variances and estimate it from unrelated people",
         "estimate it two ways, by Haseman-Elston regression and by maximum likelihood, and check both on data where nothing is heritable",
         "see how ancestry differences fake heritability",

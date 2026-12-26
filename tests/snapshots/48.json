@@ -189,14 +189,14 @@
 "numbers in text",
 [
 "1.",
-"42"
+"47"
 ]
 ],
 "text: 2. Measures that look at the top The AUC": [
 "numbers in text",
 [
 "2.",
-"46"
+"45"
 ]
 ],
 "text: 3. Using the inactives A similarity sear": [
@@ -221,7 +221,7 @@
 "numbers in text",
 [
 "6.",
-"18"
+"04"
 ]
 ],
 "text: Enrichment is the share of actives in th": [
@@ -253,10 +253,10 @@
 "4"
 ]
 ],
-"text: Notebook 42 predicted a property of a mo": [
+"text: Notebook 47 predicted a property of a mo": [
 "numbers in text",
 [
-"42",
+"47",
 "2009",
 "3%",
 "16%"
@@ -274,7 +274,7 @@
 "10,000",
 "10",
 "147,090",
-"42"
+"47"
 ]
 ],
 "total_actives": [

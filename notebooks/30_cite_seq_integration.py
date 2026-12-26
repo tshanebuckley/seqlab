@@ -3,7 +3,7 @@ import marimo
 __generated_with = "0.26.1"
 app = marimo.App(
     width="medium",
-    app_title="33 CITE-seq and the integration of batches",
+    app_title="30 CITE-seq and the integration of batches",
 )
 
 
@@ -24,7 +24,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("33 · Proteins and RNA in the same cells, and making two runs comparable", 70, [
+    ui.header("30 · Proteins and RNA in the same cells, and making two runs comparable", 70, [
         "say what an antibody tag count measures and normalise it",
         "compare a protein with its own messenger RNA cell by cell, and explain the difference",
         "name cell types from surface proteins, as a flow cytometer would",

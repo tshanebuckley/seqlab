@@ -1,7 +1,7 @@
 import marimo
 
 __generated_with = "0.26.1"
-app = marimo.App(width="medium", app_title="40 Linking peaks to genes")
+app = marimo.App(width="medium", app_title="26 Linking peaks to genes")
 
 
 @app.cell(hide_code=True)
@@ -21,7 +21,7 @@ def _():
 
 @app.cell(hide_code=True)
 def _(ui):
-    ui.header("40 · Accessible chromatin and expression together: linking regulatory elements to genes", 50, [
+    ui.header("26 · Accessible chromatin and expression together: linking regulatory elements to genes", 50, [
         "compare what chromatin accessibility and RNA say about how cell types relate",
         "correlate a promoter's accessibility with its gene's expression, and a distant element's with nearby genes",
         "see why the textbook p-value for a correlation fails when the samples are related, and build a null that does not",
