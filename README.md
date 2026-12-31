@@ -27,7 +27,7 @@ internet connection to draw; without one, open the text version below each.
 | `pixi run start` | Open the start page |
 | `pixi run lab` | Browse and edit all notebooks |
 | `pixi run read` | Browse as read-only apps, code hidden |
-| `pixi run download` | Fetch all data in advance (about 780 MB) for offline use |
+| `pixi run download` | Fetch all data in advance (about 810 MB) for offline use |
 | `pixi run test` | Check the algorithms against brute force or known libraries |
 | `pixi run test-notebooks` | Run notebooks and save HTML copies in `build/html`; add numbers to pick some, e.g. `07 14` |
 | `pixi run stress` | Run notebooks with all widgets at their extremes (slow) |
